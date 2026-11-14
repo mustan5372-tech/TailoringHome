@@ -23,8 +23,8 @@ import {
   orderBy,
   limit,
 } from 'firebase/firestore';
-import { db, isConfigured } from '../../config/firebase.config';
-import { ROLES } from '../../constants/roles';
+import { db, isConfigured } from '../../config/firebase.config.js';
+import { ROLES } from '../../constants/roles.js';
 
 /**
  * Normalizes email address for consistent dictionary and document lookup.

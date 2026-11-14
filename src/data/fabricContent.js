@@ -5,7 +5,7 @@
  * ready for future Firebase Firestore integration.
  */
 
-import { ROUTES, BRAND_INFO } from '../constants/navigation';
+import { ROUTES, BRAND_INFO } from '../constants/navigation.js';
 
 export const fabricContent = {
   // 1. Hero Section

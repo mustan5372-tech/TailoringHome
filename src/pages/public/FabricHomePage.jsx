@@ -14,6 +14,8 @@ import {
   Feather,
   GraduationCap,
   Sparkle,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
 
 import {
@@ -27,6 +29,44 @@ import {
 
 import { fabricContent } from '../../data/fabricContent';
 import { ROUTES } from '../../constants/navigation';
+import { fetchPublishedCatalogue } from '../../services/firebase/catalogue.service';
+import { BUSINESS_TYPES } from '../../constants/catalogue';
+
+/**
+ * Boutique Skeleton Card for loading states
+ */
+const FabricCardSkeleton = () => (
+  <div className="bg-white rounded-sm border border-cream-border p-4 shadow-xs animate-pulse space-y-4">
+    <div className="w-full h-44 bg-cream/70 rounded-xs" />
+    <div className="space-y-2">
+      <div className="h-4 bg-cream/80 rounded w-1/3" />
+      <div className="h-3 bg-cream/50 rounded w-1/4" />
+      <div className="h-5 bg-cream/90 rounded w-3/4" />
+      <div className="h-3 bg-cream/60 rounded w-full" />
+    </div>
+    <div className="h-8 bg-cream/50 rounded w-full" />
+    <div className="pt-3 border-t border-cream-border space-y-2">
+      <div className="h-3 bg-cream/60 rounded w-2/3" />
+      <div className="h-3 bg-cream/60 rounded w-1/2" />
+    </div>
+    <div className="h-9 bg-cream/80 rounded w-full mt-4" />
+  </div>
+);
+
+/**
+ * Category Empty State Notice
+ */
+const EmptyCategoryNotice = ({ categoryTitle }) => (
+  <div className="bg-white/80 border border-dashed border-cream-border rounded-sm p-8 text-center my-4">
+    <Sparkles className="h-6 w-6 text-gold mx-auto mb-2 opacity-60" />
+    <p className="text-sm font-serif font-medium text-chocolate-900">
+      Collections for {categoryTitle} are currently being curated.
+    </p>
+    <p className="text-xs text-chocolate-600 mt-1 font-sans">
+      Our showroom carries a wider selection in-store. Please contact us for swatches and custom yardage inquiries.
+    </p>
+  </div>
+);
 
 export const FabricHomePage = () => {
   const {
@@ -38,19 +78,89 @@ export const FabricHomePage = () => {
     contact,
   } = fabricContent;
 
+  // Firebase catalogue state
+  const [items, setItems] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState(null);
+
   // Active filter state for general fabric collections
   const [activeGeneralFilter, setActiveGeneralFilter] = React.useState('all');
 
+  const loadCatalogue = React.useCallback(async () => {
+    try {
+      setError(null);
+      const data = await fetchPublishedCatalogue({ business: BUSINESS_TYPES.FABRIC });
+      setItems(data);
+      setLoading(false);
+    } catch (err) {
+      console.error('[FabricHomePage] Failed to fetch published catalogue:', err);
+      setError(err.message || 'Unable to load published fabric collections from the showroom database.');
+      setItems([]);
+      setLoading(false);
+    }
+  }, []);
+
+  const handleRetry = React.useCallback(() => {
+    setLoading(true);
+    loadCatalogue();
+  }, [loadCatalogue]);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    fetchPublishedCatalogue({ business: BUSINESS_TYPES.FABRIC })
+      .then((data) => {
+        if (isMounted) {
+          setItems(data);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (isMounted) {
+          console.error('[FabricHomePage] Failed to fetch published catalogue:', err);
+          setError(err.message || 'Unable to load published fabric collections from the showroom database.');
+          setItems([]);
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Partition items into sections
+  const bohraItems = React.useMemo(
+    () => items.filter((i) => i.category === 'bohra_fabrics'),
+    [items]
+  );
+
+  const schoolItems = React.useMemo(
+    () => items.filter((i) => i.category === 'school_uniform_fabrics'),
+    [items]
+  );
+
+  const generalItems = React.useMemo(
+    () =>
+      items.filter(
+        (i) => i.category !== 'bohra_fabrics' && i.category !== 'school_uniform_fabrics'
+      ),
+    [items]
+  );
+
   // Filtered general fabrics
   const filteredGeneralFabrics = React.useMemo(() => {
-    if (activeGeneralFilter === 'all') return generalFabrics.items;
-    return generalFabrics.items.filter((item) => item.group === activeGeneralFilter);
-  }, [activeGeneralFilter, generalFabrics.items]);
+    if (activeGeneralFilter === 'all') return generalItems;
+    return generalItems.filter(
+      (item) => item.category === activeGeneralFilter || item.group === activeGeneralFilter
+    );
+  }, [activeGeneralFilter, generalItems]);
 
   // Tab count helper
   const getGeneralCount = (tabId) => {
-    if (tabId === 'all') return generalFabrics.items.length;
-    return generalFabrics.items.filter((item) => item.group === tabId).length;
+    if (tabId === 'all') return generalItems.length;
+    return generalItems.filter(
+      (item) => item.category === tabId || item.group === tabId
+    ).length;
   };
 
   // Icon mapping for purity standards
@@ -77,7 +187,6 @@ export const FabricHomePage = () => {
         id="fabric-hero"
         className="relative bg-chocolate-950 text-ivory overflow-hidden border-b border-gold/30 scroll-mt-24 md:scroll-mt-28"
       >
-        {/* Background Image with Dark Chocolate / Maroon Gradient Overlay */}
         <div className="absolute inset-0 z-0">
           {hero.backgroundImage && (
             <img
@@ -92,7 +201,6 @@ export const FabricHomePage = () => {
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32">
           <div className="max-w-3xl">
-            {/* Boutique Eyebrow Badge */}
             <div className="inline-flex items-center gap-2 mb-6 animate-hero-badge">
               <span className="h-px w-8 bg-gold-light" />
               <Badge variant="gold" size="sm" icon={Sparkles}>
@@ -100,17 +208,14 @@ export const FabricHomePage = () => {
               </Badge>
             </div>
 
-            {/* Main Headline */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-ivory tracking-tight leading-[1.15] animate-hero-headline">
               {hero.headline}
             </h1>
 
-            {/* Subheadline */}
             <p className="mt-6 text-base sm:text-lg text-cream/90 leading-relaxed font-sans max-w-2xl animate-hero-subtitle">
               {hero.subheadline}
             </p>
 
-            {/* Dual CTAs */}
             <div className="mt-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 animate-hero-cta">
               <Button
                 to={contact.whatsappUrl ? undefined : ROUTES.CONTACT}
@@ -134,7 +239,6 @@ export const FabricHomePage = () => {
               </Button>
             </div>
 
-            {/* Textile Archive Key Highlights */}
             <div className="mt-12 pt-8 border-t border-gold/20 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-sans text-cream/80 animate-hero-highlights">
               {hero.highlights.map((highlight, idx) => (
                 <div key={idx} className="flex items-start gap-2">
@@ -187,6 +291,33 @@ export const FabricHomePage = () => {
         </nav>
       </ScrollReveal>
 
+      {/* Error Banner when Firebase fetch fails */}
+      {error && (
+        <ScrollReveal className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-amber-50/90 border border-amber-300 rounded-sm p-5 text-chocolate-800 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <h4 className="font-serif font-bold text-sm text-chocolate-900">
+                  Showroom Catalogue Notice
+                </h4>
+                <p className="text-xs text-chocolate-700 mt-1 font-sans leading-relaxed">
+                  We are currently refreshing our live fabric collection records. If textiles do not appear below, please contact our textile experts directly via WhatsApp or phone for swatch samples and yardage availability.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={handleRetry}
+              type="button"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs bg-amber-600 hover:bg-amber-700 text-white text-xs font-sans font-medium transition-colors shrink-0 cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Retry Connection</span>
+            </button>
+          </div>
+        </ScrollReveal>
+      )}
+
       {/* ====================================================================== */}
       {/* 2. BOHRA SPECIALITY FABRICS (RIDA, KURTA-SAYA & IZAAR)                  */}
       {/* ====================================================================== */}
@@ -228,7 +359,6 @@ export const FabricHomePage = () => {
           </div>
         </ScrollReveal>
 
-        {/* Temporary Notice Pill */}
         <ScrollReveal delay={100}>
           <div className="bg-amber-50/70 border border-gold/30 rounded-sm p-3 mb-8 text-xs text-chocolate-700 font-sans flex items-start gap-2">
             <Sparkle className="h-4 w-4 text-gold-dark shrink-0 mt-0.5" />
@@ -236,94 +366,112 @@ export const FabricHomePage = () => {
           </div>
         </ScrollReveal>
 
-        {/* Category Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {bohraFabrics.items.map((item, idx) => (
-            <ScrollReveal key={item.id} delay={idx * 80}>
-              <Card
-                variant="default"
-                padding="none"
-                className="overflow-hidden flex flex-col justify-between border-2 border-gold/50 shadow-xs hover:border-gold hover:shadow-boutique-md ring-1 ring-gold/20 transition-all duration-300 h-full"
-              >
-                <div>
-                  <ImageContainer
-                    src={item.image}
-                    alt={item.title}
-                    aspectRatio="landscape"
-                    category="fabric"
-                    gradient={item.gradient}
-                    badge={item.origin}
-                    title={item.title}
-                  />
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <FabricCardSkeleton />
+            <FabricCardSkeleton />
+            <FabricCardSkeleton />
+            <FabricCardSkeleton />
+          </div>
+        ) : bohraItems.length === 0 ? (
+          <EmptyCategoryNotice categoryTitle={bohraFabrics.title} />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {bohraItems.map((item, idx) => (
+              <ScrollReveal key={item.id} delay={idx * 80}>
+                <Card
+                  variant="default"
+                  padding="none"
+                  className="overflow-hidden flex flex-col justify-between border-2 border-gold/50 shadow-xs hover:border-gold hover:shadow-boutique-md ring-1 ring-gold/20 transition-all duration-300 h-full"
+                >
+                  <div>
+                    <ImageContainer
+                      src={item.image}
+                      alt={item.title}
+                      aspectRatio="landscape"
+                      category="fabric"
+                      gradient={item.gradient}
+                      badge={item.origin || item.badge}
+                      title={item.title}
+                    />
 
-                  <div className="p-5">
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <Badge variant={item.badgeVariant} size="xs" icon={Sparkles}>
-                        {item.badge}
-                      </Badge>
-                      {item.isRepresentativeImage && (
-                        <span className="text-[10px] text-chocolate-400 font-sans tracking-wide">
-                          Sample Preview
-                        </span>
+                    <div className="p-5">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <Badge variant={item.badgeVariant || 'gold'} size="xs" icon={Sparkles}>
+                          {item.badge}
+                        </Badge>
+                        {item.isRepresentativeImage && (
+                          <span className="text-[10px] text-chocolate-400 font-sans tracking-wide">
+                            Sample Preview
+                          </span>
+                        )}
+                      </div>
+
+                      {item.weave && (
+                        <div className="text-[11px] text-chocolate-500 font-sans mb-1 font-medium">
+                          Weave: {item.weave}
+                        </div>
+                      )}
+
+                      <h3 className="font-serif font-bold text-lg text-chocolate-900 mb-2">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-chocolate-600 leading-relaxed font-sans mb-4 line-clamp-3">
+                        {item.description}
+                      </p>
+
+                      {item.idealFor && (
+                        <div className="bg-cream/70 p-2.5 rounded-sm border border-cream-border text-[11px] text-chocolate-700 mb-3">
+                          <span className="font-semibold text-chocolate-900">Recommended For: </span>
+                          <span>{item.idealFor}</span>
+                        </div>
+                      )}
+
+                      {Array.isArray(item.details) && item.details.length > 0 && (
+                        <div className="space-y-1.5 pt-3 border-t border-cream-border text-[11px] text-chocolate-700 font-sans">
+                          {item.details.map((detail, dIdx) => (
+                            <div key={dIdx} className="flex items-start gap-2">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-gold-dark shrink-0 mt-0.5" />
+                              <span>{detail}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {Array.isArray(item.tags) && item.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-4 mt-3 border-t border-cream-border">
+                          {item.tags.map((tag, tIdx) => (
+                            <span
+                              key={tIdx}
+                              className="text-[10px] font-medium px-2 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
                       )}
                     </div>
-
-                    <div className="text-[11px] text-chocolate-500 font-sans mb-1 font-medium">
-                      Weave: {item.weave}
-                    </div>
-
-                    <h3 className="font-serif font-bold text-lg text-chocolate-900 mb-2">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-chocolate-600 leading-relaxed font-sans mb-4 line-clamp-3">
-                      {item.description}
-                    </p>
-
-                    <div className="bg-cream/70 p-2.5 rounded-sm border border-cream-border text-[11px] text-chocolate-700 mb-3">
-                      <span className="font-semibold text-chocolate-900">Recommended For: </span>
-                      <span>{item.idealFor}</span>
-                    </div>
-
-                    <div className="space-y-1.5 pt-3 border-t border-cream-border text-[11px] text-chocolate-700 font-sans">
-                      {item.details.map((detail, dIdx) => (
-                        <div key={dIdx} className="flex items-start gap-2">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-gold-dark shrink-0 mt-0.5" />
-                          <span>{detail}</span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5 pt-4 mt-3 border-t border-cream-border">
-                      {item.tags.map((tag, tIdx) => (
-                        <span
-                          key={tIdx}
-                          className="text-[10px] font-medium px-2 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
                   </div>
-                </div>
 
-                <div className="p-5 pt-0">
-                  <Button
-                    href={getWhatsAppInquiryUrl(item.inquirySubject)}
-                    variant="gold"
-                    size="sm"
-                    fullWidth
-                    icon={MessageCircle}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs"
-                  >
-                    Inquire on WhatsApp
-                  </Button>
-                </div>
-              </Card>
-            </ScrollReveal>
-          ))}
-        </div>
+                  <div className="p-5 pt-0">
+                    <Button
+                      href={getWhatsAppInquiryUrl(item.inquirySubject || item.title)}
+                      variant="gold"
+                      size="sm"
+                      fullWidth
+                      icon={MessageCircle}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs"
+                    >
+                      Inquire on WhatsApp
+                    </Button>
+                  </div>
+                </Card>
+              </ScrollReveal>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* ====================================================================== */}
@@ -341,7 +489,6 @@ export const FabricHomePage = () => {
               subtitle={schoolUniformFabrics.subtitle}
             />
 
-            {/* Important Uniform Notice / Disclaimer */}
             <div className="mt-6 mb-10 bg-white border border-maroon-200 rounded-sm p-4 text-xs text-chocolate-700 font-sans leading-relaxed flex items-start gap-3 shadow-2xs">
               <GraduationCap className="h-5 w-5 text-maroon-800 shrink-0 mt-0.5" />
               <div>
@@ -353,96 +500,114 @@ export const FabricHomePage = () => {
             </div>
           </ScrollReveal>
 
-          {/* Distinct Dual School Uniform Cards: MSB and ABN Kept Separate */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {schoolUniformFabrics.institutions.map((school, idx) => (
-              <ScrollReveal key={school.id} delay={idx * 100}>
-                <Card
-                  variant="default"
-                  padding="none"
-                  className="overflow-hidden flex flex-col justify-between border-2 border-maroon-200 hover:border-maroon-300 shadow-xs hover:shadow-boutique-md transition-all duration-300 h-full"
-                >
-                  <div>
-                    <ImageContainer
-                      src={school.image}
-                      alt={school.title}
-                      aspectRatio="landscape"
-                      category="fabric"
-                      gradient={school.gradient}
-                      badge={school.origin}
-                      title={school.title}
-                    />
+          {loading ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <FabricCardSkeleton />
+              <FabricCardSkeleton />
+            </div>
+          ) : schoolItems.length === 0 ? (
+            <EmptyCategoryNotice categoryTitle={schoolUniformFabrics.title} />
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {schoolItems.map((school, idx) => (
+                <ScrollReveal key={school.id} delay={idx * 100}>
+                  <Card
+                    variant="default"
+                    padding="none"
+                    className="overflow-hidden flex flex-col justify-between border-2 border-maroon-200 hover:border-maroon-300 shadow-xs hover:shadow-boutique-md transition-all duration-300 h-full"
+                  >
+                    <div>
+                      <ImageContainer
+                        src={school.image}
+                        alt={school.title}
+                        aspectRatio="landscape"
+                        category="fabric"
+                        gradient={school.gradient}
+                        badge={school.origin || school.badge}
+                        title={school.title}
+                      />
 
-                    <div className="p-6 sm:p-7">
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <Badge variant={school.badgeVariant} size="sm" icon={GraduationCap}>
-                          {school.badge}
-                        </Badge>
-                        <span className="text-xs font-semibold text-maroon-800 font-sans uppercase tracking-wider">
-                          {school.schoolName}
-                        </span>
-                      </div>
-
-                      <div className="text-xs text-chocolate-500 font-sans mb-1 font-medium">
-                        Weave: {school.weave}
-                      </div>
-
-                      <h3 className="font-serif font-bold text-2xl text-chocolate-900 mb-3">
-                        {school.title}
-                      </h3>
-
-                      <p className="text-sm text-chocolate-600 leading-relaxed font-sans mb-5">
-                        {school.description}
-                      </p>
-
-                      <div className="bg-cream/80 p-3 rounded-sm border border-cream-border text-xs text-chocolate-800 mb-5">
-                        <span className="font-semibold text-chocolate-900">Recommended Garments: </span>
-                        <span>{school.idealFor}</span>
-                      </div>
-
-                      <div className="space-y-2.5 pt-4 border-t border-cream-border text-xs sm:text-sm text-chocolate-700 font-sans">
-                        <div className="text-xs uppercase tracking-wider font-semibold text-chocolate-900 mb-2">
-                          Textile Specifications:
+                      <div className="p-6 sm:p-7">
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                          <Badge variant={school.badgeVariant || 'maroon'} size="sm" icon={GraduationCap}>
+                            {school.badge}
+                          </Badge>
+                          {school.subcategory && (
+                            <span className="text-xs font-semibold text-maroon-800 font-sans uppercase tracking-wider">
+                              {school.subcategory}
+                            </span>
+                          )}
                         </div>
-                        {school.details.map((detail, dIdx) => (
-                          <div key={dIdx} className="flex items-start gap-2.5">
-                            <CheckCircle2 className="h-4 w-4 text-maroon-700 shrink-0 mt-0.5" />
-                            <span>{detail}</span>
-                          </div>
-                        ))}
-                      </div>
 
-                      <div className="flex flex-wrap gap-2 pt-6 mt-6 border-t border-cream-border">
-                        {school.tags.map((tag, tIdx) => (
-                          <span
-                            key={tIdx}
-                            className="text-xs font-medium px-2.5 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
-                          >
-                            {tag}
-                          </span>
-                        ))}
+                        {school.weave && (
+                          <div className="text-xs text-chocolate-500 font-sans mb-1 font-medium">
+                            Weave: {school.weave}
+                          </div>
+                        )}
+
+                        <h3 className="font-serif font-bold text-2xl text-chocolate-900 mb-3">
+                          {school.title}
+                        </h3>
+
+                        <p className="text-sm text-chocolate-600 leading-relaxed font-sans mb-5">
+                          {school.description}
+                        </p>
+
+                        {school.idealFor && (
+                          <div className="bg-cream/80 p-3 rounded-sm border border-cream-border text-xs text-chocolate-800 mb-5">
+                            <span className="font-semibold text-chocolate-900">Recommended Garments: </span>
+                            <span>{school.idealFor}</span>
+                          </div>
+                        )}
+
+                        {Array.isArray(school.details) && school.details.length > 0 && (
+                          <div className="space-y-2.5 pt-4 border-t border-cream-border text-xs sm:text-sm text-chocolate-700 font-sans">
+                            <div className="text-xs uppercase tracking-wider font-semibold text-chocolate-900 mb-2">
+                              Textile Specifications:
+                            </div>
+                            {school.details.map((detail, dIdx) => (
+                              <div key={dIdx} className="flex items-start gap-2.5">
+                                <CheckCircle2 className="h-4 w-4 text-maroon-700 shrink-0 mt-0.5" />
+                                <span>{detail}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {Array.isArray(school.tags) && school.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-6 mt-6 border-t border-cream-border">
+                            {school.tags.map((tag, tIdx) => (
+                              <span
+                                key={tIdx}
+                                className="text-xs font-medium px-2.5 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
-                  </div>
 
-                  <div className="p-6 sm:p-7 pt-0">
-                    <Button
-                      href={getWhatsAppInquiryUrl(school.inquirySubject)}
-                      variant="primary"
-                      size="md"
-                      fullWidth
-                      icon={MessageCircle}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="justify-center"
-                    >
-                      Inquire for {school.title}
-                    </Button>
-                  </div>
-                </Card>
-              </ScrollReveal>
-            ))}
-          </div>
+                    <div className="p-6 sm:p-7 pt-0">
+                      <Button
+                        href={getWhatsAppInquiryUrl(school.inquirySubject || school.title)}
+                        variant="primary"
+                        size="md"
+                        fullWidth
+                        icon={MessageCircle}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="justify-center"
+                      >
+                        Inquire for {school.title}
+                      </Button>
+                    </div>
+                  </Card>
+                </ScrollReveal>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -491,94 +656,112 @@ export const FabricHomePage = () => {
           </div>
         </ScrollReveal>
 
-        {/* General Fabric Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredGeneralFabrics.map((item, idx) => (
-            <ScrollReveal key={item.id} delay={(idx % 4) * 60}>
-              <Card
-                variant="default"
-                padding="none"
-                className="overflow-hidden flex flex-col justify-between border border-cream-border hover:border-chocolate-300 hover:shadow-boutique-md transition-all duration-300 h-full"
-              >
-                <div>
-                  <ImageContainer
-                    src={item.image}
-                    alt={item.title}
-                    aspectRatio="landscape"
-                    category="fabric"
-                    gradient={item.gradient}
-                    badge={item.origin}
-                    title={item.title}
-                  />
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <FabricCardSkeleton />
+            <FabricCardSkeleton />
+            <FabricCardSkeleton />
+            <FabricCardSkeleton />
+          </div>
+        ) : filteredGeneralFabrics.length === 0 ? (
+          <EmptyCategoryNotice categoryTitle="Selected Fabric Group" />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredGeneralFabrics.map((item, idx) => (
+              <ScrollReveal key={item.id} delay={(idx % 4) * 60}>
+                <Card
+                  variant="default"
+                  padding="none"
+                  className="overflow-hidden flex flex-col justify-between border border-cream-border hover:border-chocolate-300 hover:shadow-boutique-md transition-all duration-300 h-full"
+                >
+                  <div>
+                    <ImageContainer
+                      src={item.image}
+                      alt={item.title}
+                      aspectRatio="landscape"
+                      category="fabric"
+                      gradient={item.gradient}
+                      badge={item.origin || item.badge}
+                      title={item.title}
+                    />
 
-                  <div className="p-5">
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <Badge variant={item.badgeVariant} size="xs">
-                        {item.badge}
-                      </Badge>
-                      {item.isRepresentativeImage && (
-                        <span className="text-[10px] text-chocolate-400 font-sans tracking-wide">
-                          Sample Preview
-                        </span>
+                    <div className="p-5">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <Badge variant={item.badgeVariant || 'chocolate'} size="xs">
+                          {item.badge}
+                        </Badge>
+                        {item.isRepresentativeImage && (
+                          <span className="text-[10px] text-chocolate-400 font-sans tracking-wide">
+                            Sample Preview
+                          </span>
+                        )}
+                      </div>
+
+                      {item.weave && (
+                        <div className="text-[11px] text-chocolate-500 font-sans mb-1 font-medium">
+                          Weave: {item.weave}
+                        </div>
+                      )}
+
+                      <h3 className="font-serif font-bold text-lg text-chocolate-900 mb-2">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-chocolate-600 leading-relaxed font-sans mb-4 line-clamp-3">
+                        {item.description}
+                      </p>
+
+                      {item.idealFor && (
+                        <div className="bg-cream/70 p-2.5 rounded-sm border border-cream-border text-[11px] text-chocolate-700 mb-3">
+                          <span className="font-semibold text-chocolate-900">Recommended For: </span>
+                          <span>{item.idealFor}</span>
+                        </div>
+                      )}
+
+                      {Array.isArray(item.details) && item.details.length > 0 && (
+                        <div className="space-y-1.5 pt-3 border-t border-cream-border text-[11px] text-chocolate-700 font-sans">
+                          {item.details.map((detail, dIdx) => (
+                            <div key={dIdx} className="flex items-start gap-2">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-chocolate-700 shrink-0 mt-0.5" />
+                              <span>{detail}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {Array.isArray(item.tags) && item.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-4 mt-3 border-t border-cream-border">
+                          {item.tags.map((tag, tIdx) => (
+                            <span
+                              key={tIdx}
+                              className="text-[10px] font-medium px-2 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
                       )}
                     </div>
-
-                    <div className="text-[11px] text-chocolate-500 font-sans mb-1 font-medium">
-                      Weave: {item.weave}
-                    </div>
-
-                    <h3 className="font-serif font-bold text-lg text-chocolate-900 mb-2">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-chocolate-600 leading-relaxed font-sans mb-4 line-clamp-3">
-                      {item.description}
-                    </p>
-
-                    <div className="bg-cream/70 p-2.5 rounded-sm border border-cream-border text-[11px] text-chocolate-700 mb-3">
-                      <span className="font-semibold text-chocolate-900">Recommended For: </span>
-                      <span>{item.idealFor}</span>
-                    </div>
-
-                    <div className="space-y-1.5 pt-3 border-t border-cream-border text-[11px] text-chocolate-700 font-sans">
-                      {item.details.map((detail, dIdx) => (
-                        <div key={dIdx} className="flex items-start gap-2">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-chocolate-700 shrink-0 mt-0.5" />
-                          <span>{detail}</span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5 pt-4 mt-3 border-t border-cream-border">
-                      {item.tags.map((tag, tIdx) => (
-                        <span
-                          key={tIdx}
-                          className="text-[10px] font-medium px-2 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
                   </div>
-                </div>
 
-                <div className="p-5 pt-0">
-                  <Button
-                    href={getWhatsAppInquiryUrl(item.inquirySubject)}
-                    variant="outline"
-                    size="sm"
-                    fullWidth
-                    icon={MessageCircle}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs"
-                  >
-                    Inquire on WhatsApp
-                  </Button>
-                </div>
-              </Card>
-            </ScrollReveal>
-          ))}
-        </div>
+                  <div className="p-5 pt-0">
+                    <Button
+                      href={getWhatsAppInquiryUrl(item.inquirySubject || item.title)}
+                      variant="outline"
+                      size="sm"
+                      fullWidth
+                      icon={MessageCircle}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs"
+                    >
+                      Inquire on WhatsApp
+                    </Button>
+                  </div>
+                </Card>
+              </ScrollReveal>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* ====================================================================== */}
@@ -634,7 +817,6 @@ export const FabricHomePage = () => {
         <ScrollReveal>
           <div className="bg-chocolate-950 text-ivory rounded-sm p-8 sm:p-12 border border-gold/30 shadow-md">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              {/* Left Content */}
               <div className="lg:col-span-7 space-y-4">
                 <Badge variant="gold" size="sm" icon={Sparkles}>
                   {contact.badge}
@@ -648,12 +830,10 @@ export const FabricHomePage = () => {
                   {contact.subtitle}
                 </p>
 
-                {/* Temporary Notice */}
                 <p className="text-xs text-gold-light/90 italic font-sans pt-1">
                   {contact.notice}
                 </p>
 
-                {/* Contact Meta Details */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 text-xs font-sans text-cream/90">
                   <div className="flex items-start gap-2.5">
                     <Phone className="h-4 w-4 text-gold shrink-0 mt-0.5" />
@@ -710,7 +890,6 @@ export const FabricHomePage = () => {
                 </div>
               </div>
 
-              {/* Right Action & Companion Shop Card */}
               <div className="lg:col-span-5 flex flex-col gap-4">
                 <div className="bg-chocolate-900/90 border border-gold/30 p-6 rounded-sm space-y-4">
                   <div className="flex items-center gap-2 text-gold">

@@ -279,16 +279,24 @@ service cloud.firestore {
 
     // =========================================================================
     // 8. DEVELOPMENT COLLECTIONS (Environment Isolation)
-    // ZERO public access: strictly restricted to authenticated admins
+    // Mirrors production rules with prefix isolation for dev testing
     // =========================================================================
     match /dev_tailoring_services/{itemId} {
-      allow read, write: if isTailoringAdmin();
-      match /{subcollection=**} { allow read, write: if isTailoringAdmin(); }
+      allow read: if isTailoringAdmin() || isPublishedRecord();
+      allow write: if isTailoringAdmin();
+      match /{subcollection=**} {
+        allow read: if isTailoringAdmin() || isPublishedRecord();
+        allow write: if isTailoringAdmin();
+      }
     }
 
     match /dev_fabrics_catalogue/{fabricId} {
-      allow read, write: if isFabricAdmin();
-      match /{subcollection=**} { allow read, write: if isFabricAdmin(); }
+      allow read: if isFabricAdmin() || isPublishedRecord();
+      allow write: if isFabricAdmin();
+      match /{subcollection=**} {
+        allow read: if isFabricAdmin() || isPublishedRecord();
+        allow write: if isFabricAdmin();
+      }
     }
 
     match /dev_gallery_showcase/{photoId} {
