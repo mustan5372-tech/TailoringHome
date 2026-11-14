@@ -16,7 +16,8 @@
     "test:rbac": "node scratch/test_admin_auth_scenarios.mjs",
     "test:dashboard": "node scratch/test_day15_dashboard.mjs",
     "test:catalogue": "node scratch/test_day17_catalogue.mjs",
-    "test": "node scratch/test_admin_auth_scenarios.mjs && node scratch/test_day15_dashboard.mjs && node scratch/test_day17_catalogue.mjs"
+    "test:storage": "node scratch/test_day18_storage.mjs",
+    "test": "node scratch/test_admin_auth_scenarios.mjs && node scratch/test_day15_dashboard.mjs && node scratch/test_day17_catalogue.mjs && node scratch/test_day18_storage.mjs"
   },
   "dependencies": {
     "firebase": "^13.2.0",

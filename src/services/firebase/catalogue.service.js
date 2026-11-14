@@ -25,6 +25,7 @@ import {
 import { db, isConfigured } from '../../config/firebase.config.js';
 import { COLLECTIONS } from './firestore.service.js';
 import { recordAuditLog } from './adminManagement.service.js';
+import { deleteFile, isImageReferencedElsewhere } from './storage.service.js';
 import { ROLES, hasRoleAccess } from '../../constants/roles.js';
 import {
   BUSINESS_TYPES,
@@ -43,6 +44,9 @@ export const CATALOGUE_AUDIT_ACTIONS = {
   PUBLISH_CATALOGUE_ITEM: 'PUBLISH_CATALOGUE_ITEM',
   UNPUBLISH_CATALOGUE_ITEM: 'UNPUBLISH_CATALOGUE_ITEM',
   DELETE_CATALOGUE_ITEM: 'DELETE_CATALOGUE_ITEM',
+  UPLOAD_CATALOGUE_IMAGE: 'UPLOAD_CATALOGUE_IMAGE',
+  REPLACE_CATALOGUE_IMAGE: 'REPLACE_CATALOGUE_IMAGE',
+  REMOVE_CATALOGUE_IMAGE: 'REMOVE_CATALOGUE_IMAGE',
 };
 
 /**
@@ -142,6 +146,7 @@ export const validateCatalogueItemInput = (business, data) => {
       ? data.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, VALIDATION_LIMITS.MAX_TAGS)
       : [],
     image: data.image || null,
+    imageStoragePath: data.imageStoragePath || null,
     isRepresentativeImage: Boolean(data.isRepresentativeImage),
     inquirySubject: (data.inquirySubject || title).trim(),
     // Fabric-specific properties
@@ -167,6 +172,8 @@ export const normalizeCatalogueDocument = (id, data) => {
     status: published ? 'published' : 'draft',
     details: Array.isArray(data.details) ? data.details : [],
     tags: Array.isArray(data.tags) ? data.tags : [],
+    image: data.image || null,
+    imageStoragePath: data.imageStoragePath || null,
     createdAt: data.createdAt || null,
     updatedAt: data.updatedAt || null,
   };
@@ -481,7 +488,34 @@ export const deleteCatalogueItem = async ({
 
   const collectionName = getCatalogueCollectionName(business);
   const docRef = doc(db, collectionName, id);
+
+  // Retrieve current document to identify storage image references before deletion
+  let targetImageToDelete = null;
+  try {
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      targetImageToDelete = data.imageStoragePath || data.image || null;
+    }
+  } catch (err) {
+    console.warn('[CatalogueService] Could not pre-fetch item before deletion:', err.message);
+  }
+
+  // Delete Firestore document
   await deleteDoc(docRef);
+
+  // Synchronize storage cleanup: delete file if not referenced elsewhere
+  let storageFileCleaned = false;
+  if (targetImageToDelete) {
+    try {
+      const isShared = await isImageReferencedElsewhere(business, targetImageToDelete, id);
+      if (!isShared) {
+        storageFileCleaned = await deleteFile(targetImageToDelete);
+      }
+    } catch (storageErr) {
+      console.warn('[CatalogueService] Storage cleanup warning during item deletion:', storageErr.message);
+    }
+  }
 
   await recordAuditLog({
     action: 'DELETE_CATALOGUE_ITEM',
@@ -492,10 +526,11 @@ export const deleteCatalogueItem = async ({
     details: {
       business,
       title: itemTitle,
+      storageFileCleaned,
     },
   });
 
-  return { success: true };
+  return { success: true, storageFileCleaned };
 };
 
 /**

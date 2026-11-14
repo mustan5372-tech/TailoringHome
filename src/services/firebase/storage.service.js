@@ -1,7 +1,16 @@
 /**
- * Firebase Storage Service
- * Handles file uploads and asset removals within partitioned environment buckets.
- * Keeps test assets isolated and trackable for complete deletion.
+ * Firebase Storage Service (Day 18)
+ * Tailoring Home & Fabric Home
+ *
+ * Implements:
+ * 1. Safe, validated uploads for catalogue items (JPG, JPEG, PNG, WebP up to 5 MB).
+ * 2. Strict business-scoped storage folder partitioning (tailoring vs. fabrics).
+ * 3. Firestore + Storage synchronization:
+ *    - Replaces old storage objects only after new upload & Firestore update succeed.
+ *    - Cleans up storage files on image removal or item deletion without deleting catalogue records.
+ *    - Prevents deleting shared files referenced by other catalogue items.
+ * 4. Resumable uploads with real-time percentage progress tracking.
+ * 5. Safe handling of missing or already-deleted storage objects.
  */
 
 import {
@@ -10,92 +19,334 @@ import {
   getDownloadURL,
   deleteObject,
 } from 'firebase/storage';
-import { storage, isConfigured } from '../../config/firebase.config';
-import { env } from '../../config/env.config';
+import {
+  doc,
+  getDoc,
+  updateDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+  serverTimestamp,
+} from 'firebase/firestore';
+
+import { storage, db, isConfigured } from '../../config/firebase.config.js';
+import { env } from '../../config/env.config.js';
+import { COLLECTIONS } from './firestore.service.js';
+import { recordAuditLog } from './adminManagement.service.js';
+import { validateCatalogueRoleAccess } from './catalogue.service.js';
+import { BUSINESS_TYPES } from '../../constants/catalogue.js';
+
+// =============================================================================
+// 1. VALIDATION CONSTANTS & RULES
+// =============================================================================
+
+export const MAX_IMAGE_FILE_SIZE = 5 * 1024 * 1024; // 5 MB in bytes
+export const MAX_IMAGE_FILE_SIZE_MB = 5;
+
+export const ALLOWED_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+];
+
+export const ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
 
 /**
- * Builds a path within the environment-specific storage partition.
- * e.g., 'dev_uploads/fabrics/1712000000-linen.jpg'
+ * Validates file type and size before initiating an upload.
+ *
+ * @param {File|Blob} file
+ * @returns {{ valid: boolean, error?: string }}
  */
-export const buildStoragePath = (category, fileName) => {
-  const sanitizedName = fileName.replace(/[^a-zA-Z0-9.-]/g, '_');
-  const timestamp = Date.now();
-  return `${env.storageFolder}/${category}/${timestamp}-${sanitizedName}`;
-};
+export const validateImageFile = (file) => {
+  if (!file) {
+    return { valid: false, error: 'No file provided for validation.' };
+  }
 
-/**
- * Upload a file to Firebase Storage.
- * Accepts a File or Blob object and an optional progress callback.
- */
-export const uploadFile = async (category, file, onProgress = null) => {
-  if (!isConfigured || !storage) {
-    console.warn(`[Storage] Firebase not configured. Returning mock storage reference.`);
+  // 1. Size check
+  if (file.size > MAX_IMAGE_FILE_SIZE) {
+    const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
     return {
-      storagePath: `${env.storageFolder}/${category}/mock-${file.name}`,
-      downloadUrl: URL.createObjectURL(file),
-      fileName: file.name,
+      valid: false,
+      error: `File size (${sizeInMB} MB) exceeds the maximum allowed limit of ${MAX_IMAGE_FILE_SIZE_MB} MB.`,
     };
   }
 
-  const storagePath = buildStoragePath(category, file.name);
+  // 2. MIME type check
+  const fileType = (file.type || '').toLowerCase();
+  const fileName = (file.name || '').toLowerCase();
+
+  const isTypeValid = ALLOWED_IMAGE_TYPES.includes(fileType);
+  const isExtensionValid = ALLOWED_IMAGE_EXTENSIONS.some((ext) =>
+    fileName.endsWith(ext)
+  );
+
+  // Allow if either MIME matches or (in case MIME is missing in some OS file pickers) extension matches
+  if (!isTypeValid && !isExtensionValid) {
+    return {
+      valid: false,
+      error: `Unsupported file type (${fileType || 'unknown'}). Allowed formats: JPG, JPEG, PNG, and WebP.`,
+    };
+  }
+
+  return { valid: true };
+};
+
+// =============================================================================
+// 2. STORAGE PATH RESOLUTION
+// =============================================================================
+
+/**
+ * Normalizes business identifier to folder name.
+ * e.g., 'tailoring' -> 'tailoring', 'fabric' -> 'fabrics'
+ */
+export const getStorageBusinessFolder = (business) => {
+  if (business === BUSINESS_TYPES.FABRIC) {
+    return 'fabrics';
+  }
+  return 'tailoring';
+};
+
+/**
+ * Builds a safe, collision-resistant storage path preserving original filename.
+ * e.g., 'dev_uploads/tailoring/1712000000000_bohra_white_kurta.jpg'
+ *
+ * @param {string} business - 'tailoring' or 'fabric'
+ * @param {string} fileName - Original file name
+ * @param {string} [itemId] - Optional catalogue item ID
+ * @returns {string} Safe storage path
+ */
+export const buildStoragePath = (business, fileName, itemId = null) => {
+  const folder = getStorageBusinessFolder(business);
+  const cleanName = (fileName || 'image')
+    .replace(/[^a-zA-Z0-9.-]/g, '_')
+    .replace(/_+/g, '_');
+  const timestamp = Date.now();
+  const prefix = itemId ? `${itemId}_` : '';
+  return `${env.storageFolder}/${folder}/${timestamp}_${prefix}${cleanName}`;
+};
+
+/**
+ * Checks whether a given string is a Firebase Storage download URL.
+ */
+export const isFirebaseStorageUrl = (url) => {
+  if (typeof url !== 'string') return false;
+  return (
+    url.includes('firebasestorage.googleapis.com') ||
+    url.includes('firebasestorage.app')
+  );
+};
+
+/**
+ * Extracts the storage path from a Firebase Storage download URL if possible.
+ */
+export const extractStoragePathFromUrl = (url) => {
+  if (!isFirebaseStorageUrl(url)) return null;
+  try {
+    const urlObj = new URL(url);
+    const pathname = urlObj.pathname;
+    // Format: /v0/b/<bucket>/o/<encoded-path>
+    const match = pathname.match(/\/o\/(.+)$/);
+    if (match && match[1]) {
+      return decodeURIComponent(match[1]);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Resolves the Firestore collection name for a business scope.
+ */
+const getCatalogueCollectionName = (business) => {
+  if (business === BUSINESS_TYPES.FABRIC) {
+    return COLLECTIONS.FABRICS;
+  }
+  return COLLECTIONS.TAILORING;
+};
+
+// =============================================================================
+// 3. STORAGE REFERENCE SYNCHRONIZATION HELPERS
+// =============================================================================
+
+/**
+ * Checks if a storage path or URL is still referenced by any other catalogue item.
+ * Prevents accidental deletion of assets shared across records.
+ *
+ * @param {string} business - 'tailoring' or 'fabric'
+ * @param {string} pathOrUrl - Storage path or download URL to check
+ * @param {string} [excludeDocId] - Current document ID to exclude from search
+ * @returns {Promise<boolean>}
+ */
+export const isImageReferencedElsewhere = async (
+  business,
+  pathOrUrl,
+  excludeDocId = null
+) => {
+  if (!pathOrUrl || !db) return false;
+
+  const collectionName = getCatalogueCollectionName(business);
+
+  try {
+    // Check 1: imageStoragePath
+    const qStoragePath = query(
+      collection(db, collectionName),
+      where('imageStoragePath', '==', pathOrUrl)
+    );
+    const snap1 = await getDocs(qStoragePath);
+    for (const d of snap1.docs) {
+      if (d.id !== excludeDocId) return true;
+    }
+
+    // Check 2: image (download URL)
+    const qImageUrl = query(
+      collection(db, collectionName),
+      where('image', '==', pathOrUrl)
+    );
+    const snap2 = await getDocs(qImageUrl);
+    for (const d of snap2.docs) {
+      if (d.id !== excludeDocId) return true;
+    }
+
+    // Check 3: If pathOrUrl is a download URL, also check its extracted storage path
+    const extractedPath = extractStoragePathFromUrl(pathOrUrl);
+    if (extractedPath && extractedPath !== pathOrUrl) {
+      const qExtracted = query(
+        collection(db, collectionName),
+        where('imageStoragePath', '==', extractedPath)
+      );
+      const snap3 = await getDocs(qExtracted);
+      for (const d of snap3.docs) {
+        if (d.id !== excludeDocId) return true;
+      }
+    }
+
+    return false;
+  } catch (err) {
+    console.warn('[Storage] Error checking image references, assuming safe:', err);
+    return false;
+  }
+};
+
+// =============================================================================
+// 4. CORE UPLOAD, DELETE & RESUMABLE OPERATIONS
+// =============================================================================
+
+/**
+ * Uploads a file to Firebase Storage with validation and progress tracking.
+ *
+ * @param {object} params
+ * @param {string} params.business - 'tailoring' or 'fabric'
+ * @param {File|Blob} params.file - Image file to upload
+ * @param {string} [params.itemId] - Target catalogue item ID
+ * @param {Function} [params.onProgress] - Progress callback (percentage: number)
+ * @returns {Promise<{ storagePath: string, downloadUrl: string, fileName: string, fileSize: number }>}
+ */
+export const uploadCatalogueImage = async ({
+  business,
+  file,
+  itemId = null,
+  onProgress = null,
+}) => {
+  // 1. Client-Side Validation
+  const validation = validateImageFile(file);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  // 2. Simulated upload when Firebase Storage is not configured
+  if (!isConfigured || !storage) {
+    console.warn(`[Storage] Firebase not configured. Creating local preview URL.`);
+    const mockPath = `${env.storageFolder}/${getStorageBusinessFolder(business)}/mock-${Date.now()}-${file.name}`;
+    const mockUrl = URL.createObjectURL(file);
+    if (onProgress) onProgress(100);
+    return {
+      storagePath: mockPath,
+      downloadUrl: mockUrl,
+      fileName: file.name,
+      fileSize: file.size,
+    };
+  }
+
+  // 3. Construct storage path and reference
+  const storagePath = buildStoragePath(business, file.name, itemId);
   const fileRef = ref(storage, storagePath);
 
   const customMetadata = {
     originalName: file.name,
+    business,
     environment: env.mode,
+    itemId: itemId || 'pending',
     uploadedAt: new Date().toISOString(),
   };
 
-  const uploadTask = uploadBytesResumable(fileRef, file, { customMetadata });
+  const uploadTask = uploadBytesResumable(fileRef, file, {
+    contentType: file.type || 'image/jpeg',
+    customMetadata,
+  });
 
   return new Promise((resolve, reject) => {
     uploadTask.on(
       'state_changed',
       (snapshot) => {
         if (onProgress && snapshot.totalBytes > 0) {
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          const progress = Math.round(
+            (snapshot.bytesTransferred / snapshot.totalBytes) * 100
+          );
           onProgress(progress);
         }
       },
       (error) => {
         console.error('[Storage] Upload error:', error);
-        reject(error);
+        reject(new Error(`Storage upload failed: ${error.message}`));
       },
       async () => {
-        const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-        resolve({
-          storagePath,
-          downloadUrl,
-          fileName: file.name,
-        });
+        try {
+          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+          if (onProgress) onProgress(100);
+          resolve({
+            storagePath,
+            downloadUrl,
+            fileName: file.name,
+            fileSize: file.size,
+          });
+        } catch (urlErr) {
+          reject(new Error(`Failed to retrieve download URL: ${urlErr.message}`));
+        }
       }
     );
   });
 };
 
 /**
- * Delete a file from Firebase Storage using either its path or download URL.
+ * Deletes a file from Firebase Storage.
+ * Handles non-existent files gracefully without throwing.
+ *
+ * @param {string} pathOrUrl - Storage path (e.g. 'dev_uploads/tailoring/file.jpg') or download URL
+ * @returns {Promise<boolean>}
  */
 export const deleteFile = async (pathOrUrl) => {
+  if (!pathOrUrl) return false;
+
   if (!isConfigured || !storage) {
     console.info(`[Storage] Simulated file deletion for: ${pathOrUrl}`);
     return true;
   }
 
-  if (!pathOrUrl) return false;
-
   try {
-    const fileRef = pathOrUrl.startsWith('http')
-      ? ref(storage, pathOrUrl)
-      : ref(storage, pathOrUrl);
-
+    const fileRef = ref(storage, pathOrUrl);
     await deleteObject(fileRef);
-    console.info(`[Storage] Successfully deleted file: ${pathOrUrl}`);
+    console.info(`[Storage] Successfully deleted storage object: ${pathOrUrl}`);
     return true;
   } catch (error) {
-    // If the file already doesn't exist, treat as non-blocking
-    if (error.code === 'storage/object-not-found') {
-      console.warn(`[Storage] File not found in storage: ${pathOrUrl}`);
+    // If the file already doesn't exist, treat as successfully removed (idempotent)
+    if (
+      error.code === 'storage/object-not-found' ||
+      error.code === 'storage/invalid-url'
+    ) {
+      console.warn(`[Storage] Object already absent or invalid: ${pathOrUrl}`);
       return true;
     }
     console.error(`[Storage] Failed to delete file: ${pathOrUrl}`, error);
@@ -103,3 +354,207 @@ export const deleteFile = async (pathOrUrl) => {
   }
 };
 
+/**
+ * Backward compatibility alias for uploadFile.
+ */
+export const uploadFile = async (category, file, onProgress = null) => {
+  return uploadCatalogueImage({
+    business: category === 'fabrics' || category === 'fabric' ? BUSINESS_TYPES.FABRIC : BUSINESS_TYPES.TAILORING,
+    file,
+    onProgress,
+  });
+};
+
+// =============================================================================
+// 5. ATOMIC IMAGE REPLACEMENT & REMOVAL OPERATIONS
+// =============================================================================
+
+/**
+ * Replaces an existing catalogue item's image:
+ * 1. Uploads the new image file to Firebase Storage.
+ * 2. Updates the Firestore catalogue item with the new image URL and storage path.
+ * 3. Deletes the old storage file ONLY after Firestore update has succeeded.
+ * 4. Records an immutable audit log.
+ *
+ * @param {object} params
+ * @param {string} params.business - 'tailoring' or 'fabric'
+ * @param {string} params.itemId - Catalogue document ID
+ * @param {string} params.itemTitle - Title for audit logging
+ * @param {File} params.newFile - New image file
+ * @param {string} [params.currentStoragePath] - Old image storage path
+ * @param {string} [params.currentImageUrl] - Old image download URL
+ * @param {object} params.user - Current administrator user
+ * @param {string} params.role - Administrator role
+ * @param {Function} [params.onProgress] - Upload progress callback
+ * @returns {Promise<{ downloadUrl: string, storagePath: string, oldFileDeleted: boolean }>}
+ */
+export const replaceCatalogueImage = async ({
+  business,
+  itemId,
+  itemTitle,
+  newFile,
+  currentStoragePath = null,
+  currentImageUrl = null,
+  user,
+  role,
+  onProgress = null,
+}) => {
+  if (!isConfigured || !db) {
+    throw new Error('Firebase is not configured. Cannot replace catalogue image.');
+  }
+
+  // 1. Role validation
+  validateCatalogueRoleAccess(role, business);
+
+  // 2. Upload new image first
+  const { storagePath: newStoragePath, downloadUrl: newDownloadUrl } =
+    await uploadCatalogueImage({
+      business,
+      file: newFile,
+      itemId,
+      onProgress,
+    });
+
+  // 3. Update Firestore catalogue document
+  const collectionName = getCatalogueCollectionName(business);
+  const docRef = doc(db, collectionName, itemId);
+
+  try {
+    await updateDoc(docRef, {
+      image: newDownloadUrl,
+      imageStoragePath: newStoragePath,
+      isRepresentativeImage: false,
+      updatedAt: serverTimestamp(),
+      updatedBy: user?.email || 'admin',
+    });
+  } catch (dbError) {
+    // If Firestore update fails, clean up the newly uploaded image to prevent orphan files
+    console.error('[Storage] Firestore update failed during image replace. Cleaning new image:', dbError);
+    await deleteFile(newStoragePath).catch(() => {});
+    throw new Error(`Failed to update catalogue document: ${dbError.message}`);
+  }
+
+  // 4. Safe deletion of old image from storage (only after Firestore success)
+  let oldFileDeleted = false;
+  const oldTarget = currentStoragePath || currentImageUrl;
+
+  if (oldTarget) {
+    try {
+      // Check if old image is still referenced elsewhere in the catalogue
+      const isShared = await isImageReferencedElsewhere(business, oldTarget, itemId);
+      if (!isShared) {
+        oldFileDeleted = await deleteFile(oldTarget);
+      } else {
+        console.info(`[Storage] Old image ${oldTarget} retained because it is shared with another offering.`);
+      }
+    } catch (delError) {
+      console.warn(`[Storage] Non-critical: Failed to remove old storage object (${oldTarget}):`, delError.message);
+    }
+  }
+
+  // 5. Record Audit Log
+  await recordAuditLog({
+    action: 'REPLACE_CATALOGUE_IMAGE',
+    actorUid: user?.uid,
+    actorEmail: user?.email,
+    targetUid: itemId,
+    targetEmail: itemTitle || itemId,
+    details: {
+      business,
+      title: itemTitle,
+      newStoragePath,
+      oldStoragePath: currentStoragePath,
+      oldFileDeleted,
+    },
+  });
+
+  return {
+    downloadUrl: newDownloadUrl,
+    storagePath: newStoragePath,
+    oldFileDeleted,
+  };
+};
+
+/**
+ * Removes an image from a catalogue item:
+ * 1. Updates Firestore document to set image and imageStoragePath to null.
+ * 2. Deletes the storage object (if not shared).
+ * 3. Keeps the catalogue document intact.
+ * 4. Records an immutable audit log.
+ *
+ * @param {object} params
+ * @param {string} params.business - 'tailoring' or 'fabric'
+ * @param {string} params.itemId - Catalogue document ID
+ * @param {string} params.itemTitle - Title for audit logging
+ * @param {object} params.user - Current administrator user
+ * @param {string} params.role - Administrator role
+ * @returns {Promise<{ success: boolean, fileDeleted: boolean }>}
+ */
+export const removeCatalogueImage = async ({
+  business,
+  itemId,
+  itemTitle,
+  user,
+  role,
+}) => {
+  if (!isConfigured || !db) {
+    throw new Error('Firebase is not configured. Cannot remove catalogue image.');
+  }
+
+  // 1. Role validation
+  validateCatalogueRoleAccess(role, business);
+
+  const collectionName = getCatalogueCollectionName(business);
+  const docRef = doc(db, collectionName, itemId);
+  const docSnap = await getDoc(docRef);
+
+  if (!docSnap.exists()) {
+    throw new Error(`Catalogue item "${itemId}" not found.`);
+  }
+
+  const data = docSnap.data();
+  const oldStoragePath = data.imageStoragePath || null;
+  const oldImageUrl = data.image || null;
+  const oldTarget = oldStoragePath || oldImageUrl;
+
+  // 2. Update Firestore document: set image to null, DO NOT delete record
+  await updateDoc(docRef, {
+    image: null,
+    imageStoragePath: null,
+    isRepresentativeImage: false,
+    updatedAt: serverTimestamp(),
+    updatedBy: user?.email || 'admin',
+  });
+
+  // 3. Delete old file from storage if not referenced elsewhere
+  let fileDeleted = false;
+  if (oldTarget) {
+    try {
+      const isShared = await isImageReferencedElsewhere(business, oldTarget, itemId);
+      if (!isShared) {
+        fileDeleted = await deleteFile(oldTarget);
+      } else {
+        console.info(`[Storage] Image ${oldTarget} retained because it is shared with another offering.`);
+      }
+    } catch (delError) {
+      console.warn(`[Storage] Failed to delete storage file ${oldTarget}:`, delError.message);
+    }
+  }
+
+  // 4. Record Audit Log
+  await recordAuditLog({
+    action: 'REMOVE_CATALOGUE_IMAGE',
+    actorUid: user?.uid,
+    actorEmail: user?.email,
+    targetUid: itemId,
+    targetEmail: itemTitle || itemId,
+    details: {
+      business,
+      title: itemTitle,
+      removedStoragePath: oldStoragePath,
+      fileDeleted,
+    },
+  });
+
+  return { success: true, fileDeleted };
+};

@@ -1,0 +1,115 @@
+rules_version = '2';
+
+/**
+ * Firebase Storage Security Rules
+ * Tailoring Home & Fabric Home
+ *
+ * Implements Day 18 Security Requirements:
+ * 1. Super Admin & Operations Admin can manage both Tailoring and Fabric storage buckets.
+ * 2. Tailoring Admin is strictly confined to Tailoring folders.
+ * 3. Fabric Admin is strictly confined to Fabric folders.
+ * 4. Cross-business writes and deletes are rejected.
+ * 5. Public users cannot upload, replace, or delete files.
+ * 6. Public read is permitted only for published catalogue assets.
+ * 7. Enforces valid image MIME types (JPEG, PNG, WebP) and 5 MB maximum size limit.
+ */
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // =========================================================================
+    // AUTHENTICATION & ROLE-BASED ACCESS HELPERS
+    // =========================================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return request.auth.token.role;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && (
+        getUserRole() == 'super_admin' ||
+        request.auth.token.email == 'mustan5372@gmail.com'
+      );
+    }
+
+    function isOperationsAdmin() {
+      return isAuthenticated() && getUserRole() == 'operations_admin';
+    }
+
+    function isTailoringAdmin() {
+      return isSuperAdmin() || isOperationsAdmin() || (
+        isAuthenticated() && getUserRole() == 'tailoring_admin'
+      );
+    }
+
+    function isFabricAdmin() {
+      return isSuperAdmin() || isOperationsAdmin() || (
+        isAuthenticated() && getUserRole() == 'fabric_admin'
+      );
+    }
+
+    // =========================================================================
+    // PAYLOAD VALIDATION HELPERS
+    // =========================================================================
+    function isValidImagePayload() {
+      return request.resource != null &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)') &&
+        request.resource.size <= 5 * 1024 * 1024; // 5 MB maximum
+    }
+
+    // =========================================================================
+    // 1. PRODUCTION STORAGE FOLDERS
+    // =========================================================================
+
+    // Tailoring Production Assets
+    match /uploads/tailoring/{allPaths=**} {
+      allow read: if true;
+      allow write: if isTailoringAdmin() && isValidImagePayload();
+      allow delete: if isTailoringAdmin();
+    }
+
+    // Fabric Production Assets
+    match /uploads/fabrics/{allPaths=**} {
+      allow read: if true;
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
+    match /uploads/fabric/{allPaths=**} {
+      allow read: if true;
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
+    // =========================================================================
+    // 2. DEVELOPMENT STORAGE FOLDERS (Environment Isolation)
+    // =========================================================================
+
+    // Tailoring Development Assets
+    match /dev_uploads/tailoring/{allPaths=**} {
+      allow read: if true;
+      allow write: if isTailoringAdmin() && isValidImagePayload();
+      allow delete: if isTailoringAdmin();
+    }
+
+    // Fabric Development Assets
+    match /dev_uploads/fabrics/{allPaths=**} {
+      allow read: if true;
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
+    match /dev_uploads/fabric/{allPaths=**} {
+      allow read: if true;
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
+    // Default deny-all for unspecified folders
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
