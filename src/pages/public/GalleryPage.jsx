@@ -25,12 +25,44 @@ import {
 
 import { galleryContent } from '../../data/galleryContent';
 import { ROUTES, BRAND_INFO } from '../../constants/navigation';
+import { fetchPublishedGallery } from '../../services/firebase/gallery.service';
+import { fetchSiteSettings } from '../../services/firebase/settings.service';
 
 export const GalleryPage = () => {
-  const { header, filterTabs, items, consultationBanner } = galleryContent;
+  const { header, filterTabs, consultationBanner } = galleryContent;
 
+  const [items, setItems] = useState(galleryContent.items);
+  const [siteSettings, setSiteSettings] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
+
+  // Load published items from Firebase (with graceful fallback to baseline content)
+  useEffect(() => {
+    let isMounted = true;
+    const loadPublicData = async () => {
+      try {
+        const [galleryRes, settingsRes] = await Promise.all([
+          fetchPublishedGallery(),
+          fetchSiteSettings(),
+        ]);
+        if (isMounted) {
+          if (galleryRes?.items && galleryRes.items.length > 0) {
+            setItems(galleryRes.items);
+          }
+          if (settingsRes) {
+            setSiteSettings(settingsRes);
+          }
+        }
+      } catch (err) {
+        console.warn('[GalleryPage] Live fetch error, keeping baseline:', err);
+      }
+    };
+
+    loadPublicData();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Filtered gallery items based on active primary filter
   const filteredItems = useMemo(() => {
@@ -105,12 +137,26 @@ export const GalleryPage = () => {
 
   // Helper for generating targeted WhatsApp inquiry links
   const getWhatsAppInquiryUrl = (subject) => {
-    const phone = BRAND_INFO.tailoringShop.whatsapp;
+    const phone =
+      siteSettings?.tailoringShop?.whatsapp ||
+      BRAND_INFO.tailoringShop.whatsapp;
     if (!phone) return null;
     const rawNumber = phone.replace(/[^0-9]/g, '');
     const message = `Hello, I am viewing the online gallery and would like to inquire about: ${subject}.`;
     return `https://wa.me/${rawNumber}?text=${encodeURIComponent(message)}`;
   };
+
+  // Resolved dynamic consultation WhatsApp link
+  const bannerWhatsappUrl = useMemo(() => {
+    const phone =
+      siteSettings?.tailoringShop?.whatsapp ||
+      BRAND_INFO.tailoringShop.whatsapp;
+    if (!phone) return consultationBanner.whatsappUrl;
+    const rawNumber = phone.replace(/[^0-9]/g, '');
+    return `https://wa.me/${rawNumber}?text=${encodeURIComponent(
+      'Hello, I would like to inquire about an item featured in your online gallery.'
+    )}`;
+  }, [siteSettings, consultationBanner.whatsappUrl]);
 
   return (
     <div className="space-y-16 md:space-y-24 pb-20">
@@ -545,15 +591,15 @@ export const GalleryPage = () => {
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
               <Button
-                to={consultationBanner.whatsappUrl ? undefined : ROUTES.CONTACT}
-                href={consultationBanner.whatsappUrl || undefined}
+                to={bannerWhatsappUrl ? undefined : ROUTES.CONTACT}
+                href={bannerWhatsappUrl || undefined}
                 variant="gold"
                 size="md"
                 icon={MessageCircle}
-                target={consultationBanner.whatsappUrl ? '_blank' : undefined}
-                rel={consultationBanner.whatsappUrl ? 'noopener noreferrer' : undefined}
+                target={bannerWhatsappUrl ? '_blank' : undefined}
+                rel={bannerWhatsappUrl ? 'noopener noreferrer' : undefined}
               >
-                {consultationBanner.whatsappUrl ? 'WhatsApp Us' : 'Contact Us'}
+                {bannerWhatsappUrl ? 'WhatsApp Us' : 'Contact Us'}
               </Button>
               <Button
                 to={ROUTES.CONTACT}

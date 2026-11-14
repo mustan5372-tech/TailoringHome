@@ -70,6 +70,12 @@ service firebase.storage {
       allow delete: if isTailoringAdmin();
     }
 
+    match /uploads/gallery/tailoring/{allPaths=**} {
+      allow read: if true;
+      allow write: if isTailoringAdmin() && isValidImagePayload();
+      allow delete: if isTailoringAdmin();
+    }
+
     // Fabric Production Assets
     match /uploads/fabrics/{allPaths=**} {
       allow read: if true;
@@ -78,6 +84,18 @@ service firebase.storage {
     }
 
     match /uploads/fabric/{allPaths=**} {
+      allow read: if true;
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
+    match /uploads/gallery/fabrics/{allPaths=**} {
+      allow read: if true;
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
+    match /uploads/gallery/fabric/{allPaths=**} {
       allow read: if true;
       allow write: if isFabricAdmin() && isValidImagePayload();
       allow delete: if isFabricAdmin();
@@ -94,6 +112,12 @@ service firebase.storage {
       allow delete: if isTailoringAdmin();
     }
 
+    match /dev_uploads/gallery/tailoring/{allPaths=**} {
+      allow read: if true;
+      allow write: if isTailoringAdmin() && isValidImagePayload();
+      allow delete: if isTailoringAdmin();
+    }
+
     // Fabric Development Assets
     match /dev_uploads/fabrics/{allPaths=**} {
       allow read: if true;
@@ -102,6 +126,18 @@ service firebase.storage {
     }
 
     match /dev_uploads/fabric/{allPaths=**} {
+      allow read: if true;
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
+    match /dev_uploads/gallery/fabrics/{allPaths=**} {
+      allow read: if true;
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
+    match /dev_uploads/gallery/fabric/{allPaths=**} {
       allow read: if true;
       allow write: if isFabricAdmin() && isValidImagePayload();
       allow delete: if isFabricAdmin();

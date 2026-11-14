@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Scissors,
   Layers,
@@ -13,8 +13,25 @@ import {
 import { Link } from 'react-router-dom';
 import { Badge, ScrollReveal } from '../../components/common';
 import { ROUTES, BRAND_INFO } from '../../constants/navigation';
+import { fetchSiteSettings } from '../../services/firebase/settings.service';
 
 export const ContactPage = () => {
+  const [siteSettings, setSiteSettings] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetchSiteSettings().then((res) => {
+      if (isMounted && res) {
+        setSiteSettings(res);
+      }
+    }).catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const tailoringInfo = siteSettings?.tailoringShop || BRAND_INFO.tailoringShop;
+  const fabricInfo = siteSettings?.fabricShop || BRAND_INFO.fabricShop;
   return (
     <div className="space-y-16 pb-20 font-sans">
       {/* Hero Banner */}
@@ -73,11 +90,11 @@ export const ContactPage = () => {
                 <div className="space-y-2 pt-2 border-t border-cream-border text-xs text-chocolate-700">
                   <div className="flex items-center gap-2">
                     <Phone className="h-3.5 w-3.5 text-maroon-800 shrink-0" />
-                    <span>Phone / WhatsApp: {BRAND_INFO.tailoringShop.phoneDisplay}</span>
+                    <span>Phone / WhatsApp: {tailoringInfo.phoneDisplay}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <MapPin className="h-3.5 w-3.5 text-maroon-800 shrink-0" />
-                    <span>Atelier Location: {BRAND_INFO.tailoringShop.location}</span>
+                    <span>Atelier Location: {tailoringInfo.location}</span>
                   </div>
                 </div>
               </div>
@@ -94,11 +111,11 @@ export const ContactPage = () => {
                 <div className="space-y-2 pt-2 border-t border-cream-border text-xs text-chocolate-700">
                   <div className="flex items-center gap-2">
                     <Phone className="h-3.5 w-3.5 text-chocolate-800 shrink-0" />
-                    <span>Phone / WhatsApp: {BRAND_INFO.fabricShop.phoneDisplay}</span>
+                    <span>Phone / WhatsApp: {fabricInfo.phoneDisplay}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <MapPin className="h-3.5 w-3.5 text-chocolate-800 shrink-0" />
-                    <span>Showroom Location: {BRAND_INFO.fabricShop.location}</span>
+                    <span>Showroom Location: {fabricInfo.location}</span>
                   </div>
                 </div>
               </div>

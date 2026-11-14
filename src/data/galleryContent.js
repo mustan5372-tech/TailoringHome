@@ -5,7 +5,7 @@
  * ready for future Firebase Firestore integration.
  */
 
-import { BRAND_INFO } from '../constants/navigation';
+import { BRAND_INFO } from '../constants/navigation.js';
 
 export const galleryContent = {
   // Page Header & Overview
