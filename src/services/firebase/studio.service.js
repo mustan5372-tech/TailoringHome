@@ -45,6 +45,7 @@ import {
   getStorageBusinessFolder,
 } from './storage.service.js';
 import { recordAuditLog } from './adminManagement.service.js';
+import { removeFabricBackground } from '../ai/backgroundRemoval.service.js';
 
 // =============================================================================
 // 1. CONSTANTS & QUEUE CONSTRAINTS (STRICT DAY 19 LIMITS)
@@ -69,6 +70,9 @@ export const STUDIO_STATUSES = {
   UPLOADED: 'uploaded',
   WAITING: 'waiting',
   PROCESSING: 'processing',
+  PROCESSED: 'processed',
+  ACCEPTED: 'accepted',
+  REJECTED: 'rejected',
   COMPLETED: 'completed',
   FAILED: 'failed',
 };
@@ -78,7 +82,10 @@ export const STUDIO_STATUS_LABELS = {
   [STUDIO_STATUSES.UPLOADING]: 'Uploading',
   [STUDIO_STATUSES.UPLOADED]: 'Uploaded',
   [STUDIO_STATUSES.WAITING]: 'Waiting for processing',
-  [STUDIO_STATUSES.PROCESSING]: 'Processing',
+  [STUDIO_STATUSES.PROCESSING]: 'AI Background Removal',
+  [STUDIO_STATUSES.PROCESSED]: 'Cutout Ready (Review)',
+  [STUDIO_STATUSES.ACCEPTED]: 'Accepted Cutout',
+  [STUDIO_STATUSES.REJECTED]: 'Rejected Cutout',
   [STUDIO_STATUSES.COMPLETED]: 'Completed',
   [STUDIO_STATUSES.FAILED]: 'Failed',
 };
@@ -89,6 +96,9 @@ export const STUDIO_STATUS_BADGE_VARIANTS = {
   [STUDIO_STATUSES.UPLOADED]: 'chocolate',
   [STUDIO_STATUSES.WAITING]: 'dark',
   [STUDIO_STATUSES.PROCESSING]: 'gold',
+  [STUDIO_STATUSES.PROCESSED]: 'maroon',
+  [STUDIO_STATUSES.ACCEPTED]: 'emerald',
+  [STUDIO_STATUSES.REJECTED]: 'neutral',
   [STUDIO_STATUSES.COMPLETED]: 'maroon',
   [STUDIO_STATUSES.FAILED]: 'neutral',
 };
@@ -225,6 +235,95 @@ export const buildStudioStoragePath = (business, fileName) => {
   const timestamp = Date.now();
   const randomSuffix = Math.random().toString(36).slice(2, 6);
   return `${env.storageFolder}/studio/${folder}/${timestamp}_${randomSuffix}_${cleanName}`;
+};
+
+/**
+ * Builds a secure path for processed transparent PNG cutouts.
+ * e.g., 'dev_uploads/studio/tailoring/processed/1712000000000_abcd_bohra_kurta.png'
+ */
+export const buildStudioProcessedStoragePath = (business, fileName) => {
+  const folder = getStorageBusinessFolder(business);
+  const baseName = (fileName || 'studio_cutout')
+    .replace(/\.[^/.]+$/, '')
+    .replace(/[^a-zA-Z0-9.-]/g, '_')
+    .replace(/_+/g, '_');
+  const timestamp = Date.now();
+  const randomSuffix = Math.random().toString(36).slice(2, 6);
+  return `${env.storageFolder}/studio/${folder}/processed/${timestamp}_${randomSuffix}_${baseName}.png`;
+};
+
+/**
+ * Uploads a processed transparent PNG to Firebase Storage.
+ */
+export const uploadStudioProcessedImage = async ({
+  business,
+  blob,
+  originalFileName,
+  onProgress = null,
+}) => {
+  if (!isConfigured || !storage) {
+    console.warn('[Studio] Firebase Storage offline. Creating local preview object.');
+    const mockPath = `${env.storageFolder}/studio/${getStorageBusinessFolder(business)}/processed/mock-${Date.now()}-${originalFileName}.png`;
+    const mockUrl = typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(blob) : 'mock-processed-url';
+    if (onProgress) onProgress(100);
+    return {
+      storagePath: mockPath,
+      downloadUrl: mockUrl,
+      fileName: `${originalFileName}_cutout.png`,
+      fileSize: blob.size,
+      fileType: 'image/png',
+    };
+  }
+
+  const storagePath = buildStudioProcessedStoragePath(business, originalFileName);
+  const fileRef = ref(storage, storagePath);
+
+  const customMetadata = {
+    originalName: originalFileName,
+    business,
+    environment: env.mode,
+    assetType: 'studio_processed_cutout',
+    format: 'image/png',
+    processedAt: new Date().toISOString(),
+  };
+
+  const uploadTask = uploadBytesResumable(fileRef, blob, {
+    contentType: 'image/png',
+    customMetadata,
+  });
+
+  return new Promise((resolve, reject) => {
+    uploadTask.on(
+      'state_changed',
+      (snapshot) => {
+        if (onProgress && snapshot.totalBytes > 0) {
+          const progress = Math.round(
+            (snapshot.bytesTransferred / snapshot.totalBytes) * 100
+          );
+          onProgress(progress);
+        }
+      },
+      (error) => {
+        console.error('[Studio] Processed image upload failed:', error);
+        reject(new Error(`Processed image upload failed: ${error.message}`));
+      },
+      async () => {
+        try {
+          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+          if (onProgress) onProgress(100);
+          resolve({
+            storagePath,
+            downloadUrl,
+            fileName: `${originalFileName}_cutout.png`,
+            fileSize: blob.size,
+            fileType: 'image/png',
+          });
+        } catch (urlErr) {
+          reject(new Error(`Failed to retrieve download URL: ${urlErr.message}`));
+        }
+      }
+    );
+  });
 };
 
 /**
@@ -483,6 +582,15 @@ export const deleteStudioAsset = async ({ id, user, role }) => {
     }
   }
 
+  // Also delete processed file if exists
+  if (data.processedStoragePath || data.processedUrl) {
+    try {
+      await deleteFile(data.processedStoragePath || data.processedUrl);
+    } catch (delErr) {
+      console.warn('[Studio] Failed to delete processed storage file:', delErr.message);
+    }
+  }
+
   // 3. Audit log
   await recordAuditLog({
     action: 'DELETE_STUDIO_IMAGE',
@@ -610,3 +718,249 @@ export const processStudioQueueConcurrent = async ({
     total: pendingItems.length,
   };
 };
+
+// =============================================================================
+// 7. DAY 20 AI BACKGROUND REMOVAL OPERATIONS
+// =============================================================================
+
+/**
+ * Executes AI background removal on a studio asset and synchronizes Storage & Firestore.
+ *
+ * @param {object} params
+ * @param {object} params.asset - Asset object (persisted record or queue item)
+ * @param {object} params.user - Current administrator
+ * @param {string} params.role - Administrator role
+ * @param {Function} [params.onProgress] - (stage: string, percent: number) => void
+ * @returns {Promise<object>} Updated asset record
+ */
+export const processStudioAssetBackground = async ({
+  asset,
+  user,
+  role,
+  onProgress = null,
+}) => {
+  validateStudioRoleAccess(role, asset.business);
+
+  // 1. Mark as processing in Firestore if persisted document
+  if (asset.id && !asset.file && isConfigured && db) {
+    await updateStudioAssetStatus({
+      id: asset.id,
+      status: STUDIO_STATUSES.PROCESSING,
+      user,
+      role,
+    });
+  }
+
+  // 2. Identify source image (file object or download URL)
+  const imageSource = asset.file || asset.originalUrl || asset.downloadUrl;
+  if (!imageSource) {
+    throw new Error('No valid original image source found for background removal.');
+  }
+
+  // 3. Execute background removal inference
+  const removalResult = await removeFabricBackground(imageSource, {
+    onProgress: (stage, pct) => {
+      if (onProgress) onProgress(stage, pct);
+    },
+  });
+
+  // 4. Upload processed transparent PNG to Firebase Storage
+  const uploadResult = await uploadStudioProcessedImage({
+    business: asset.business,
+    blob: removalResult.blob,
+    originalFileName: asset.fileName || asset.file?.name || 'fabric_image.jpg',
+  });
+
+  // 5. Update Firestore record
+  const updatePayload = {
+    status: STUDIO_STATUSES.PROCESSED,
+    processedUrl: uploadResult.downloadUrl,
+    processedStoragePath: uploadResult.storagePath,
+    processedFileSize: uploadResult.fileSize,
+    processedFormat: 'image/png',
+    edgeQuality: removalResult.edgeQuality,
+    processingDurationMs: removalResult.durationMs,
+    aiEngine: removalResult.engine,
+    updatedAt: serverTimestamp(),
+    updatedBy: user?.email || 'admin',
+  };
+
+  if (asset.id && !asset.file && isConfigured && db) {
+    const docRef = doc(db, COLLECTIONS.STUDIO, asset.id);
+    await updateDoc(docRef, updatePayload);
+  }
+
+  await recordAuditLog({
+    action: 'PROCESS_STUDIO_BACKGROUND',
+    actorUid: user?.uid,
+    actorEmail: user?.email,
+    targetUid: asset.id || 'queue_item',
+    targetEmail: asset.fileName || 'studio_item',
+    details: {
+      business: asset.business,
+      fileName: asset.fileName,
+      originalPath: asset.storagePath,
+      processedPath: uploadResult.storagePath,
+      durationMs: removalResult.durationMs,
+      requiresReview: removalResult.edgeQuality?.requiresReview,
+    },
+  });
+
+  return {
+    ...asset,
+    ...updatePayload,
+    previewUrl: removalResult.previewUrl,
+  };
+};
+
+/**
+ * Accepts a processed studio cutout and marks it approved for downstream usage.
+ */
+export const acceptStudioAssetOutput = async ({ assetId, user, role }) => {
+  if (!isConfigured || !db) return { id: assetId, status: STUDIO_STATUSES.ACCEPTED };
+
+  const docRef = doc(db, COLLECTIONS.STUDIO, assetId);
+  const docSnap = await getDoc(docRef);
+  if (!docSnap.exists()) throw new Error(`Studio asset "${assetId}" not found.`);
+
+  const data = docSnap.data();
+  validateStudioRoleAccess(role, data.business);
+
+  const updates = {
+    status: STUDIO_STATUSES.ACCEPTED,
+    acceptedAt: serverTimestamp(),
+    acceptedBy: user?.email || 'admin',
+    updatedAt: serverTimestamp(),
+    updatedBy: user?.email || 'admin',
+  };
+
+  await updateDoc(docRef, updates);
+
+  await recordAuditLog({
+    action: 'ACCEPT_STUDIO_OUTPUT',
+    actorUid: user?.uid,
+    actorEmail: user?.email,
+    targetUid: assetId,
+    targetEmail: data.fileName,
+    details: { business: data.business, status: STUDIO_STATUSES.ACCEPTED },
+  });
+
+  return { id: assetId, ...data, ...updates };
+};
+
+/**
+ * Rejects a processed studio cutout with an optional administrative reason.
+ */
+export const rejectStudioAssetOutput = async ({ assetId, reason = '', user, role }) => {
+  if (!isConfigured || !db) return { id: assetId, status: STUDIO_STATUSES.REJECTED };
+
+  const docRef = doc(db, COLLECTIONS.STUDIO, assetId);
+  const docSnap = await getDoc(docRef);
+  if (!docSnap.exists()) throw new Error(`Studio asset "${assetId}" not found.`);
+
+  const data = docSnap.data();
+  validateStudioRoleAccess(role, data.business);
+
+  const updates = {
+    status: STUDIO_STATUSES.REJECTED,
+    rejectedReason: (reason || '').trim(),
+    rejectedAt: serverTimestamp(),
+    rejectedBy: user?.email || 'admin',
+    updatedAt: serverTimestamp(),
+    updatedBy: user?.email || 'admin',
+  };
+
+  await updateDoc(docRef, updates);
+
+  await recordAuditLog({
+    action: 'REJECT_STUDIO_OUTPUT',
+    actorUid: user?.uid,
+    actorEmail: user?.email,
+    targetUid: assetId,
+    targetEmail: data.fileName,
+    details: { business: data.business, status: STUDIO_STATUSES.REJECTED, reason },
+  });
+
+  return { id: assetId, ...data, ...updates };
+};
+
+/**
+ * Concurrently processes background removal for multiple assets with rate limiting (max 2 at a time).
+ */
+export const processBatchBackgroundRemovalConcurrent = async ({
+  assets,
+  business,
+  user,
+  role,
+  onItemProgress,
+  concurrency = STUDIO_CONCURRENCY_LIMIT,
+}) => {
+  validateStudioRoleAccess(role, business);
+
+  const pending = assets.filter(
+    (a) =>
+      a.status === STUDIO_STATUSES.WAITING ||
+      a.status === STUDIO_STATUSES.UPLOADED ||
+      a.status === STUDIO_STATUSES.FAILED
+  );
+
+  if (pending.length === 0) {
+    return { completed: 0, failed: 0, total: 0 };
+  }
+
+  let completedCount = 0;
+  let failedCount = 0;
+  let cursor = 0;
+
+  const worker = async () => {
+    while (cursor < pending.length) {
+      const idx = cursor;
+      cursor += 1;
+      const asset = pending[idx];
+      if (!asset) break;
+
+      try {
+        if (onItemProgress) {
+          onItemProgress(asset.id, STUDIO_STATUSES.PROCESSING, 10, null, null);
+        }
+
+        const res = await processStudioAssetBackground({
+          asset,
+          user,
+          role,
+          onProgress: (stage, pct) => {
+            if (onItemProgress) {
+              onItemProgress(asset.id, STUDIO_STATUSES.PROCESSING, pct, null, null);
+            }
+          },
+        });
+
+        completedCount += 1;
+        if (onItemProgress) {
+          onItemProgress(asset.id, STUDIO_STATUSES.PROCESSED, 100, null, res);
+        }
+      } catch (err) {
+        console.error(`[StudioBackgroundRemoval] Error for "${asset.fileName}":`, err);
+        failedCount += 1;
+        if (onItemProgress) {
+          onItemProgress(asset.id, STUDIO_STATUSES.FAILED, 0, err.message, null);
+        }
+      }
+    }
+  };
+
+  const workerPromises = [];
+  const actualConcurrency = Math.min(concurrency, pending.length);
+  for (let i = 0; i < actualConcurrency; i += 1) {
+    workerPromises.push(worker());
+  }
+
+  await Promise.all(workerPromises);
+
+  return {
+    completed: completedCount,
+    failed: failedCount,
+    total: pending.length,
+  };
+};
+

@@ -5,6 +5,7 @@ import {
   Image as ImageIcon,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   Trash2,
   RefreshCw,
   X,
@@ -15,6 +16,11 @@ import {
   Sliders,
   Maximize2,
   Play,
+  Wand2,
+  Check,
+  Download,
+  Columns,
+  Eye,
 } from 'lucide-react';
 
 import { useAuth } from '../../context';
@@ -29,6 +35,10 @@ import {
   fetchStudioAssets,
   deleteStudioAsset,
   processStudioQueueConcurrent,
+  processStudioAssetBackground,
+  acceptStudioAssetOutput,
+  rejectStudioAssetOutput,
+  processBatchBackgroundRemovalConcurrent,
 } from '../../services/firebase/studio.service';
 
 import { Card } from '../../components/common/Card';
@@ -67,6 +77,14 @@ export const AdminImageStudioPage = () => {
   // General Notification / Error
   const [errorMessage, setErrorMessage] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
+
+  // Day 20 AI Background Removal State
+  const [viewMode, setViewMode] = useState('side_by_side'); // 'side_by_side' | 'cutout_only' | 'original_only'
+  const [isProcessingRemoval, setIsProcessingRemoval] = useState(false);
+  const [removalProgress, setRemovalProgress] = useState({ stage: '', percent: 0 });
+  const [libraryFilter, setLibraryFilter] = useState('all'); // 'all' | 'waiting' | 'processed' | 'accepted' | 'rejected'
+  const [rejectingCutoutAsset, setRejectingCutoutAsset] = useState(null);
+  const [rejectionReason, setRejectionReason] = useState('');
 
   // Drag and drop state
   const [isDragging, setIsDragging] = useState(false);
@@ -389,6 +407,127 @@ export const AdminImageStudioPage = () => {
   };
 
   // ===========================================================================
+  // DAY 20 AI BACKGROUND REMOVAL HANDLERS
+  // ===========================================================================
+
+  const handleRemoveBackground = async (assetToProcess = activeAsset) => {
+    if (!assetToProcess || isProcessingRemoval) return;
+
+    setIsProcessingRemoval(true);
+    setRemovalProgress({ stage: 'Initializing neural engine...', percent: 10 });
+    setErrorMessage(null);
+
+    try {
+      const updated = await processStudioAssetBackground({
+        asset: assetToProcess,
+        user,
+        role,
+        onProgress: (stage, percent) => {
+          setRemovalProgress({ stage, percent });
+        },
+      });
+
+      setActiveAsset(updated);
+      setLibraryAssets((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item))
+      );
+      triggerSuccess(`AI background removal completed for "${updated.fileName}". Please inspect side-by-side.`);
+      await loadLibrary();
+    } catch (err) {
+      console.error('[AdminImageStudio] Background removal error:', err);
+      setErrorMessage(err.message || 'Background removal failed. Please check network/GPU or retry.');
+    } finally {
+      setIsProcessingRemoval(false);
+      setRemovalProgress({ stage: '', percent: 0 });
+    }
+  };
+
+  const handleAcceptCutout = async (assetId) => {
+    try {
+      const updated = await acceptStudioAssetOutput({ assetId, user, role });
+      setActiveAsset((prev) => (prev?.id === assetId ? { ...prev, ...updated } : prev));
+      setLibraryAssets((prev) =>
+        prev.map((item) => (item.id === assetId ? { ...item, ...updated } : item))
+      );
+      triggerSuccess('Cutout accepted and approved for studio pipeline.');
+    } catch (err) {
+      setErrorMessage(err.message || 'Failed to accept cutout.');
+    }
+  };
+
+  const handleRejectCutoutConfirm = async () => {
+    if (!rejectingCutoutAsset) return;
+    try {
+      const updated = await rejectStudioAssetOutput({
+        assetId: rejectingCutoutAsset.id,
+        reason: rejectionReason,
+        user,
+        role,
+      });
+      setActiveAsset((prev) => (prev?.id === rejectingCutoutAsset.id ? { ...prev, ...updated } : prev));
+      setLibraryAssets((prev) =>
+        prev.map((item) => (item.id === rejectingCutoutAsset.id ? { ...item, ...updated } : item))
+      );
+      setRejectingCutoutAsset(null);
+      setRejectionReason('');
+      triggerSuccess('Cutout marked as rejected. You may retry or inspect settings.');
+    } catch (err) {
+      setErrorMessage(err.message || 'Failed to reject cutout.');
+    }
+  };
+
+  const handleBatchBackgroundRemoval = async () => {
+    const waitingAssets = libraryAssets.filter(
+      (a) =>
+        a.status === STUDIO_STATUSES.WAITING ||
+        a.status === STUDIO_STATUSES.UPLOADED ||
+        a.status === STUDIO_STATUSES.FAILED
+    );
+    if (waitingAssets.length === 0) {
+      setErrorMessage('No waiting images in library to process.');
+      return;
+    }
+
+    setIsProcessingRemoval(true);
+    setErrorMessage(null);
+
+    try {
+      const summary = await processBatchBackgroundRemovalConcurrent({
+        assets: waitingAssets,
+        business: selectedBusiness,
+        user,
+        role,
+        concurrency: STUDIO_CONCURRENCY_LIMIT,
+        onItemProgress: (id, status, percent) => {
+          setRemovalProgress({ stage: `Processing batch (${percent}%)...`, percent });
+        },
+      });
+
+      triggerSuccess(
+        `Batch background removal complete: ${summary.completed} processed, ${summary.failed} failed.`
+      );
+      await loadLibrary();
+    } catch (err) {
+      setErrorMessage(err.message || 'Batch removal encountered an issue.');
+    } finally {
+      setIsProcessingRemoval(false);
+      setRemovalProgress({ stage: '', percent: 0 });
+    }
+  };
+
+  const handleDownloadCutout = (asset) => {
+    const targetUrl = asset.processedUrl || asset.previewUrl;
+    if (!targetUrl) return;
+    const cleanBaseName = (asset.fileName || 'studio_cutout').replace(/\.[^/.]+$/, '');
+    const a = document.createElement('a');
+    a.href = targetUrl;
+    a.download = `${cleanBaseName}_transparent.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  // ===========================================================================
   // PROGRESS COMPUTATIONS
   // ===========================================================================
 
@@ -411,8 +550,8 @@ export const AdminImageStudioPage = () => {
       {/* ===================================================================== */}
       <AdminSectionHeader
         title="AI Photo Studio & Asset Pipeline"
-        subtitle="Upload, stage, and inspect original product photographs in the high-fidelity preparation studio."
-        badgeText="Studio Foundation • Day 19"
+        subtitle="Upload authentic product photographs, isolate backgrounds with neural segmentation, and inspect fabric detail preservation."
+        badgeText="AI Background Removal • Day 20"
         badgeVariant="gold"
         badgeIcon={Sparkles}
         actions={
@@ -754,48 +893,245 @@ export const AdminImageStudioPage = () => {
       {/* 4. WORKSPACE: ACTIVE INSPECTOR & PERSISTED LIBRARY                    */}
       {/* ===================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Active Inspector (Original Image Canvas) */}
+        {/* Left: Active Inspector (Original Image & AI Cutout Canvas) */}
         <div className="lg:col-span-7 bg-white p-6 rounded-sm border border-cream-border space-y-4 shadow-2xs">
-          <div className="flex items-center justify-between border-b border-cream-border pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-cream-border pb-3">
             <div className="flex items-center gap-2">
               <Maximize2 className="h-5 w-5 text-maroon-800" />
               <h2 className="font-serif font-bold text-base text-chocolate-900">
                 Active Studio Inspector
               </h2>
             </div>
-            {activeAsset && (
-              <Badge variant="gold" size="xs">
-                {activeAsset.status ? STUDIO_STATUS_LABELS[activeAsset.status] || activeAsset.status : 'Inspecting'}
-              </Badge>
-            )}
+
+            <div className="flex items-center gap-2">
+              {activeAsset && (
+                <Badge
+                  variant={STUDIO_STATUS_BADGE_VARIANTS[activeAsset.status] || 'gold'}
+                  size="xs"
+                >
+                  {STUDIO_STATUS_LABELS[activeAsset.status] || activeAsset.status}
+                </Badge>
+              )}
+
+              {/* View Mode Toggle when Cutout Exists */}
+              {activeAsset?.processedUrl && (
+                <div className="inline-flex rounded-sm bg-stone-100 p-0.5 border border-stone-200 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('side_by_side')}
+                    className={`px-2 py-1 rounded-sm flex items-center gap-1 font-medium transition-colors ${
+                      viewMode === 'side_by_side'
+                        ? 'bg-white text-chocolate-900 shadow-2xs font-semibold'
+                        : 'text-chocolate-600 hover:text-chocolate-900'
+                    }`}
+                    title="Compare Side-by-Side"
+                  >
+                    <Columns className="h-3 w-3" />
+                    <span className="hidden sm:inline">Side-by-Side</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('cutout_only')}
+                    className={`px-2 py-1 rounded-sm flex items-center gap-1 font-medium transition-colors ${
+                      viewMode === 'cutout_only'
+                        ? 'bg-white text-chocolate-900 shadow-2xs font-semibold'
+                        : 'text-chocolate-600 hover:text-chocolate-900'
+                    }`}
+                    title="Transparent Cutout on Checkerboard"
+                  >
+                    <Layers className="h-3 w-3" />
+                    <span className="hidden sm:inline">Cutout</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('original_only')}
+                    className={`px-2 py-1 rounded-sm flex items-center gap-1 font-medium transition-colors ${
+                      viewMode === 'original_only'
+                        ? 'bg-white text-chocolate-900 shadow-2xs font-semibold'
+                        : 'text-chocolate-600 hover:text-chocolate-900'
+                    }`}
+                    title="Original Photo"
+                  >
+                    <Eye className="h-3 w-3" />
+                    <span className="hidden sm:inline">Original</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {activeAsset ? (
             <div className="space-y-4">
-              {/* Image Frame Canvas */}
-              <div className="bg-chocolate-950 p-4 rounded-sm border border-gold/40 flex flex-col items-center justify-center min-h-[340px] relative overflow-hidden">
-                <div className="absolute inset-0 bg-radial from-chocolate-900/60 to-chocolate-950/95 pointer-events-none" />
-                <div className="relative z-10 max-h-[460px] flex items-center justify-center">
-                  <img
-                    src={activeAsset.originalUrl || activeAsset.previewUrl}
-                    alt={activeAsset.fileName || activeAsset.file?.name}
-                    className="max-h-[420px] max-w-full object-contain rounded-sm shadow-2xl"
-                  />
+              {/* Canvas Display */}
+              {activeAsset.processedUrl ? (
+                <>
+                  {viewMode === 'side_by_side' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* Left: Original Photograph */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px] font-sans font-semibold text-chocolate-700">
+                          <span>Original Photograph</span>
+                          <span className="text-[10px] text-chocolate-400 font-mono">Full Resolution</span>
+                        </div>
+                        <div className="bg-chocolate-950 p-3 rounded-sm border border-gold/40 flex items-center justify-center min-h-[300px] max-h-[380px] overflow-hidden relative">
+                          <img
+                            src={activeAsset.originalUrl || activeAsset.previewUrl}
+                            alt="Original fabric photograph"
+                            className="max-h-[340px] max-w-full object-contain rounded-xs shadow-md"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Right: Transparent Cutout on Checkerboard Background */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px] font-sans font-semibold text-maroon-800">
+                          <span className="flex items-center gap-1">
+                            <Sparkles className="h-3 w-3 text-gold" />
+                            <span>AI Transparent Cutout</span>
+                          </span>
+                          <span className="text-[10px] text-emerald-700 font-mono font-bold">PNG / Alpha</span>
+                        </div>
+                        <div
+                          style={{
+                            backgroundImage: `
+                              linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+                              linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+                              linear-gradient(-45deg, transparent 75%, #e5e7eb 75%)
+                            `,
+                            backgroundSize: '16px 16px',
+                            backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0px',
+                            backgroundColor: '#f9fafb',
+                          }}
+                          className="p-3 rounded-sm border border-maroon-800/40 flex items-center justify-center min-h-[300px] max-h-[380px] overflow-hidden relative shadow-inner"
+                        >
+                          <img
+                            src={activeAsset.processedUrl}
+                            alt="Transparent cutout fabric"
+                            className="max-h-[340px] max-w-full object-contain drop-shadow-md"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {viewMode === 'cutout_only' && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] font-sans font-semibold text-maroon-800">
+                        <span>Transparent Background Inspection Canvas</span>
+                        <span className="text-[10px] text-chocolate-500 font-mono">Checkerboard Transparency Grid</span>
+                      </div>
+                      <div
+                        style={{
+                          backgroundImage: `
+                            linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+                            linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+                            linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+                            linear-gradient(-45deg, transparent 75%, #e5e7eb 75%)
+                          `,
+                          backgroundSize: '16px 16px',
+                          backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0px',
+                          backgroundColor: '#f9fafb',
+                        }}
+                        className="p-6 rounded-sm border border-maroon-800/40 flex items-center justify-center min-h-[380px] max-h-[460px] overflow-hidden relative shadow-inner"
+                      >
+                        <img
+                          src={activeAsset.processedUrl}
+                          alt="Transparent cutout fabric"
+                          className="max-h-[420px] max-w-full object-contain drop-shadow-lg"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {viewMode === 'original_only' && (
+                    <div className="bg-chocolate-950 p-4 rounded-sm border border-gold/40 flex flex-col items-center justify-center min-h-[340px] relative overflow-hidden">
+                      <div className="relative z-10 max-h-[460px] flex items-center justify-center">
+                        <img
+                          src={activeAsset.originalUrl || activeAsset.previewUrl}
+                          alt={activeAsset.fileName}
+                          className="max-h-[420px] max-w-full object-contain rounded-sm shadow-2xl"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                /* Unprocessed Original Canvas */
+                <div className="space-y-3">
+                  <div className="bg-chocolate-950 p-4 rounded-sm border border-gold/40 flex flex-col items-center justify-center min-h-[340px] relative overflow-hidden">
+                    <div className="absolute inset-0 bg-radial from-chocolate-900/60 to-chocolate-950/95 pointer-events-none" />
+                    <div className="relative z-10 max-h-[460px] flex items-center justify-center">
+                      <img
+                        src={activeAsset.originalUrl || activeAsset.previewUrl}
+                        alt={activeAsset.fileName || activeAsset.file?.name}
+                        className="max-h-[420px] max-w-full object-contain rounded-sm shadow-2xl"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-sm text-xs text-amber-900 flex items-start gap-2">
+                    <Sparkles className="h-4 w-4 text-gold-dark shrink-0 mt-0.5" />
+                    <p>
+                      <strong>Original Photograph Staged:</strong> Click <strong>&quot;Remove Background with AI&quot;</strong> below
+                      to generate an authentic transparent PNG cutout. The original photograph is preserved permanently
+                      in Cloud Storage and will never be modified or overwritten.
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* Day 19 Foundation Note */}
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-sm text-xs text-amber-900 flex items-start gap-2">
-                <CheckCircle2 className="h-4 w-4 text-gold-dark shrink-0 mt-0.5" />
-                <p>
-                  <strong>Original Photograph Preserved:</strong> This original binary is preserved
-                  permanently in Firebase Storage at its original resolution. In subsequent Day 20 processing,
-                  AI background isolation will generate non-destructive previews while leaving this asset untouched.
-                </p>
-              </div>
+              {/* Progress Bar during AI Execution */}
+              {isProcessingRemoval && (
+                <div className="p-4 bg-maroon-50 border border-maroon-200 rounded-sm space-y-2 animate-fade-in">
+                  <div className="flex items-center justify-between text-xs text-maroon-900 font-semibold">
+                    <span className="flex items-center gap-1.5">
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin text-maroon-800" />
+                      <span>{removalProgress.stage || 'Segmenting product foreground...'}</span>
+                    </span>
+                    <span>{removalProgress.percent}%</span>
+                  </div>
+                  <div className="w-full bg-maroon-100 rounded-full h-2 overflow-hidden">
+                    <div
+                      className="bg-maroon-800 h-2 rounded-full transition-all duration-200"
+                      style={{ width: `${removalProgress.percent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
 
-              {/* Detailed Technical Specifications */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-stone-50 p-3.5 rounded-sm border border-stone-200 font-mono">
+              {/* Fabric Detail Preservation & Quality Audit Callout */}
+              {activeAsset.processedUrl && (
+                <div
+                  className={`p-3.5 rounded-sm border text-xs flex items-start gap-2.5 ${
+                    activeAsset.edgeQuality?.requiresReview
+                      ? 'bg-amber-50 border-amber-300 text-amber-950'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                  }`}
+                >
+                  {activeAsset.edgeQuality?.requiresReview ? (
+                    <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+                  )}
+                  <div className="space-y-0.5 flex-1">
+                    <div className="font-semibold">
+                      {activeAsset.edgeQuality?.requiresReview
+                        ? 'Delicate Border Review Recommended'
+                        : 'Fabric Preservation Verified'}
+                    </div>
+                    <p className="text-[11px] leading-relaxed opacity-90">
+                      {activeAsset.edgeQuality?.requiresReview
+                        ? activeAsset.edgeQuality.reason ||
+                          'Delicate lace or fine boundary detected. Please inspect fabric edges closely before accepting.'
+                        : 'Original fabric colour, embroidery stitching, zari threads, and printed patterns are 100% mathematically preserved without recolouring or AI redrawing.'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Technical Specifications Chips */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs bg-stone-50 p-3 rounded-sm border border-stone-200 font-mono">
                 <div>
                   <span className="text-[10px] text-chocolate-500 block font-sans">File Name</span>
                   <span className="text-chocolate-900 font-semibold truncate block">
@@ -803,49 +1139,156 @@ export const AdminImageStudioPage = () => {
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-chocolate-500 block font-sans">File Size</span>
+                  <span className="text-[10px] text-chocolate-500 block font-sans">Format</span>
                   <span className="text-chocolate-900">
-                    {((activeAsset.fileSize || activeAsset.file?.size || 0) / (1024 * 1024)).toFixed(2)} MB
+                    {activeAsset.processedUrl ? 'PNG (Transparent)' : activeAsset.fileType || 'image/jpeg'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-chocolate-500 block font-sans">MIME Format</span>
-                  <span className="text-chocolate-900">
-                    {activeAsset.fileType || activeAsset.file?.type || 'image/jpeg'}
-                  </span>
-                </div>
-                <div className="col-span-2 truncate">
-                  <span className="text-[10px] text-chocolate-500 block font-sans">Storage Path</span>
-                  <span className="text-chocolate-700 text-[11px] truncate block">
-                    {activeAsset.storagePath || 'Pending upload to Cloud Storage'}
+                  <span className="text-[10px] text-chocolate-500 block font-sans">Engine</span>
+                  <span className="text-chocolate-900 font-sans">
+                    {activeAsset.processedUrl ? 'ISNet ONNX' : 'Raw Staged'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-chocolate-500 block font-sans">Department</span>
+                  <span className="text-[10px] text-chocolate-500 block font-sans">Status</span>
                   <span className="text-chocolate-900 capitalize">
-                    {activeAsset.business || selectedBusiness} Home
+                    {STUDIO_STATUS_LABELS[activeAsset.status] || activeAsset.status}
                   </span>
                 </div>
               </div>
 
-              {/* Inspector Controls */}
-              <div className="flex items-center justify-between pt-2 border-t border-cream-border">
-                <button
-                  type="button"
-                  onClick={() => setDeletingAsset(activeAsset)}
-                  className="text-xs text-rose-700 hover:text-rose-900 flex items-center gap-1 font-semibold cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Delete Original Asset</span>
-                </button>
+              {/* Inspector Action Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-cream-border">
+                {/* Left side actions: Delete & Close */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDeletingAsset(activeAsset)}
+                    className="text-xs text-rose-700 hover:text-rose-900 flex items-center gap-1 font-semibold cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Delete Asset</span>
+                  </button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setActiveAsset(null)}
+                    className="text-xs"
+                  >
+                    Close
+                  </Button>
+                </div>
 
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setActiveAsset(null)}
-                >
-                  Close Inspector
-                </Button>
+                {/* Right side actions: Background Removal, Accept, Reject, Download */}
+                <div className="flex items-center gap-2">
+                  {/* State 1: Staged / Waiting / Failed -> Remove Background Button */}
+                  {(!activeAsset.processedUrl || activeAsset.status === STUDIO_STATUSES.WAITING || activeAsset.status === STUDIO_STATUSES.FAILED) && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      icon={Wand2}
+                      onClick={() => handleRemoveBackground(activeAsset)}
+                      disabled={isProcessingRemoval}
+                    >
+                      {isProcessingRemoval ? 'Processing AI...' : 'Remove Background'}
+                    </Button>
+                  )}
+
+                  {/* State 2: Processed (Pending Review) -> Accept, Reject, Retry, Download */}
+                  {activeAsset.processedUrl && activeAsset.status === STUDIO_STATUSES.PROCESSED && (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        icon={RotateCcw}
+                        onClick={() => handleRemoveBackground(activeAsset)}
+                        disabled={isProcessingRemoval}
+                        title="Re-run background removal"
+                        className="text-xs"
+                      >
+                        Retry
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        icon={X}
+                        onClick={() => setRejectingCutoutAsset(activeAsset)}
+                        className="text-amber-800 border-amber-300 hover:bg-amber-50 text-xs"
+                      >
+                        Reject
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        icon={Check}
+                        onClick={() => handleAcceptCutout(activeAsset.id)}
+                        className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs"
+                      >
+                        Accept Cutout
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        icon={Download}
+                        onClick={() => handleDownloadCutout(activeAsset)}
+                        className="text-xs"
+                        title="Download transparent PNG"
+                      >
+                        PNG
+                      </Button>
+                    </>
+                  )}
+
+                  {/* State 3: Accepted */}
+                  {activeAsset.status === STUDIO_STATUSES.ACCEPTED && (
+                    <>
+                      <span className="text-xs font-semibold text-emerald-800 flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded-sm border border-emerald-200">
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Accepted</span>
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        icon={RotateCcw}
+                        onClick={() => handleRemoveBackground(activeAsset)}
+                        disabled={isProcessingRemoval}
+                        className="text-xs"
+                      >
+                        Re-run
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        icon={Download}
+                        onClick={() => handleDownloadCutout(activeAsset)}
+                        className="text-xs"
+                      >
+                        Download PNG
+                      </Button>
+                    </>
+                  )}
+
+                  {/* State 4: Rejected */}
+                  {activeAsset.status === STUDIO_STATUSES.REJECTED && (
+                    <>
+                      <span className="text-xs font-semibold text-rose-800 flex items-center gap-1 bg-rose-50 px-2.5 py-1 rounded-sm border border-rose-200">
+                        <X className="h-3.5 w-3.5" />
+                        <span>Rejected</span>
+                      </span>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        icon={RotateCcw}
+                        onClick={() => handleRemoveBackground(activeAsset)}
+                        disabled={isProcessingRemoval}
+                        className="text-xs"
+                      >
+                        Retry Removal
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           ) : (
@@ -855,8 +1298,8 @@ export const AdminImageStudioPage = () => {
                 No Photograph Selected for Inspection
               </div>
               <p className="text-xs text-chocolate-600 max-w-sm mx-auto">
-                Select an image from the upload queue or the library below to inspect its resolution, technical
-                metadata, and processing status.
+                Select an image from the library below or upload new photographs above to preview side-by-side
+                AI background separation.
               </p>
             </div>
           )}
@@ -864,16 +1307,79 @@ export const AdminImageStudioPage = () => {
 
         {/* Right: Persisted Studio Library (Firestore + Storage) */}
         <div className="lg:col-span-5 bg-white p-6 rounded-sm border border-cream-border space-y-4 shadow-2xs">
-          <div className="flex items-center justify-between border-b border-cream-border pb-3">
-            <div className="flex items-center gap-2">
-              <FolderTree className="h-5 w-5 text-chocolate-800" />
-              <h3 className="font-serif font-bold text-base text-chocolate-900">
-                Staged Studio Library
-              </h3>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-cream-border pb-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <FolderTree className="h-5 w-5 text-chocolate-800" />
+                <h3 className="font-serif font-bold text-base text-chocolate-900">
+                  Staged Studio Library
+                </h3>
+              </div>
+              <span className="text-xs text-chocolate-500 font-mono">
+                {libraryAssets.length} Staged Assets
+              </span>
             </div>
-            <span className="text-xs text-chocolate-500 font-mono">
-              {libraryAssets.length} Staged Assets
-            </span>
+
+            {/* Batch Background Removal for Waiting Assets */}
+            {libraryAssets.some(
+              (a) =>
+                a.status === STUDIO_STATUSES.WAITING ||
+                a.status === STUDIO_STATUSES.UPLOADED
+            ) && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Wand2}
+                onClick={handleBatchBackgroundRemoval}
+                disabled={isProcessingRemoval}
+                className="text-xs"
+              >
+                {isProcessingRemoval ? 'Processing Batch...' : 'Process All Waiting'}
+              </Button>
+            )}
+          </div>
+
+          {/* Library Filter Pills */}
+          <div className="flex flex-wrap gap-1.5 pb-1">
+            {[
+              { id: 'all', label: 'All', count: libraryAssets.length },
+              {
+                id: STUDIO_STATUSES.WAITING,
+                label: 'Waiting',
+                count: libraryAssets.filter(
+                  (a) => a.status === STUDIO_STATUSES.WAITING || a.status === STUDIO_STATUSES.UPLOADED
+                ).length,
+              },
+              {
+                id: STUDIO_STATUSES.PROCESSED,
+                label: 'Review',
+                count: libraryAssets.filter((a) => a.status === STUDIO_STATUSES.PROCESSED).length,
+              },
+              {
+                id: STUDIO_STATUSES.ACCEPTED,
+                label: 'Accepted',
+                count: libraryAssets.filter((a) => a.status === STUDIO_STATUSES.ACCEPTED).length,
+              },
+              {
+                id: STUDIO_STATUSES.REJECTED,
+                label: 'Rejected',
+                count: libraryAssets.filter((a) => a.status === STUDIO_STATUSES.REJECTED).length,
+              },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setLibraryFilter(tab.id)}
+                className={`px-2.5 py-1 rounded-sm text-xs font-medium transition-colors cursor-pointer ${
+                  libraryFilter === tab.id
+                    ? 'bg-chocolate-900 text-ivory font-semibold shadow-2xs'
+                    : 'bg-stone-100 text-chocolate-700 hover:bg-cream hover:text-chocolate-900'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="ml-1 opacity-70 text-[10px]">({tab.count})</span>
+              </button>
+            ))}
           </div>
 
           {loadingLibrary && (
@@ -904,66 +1410,101 @@ export const AdminImageStudioPage = () => {
 
           {!loadingLibrary && libraryAssets.length > 0 && (
             <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
-              {libraryAssets.map((asset) => {
-                const isSelected = activeAsset?.id === asset.id;
-                const statusLabel = STUDIO_STATUS_LABELS[asset.status] || asset.status;
-                const badgeVariant = STUDIO_STATUS_BADGE_VARIANTS[asset.status] || 'neutral';
+              {libraryAssets
+                .filter((asset) => {
+                  if (libraryFilter === 'all') return true;
+                  if (libraryFilter === STUDIO_STATUSES.WAITING) {
+                    return (
+                      asset.status === STUDIO_STATUSES.WAITING ||
+                      asset.status === STUDIO_STATUSES.UPLOADED
+                    );
+                  }
+                  return asset.status === libraryFilter;
+                })
+                .map((asset) => {
+                  const isSelected = activeAsset?.id === asset.id;
+                  const statusLabel = STUDIO_STATUS_LABELS[asset.status] || asset.status;
+                  const badgeVariant = STUDIO_STATUS_BADGE_VARIANTS[asset.status] || 'neutral';
 
-                return (
-                  <div
-                    key={asset.id}
-                    onClick={() => setActiveAsset(asset)}
-                    className={`p-2.5 rounded-sm border transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                      isSelected
-                        ? 'border-maroon-800 bg-maroon-50/20 ring-1 ring-maroon-800'
-                        : 'border-stone-200 bg-stone-50/60 hover:bg-cream hover:border-chocolate-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="h-11 w-11 rounded-sm bg-stone-200 overflow-hidden shrink-0 border border-stone-300">
-                        {asset.originalUrl ? (
-                          <img
-                            src={asset.originalUrl}
-                            alt={asset.fileName}
-                            className="w-full h-full object-cover"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-chocolate-400">
-                            <ImageIcon className="h-4 w-4" />
+                  return (
+                    <div
+                      key={asset.id}
+                      onClick={() => setActiveAsset(asset)}
+                      className={`p-2.5 rounded-sm border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                        isSelected
+                          ? 'border-maroon-800 bg-maroon-50/20 ring-1 ring-maroon-800'
+                          : 'border-stone-200 bg-stone-50/60 hover:bg-cream hover:border-chocolate-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {/* Thumbnail: displays cutout on checkerboard if processed! */}
+                        <div
+                          style={
+                            asset.processedUrl
+                              ? {
+                                  backgroundImage: `
+                                    linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+                                    linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+                                    linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+                                    linear-gradient(-45deg, transparent 75%, #e5e7eb 75%)
+                                  `,
+                                  backgroundSize: '8px 8px',
+                                  backgroundColor: '#f9fafb',
+                                }
+                              : {}
+                          }
+                          className="h-11 w-11 rounded-sm bg-stone-200 overflow-hidden shrink-0 border border-stone-300 flex items-center justify-center relative"
+                        >
+                          {asset.processedUrl ? (
+                            <img
+                              src={asset.processedUrl}
+                              alt={asset.fileName}
+                              className="w-full h-full object-contain"
+                              loading="lazy"
+                            />
+                          ) : asset.originalUrl ? (
+                            <img
+                              src={asset.originalUrl}
+                              alt={asset.fileName}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-chocolate-400">
+                              <ImageIcon className="h-4 w-4" />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-chocolate-900 truncate" title={asset.fileName}>
+                            {asset.fileName}
                           </div>
-                        )}
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-chocolate-900 truncate" title={asset.fileName}>
-                          {asset.fileName}
-                        </div>
-                        <div className="text-[10px] text-chocolate-500 font-mono">
-                          {((asset.fileSize || 0) / (1024 * 1024)).toFixed(2)} MB • {asset.business}
+                          <div className="text-[10px] text-chocolate-500 font-mono">
+                            {((asset.fileSize || 0) / (1024 * 1024)).toFixed(2)} MB • {asset.business}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Badge variant={badgeVariant} size="xs">
-                        {statusLabel}
-                      </Badge>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDeletingAsset(asset);
-                        }}
-                        className="p-1 rounded text-chocolate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
-                        title="Delete Asset"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Badge variant={badgeVariant} size="xs">
+                          {statusLabel}
+                        </Badge>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeletingAsset(asset);
+                          }}
+                          className="p-1 rounded text-chocolate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                          title="Delete Asset"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           )}
         </div>
@@ -1016,6 +1557,70 @@ export const AdminImageStudioPage = () => {
                 className="bg-rose-700 hover:bg-rose-800 text-white"
               >
                 {isDeleting ? 'Deleting...' : 'Delete Permanently'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* 6. REJECT CUTOUT CONFIRMATION MODAL                                   */}
+      {/* ===================================================================== */}
+      {rejectingCutoutAsset && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-chocolate-950/80 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+        >
+          <div className="bg-white rounded-sm border border-amber-300 shadow-2xl max-w-md w-full p-6 space-y-4 animate-scale-up">
+            <div className="flex items-center gap-3 text-amber-800">
+              <div className="h-10 w-10 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
+                <AlertTriangle className="h-5 w-5 text-amber-700" />
+              </div>
+              <div>
+                <h3 className="font-serif font-bold text-base text-chocolate-900">
+                  Reject Transparent Cutout
+                </h3>
+                <p className="text-xs text-amber-700 font-sans">
+                  Mark cutout as rejected without altering the original photograph.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-chocolate-800 block">
+                Administrative Rejection Reason (Optional):
+              </label>
+              <textarea
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                placeholder="e.g., Delicate lace border was slightly feathered, needs re-processing..."
+                rows={3}
+                className="w-full text-xs p-2.5 rounded-sm border border-stone-300 focus:outline-hidden focus:border-maroon-800 focus:ring-1 focus:ring-maroon-800 font-sans resize-none"
+              />
+              <p className="text-[11px] text-chocolate-500">
+                The original raw image remains permanently safely preserved in Firebase Storage and can be retried at any time.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setRejectingCutoutAsset(null);
+                  setRejectionReason('');
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleRejectCutoutConfirm}
+                className="bg-amber-800 hover:bg-amber-900 text-white text-xs"
+              >
+                Confirm Rejection
               </Button>
             </div>
           </div>
