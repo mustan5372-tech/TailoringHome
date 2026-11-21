@@ -141,7 +141,28 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 4. SITE SETTINGS & BRAND METADATA (Super Admin exclusive)
+    // 4. AI PHOTO STUDIO ASSETS (/studio_assets)
+    // Internal administrative asset staging; strictly private to authorized admins
+    // =========================================================================
+    match /studio_assets/{assetId} {
+      allow read: if isTailoringAdmin() || isFabricAdmin();
+      allow create: if isSuperAdmin() ||
+        (isTailoringAdmin() && request.resource.data.get('business', '') == 'tailoring') ||
+        (isFabricAdmin() && request.resource.data.get('business', '') == 'fabric');
+      allow update: if isSuperAdmin() ||
+        (isTailoringAdmin() && resource.data.get('business', '') == 'tailoring' && request.resource.data.get('business', '') == 'tailoring') ||
+        (isFabricAdmin() && resource.data.get('business', '') == 'fabric' && request.resource.data.get('business', '') == 'fabric');
+      allow delete: if isSuperAdmin() ||
+        (isTailoringAdmin() && resource.data.get('business', '') == 'tailoring') ||
+        (isFabricAdmin() && resource.data.get('business', '') == 'fabric');
+
+      match /{subcollection=**} {
+        allow read, write: if isTailoringAdmin() || isFabricAdmin();
+      }
+    }
+
+    // =========================================================================
+    // 5. SITE SETTINGS & BRAND METADATA (Super Admin exclusive)
     // =========================================================================
     match /site_settings/{settingId} {
       allow read: if true;
@@ -310,6 +331,20 @@ service cloud.firestore {
       allow delete: if isSuperAdmin() ||
         (isTailoringAdmin() && resource.data.get('category', '') == 'tailoring') ||
         (isFabricAdmin() && resource.data.get('category', '') == 'fabric');
+      match /{subcollection=**} { allow read, write: if isTailoringAdmin() || isFabricAdmin(); }
+    }
+
+    match /dev_studio_assets/{assetId} {
+      allow read: if isTailoringAdmin() || isFabricAdmin();
+      allow create: if isSuperAdmin() ||
+        (isTailoringAdmin() && request.resource.data.get('business', '') == 'tailoring') ||
+        (isFabricAdmin() && request.resource.data.get('business', '') == 'fabric');
+      allow update: if isSuperAdmin() ||
+        (isTailoringAdmin() && resource.data.get('business', '') == 'tailoring' && request.resource.data.get('business', '') == 'tailoring') ||
+        (isFabricAdmin() && resource.data.get('business', '') == 'fabric' && request.resource.data.get('business', '') == 'fabric');
+      allow delete: if isSuperAdmin() ||
+        (isTailoringAdmin() && resource.data.get('business', '') == 'tailoring') ||
+        (isFabricAdmin() && resource.data.get('business', '') == 'fabric');
       match /{subcollection=**} { allow read, write: if isTailoringAdmin() || isFabricAdmin(); }
     }
 

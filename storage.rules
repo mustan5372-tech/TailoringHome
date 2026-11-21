@@ -76,6 +76,12 @@ service firebase.storage {
       allow delete: if isTailoringAdmin();
     }
 
+    match /uploads/studio/tailoring/{allPaths=**} {
+      allow read: if isTailoringAdmin();
+      allow write: if isTailoringAdmin() && isValidImagePayload();
+      allow delete: if isTailoringAdmin();
+    }
+
     // Fabric Production Assets
     match /uploads/fabrics/{allPaths=**} {
       allow read: if true;
@@ -101,6 +107,18 @@ service firebase.storage {
       allow delete: if isFabricAdmin();
     }
 
+    match /uploads/studio/fabrics/{allPaths=**} {
+      allow read: if isFabricAdmin();
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
+    match /uploads/studio/fabric/{allPaths=**} {
+      allow read: if isFabricAdmin();
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
     // =========================================================================
     // 2. DEVELOPMENT STORAGE FOLDERS (Environment Isolation)
     // =========================================================================
@@ -114,6 +132,12 @@ service firebase.storage {
 
     match /dev_uploads/gallery/tailoring/{allPaths=**} {
       allow read: if true;
+      allow write: if isTailoringAdmin() && isValidImagePayload();
+      allow delete: if isTailoringAdmin();
+    }
+
+    match /dev_uploads/studio/tailoring/{allPaths=**} {
+      allow read: if isTailoringAdmin();
       allow write: if isTailoringAdmin() && isValidImagePayload();
       allow delete: if isTailoringAdmin();
     }
@@ -139,6 +163,18 @@ service firebase.storage {
 
     match /dev_uploads/gallery/fabric/{allPaths=**} {
       allow read: if true;
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
+    match /dev_uploads/studio/fabrics/{allPaths=**} {
+      allow read: if isFabricAdmin();
+      allow write: if isFabricAdmin() && isValidImagePayload();
+      allow delete: if isFabricAdmin();
+    }
+
+    match /dev_uploads/studio/fabric/{allPaths=**} {
+      allow read: if isFabricAdmin();
       allow write: if isFabricAdmin() && isValidImagePayload();
       allow delete: if isFabricAdmin();
     }

@@ -31,6 +31,7 @@ export const COLLECTIONS = {
   TAILORING: getPartitionedCollectionName('tailoring_services'),
   FABRICS: getPartitionedCollectionName('fabrics_catalogue'),
   GALLERY: getPartitionedCollectionName('gallery_showcase'),
+  STUDIO: getPartitionedCollectionName('studio_assets'),
   ENQUIRIES: getPartitionedCollectionName('customer_enquiries'),
   SETTINGS: getPartitionedCollectionName('site_settings'),
   AUDIT_LOGS: getPartitionedCollectionName('admin_audit_logs'),
