@@ -40,8 +40,8 @@ export const Footer = () => {
     };
   }, [isPhotoModalOpen]);
   return (
-    <footer className="bg-chocolate-900 text-ivory/80 pt-16 pb-10 border-t-2 border-gold/40">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <footer id="footer" className="bg-chocolate-900 text-ivory/80 pt-16 pb-10 border-t-2 border-gold/40 scroll-mt-24">
+      <div id="site-footer" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-chocolate-800">
           {/* Col 1: Brand Info */}

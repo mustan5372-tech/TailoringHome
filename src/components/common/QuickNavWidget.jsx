@@ -1,0 +1,232 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  ArrowUp,
+  Compass,
+  Home,
+  Scissors,
+  Layers,
+  Sparkles,
+  ArrowDown,
+  X,
+} from 'lucide-react';
+import { scrollToTop, scrollToFooter, scrollToTarget } from '../../utils/scrollUtils';
+import { ROUTES } from '../../constants/navigation';
+
+/**
+ * QuickNavWidget
+ * Floating navigation widget providing:
+ * 1. Accessible Back-to-Top button (visible after scrolling > 300px).
+ * 2. Quick Section Navigation popover (Home, Tailoring Home, Fabric Home, Creation Gallery, Footer).
+ * 3. Direct Footer Access action.
+ * 4. Responsive design (compact on mobile, unobstructed placement).
+ */
+export const QuickNavWidget = () => {
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const widgetRef = useRef(null);
+
+  // Monitor scroll distance for back-to-top visibility
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowBackToTop(window.scrollY > 300);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Close menu on click outside or Escape key
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (widgetRef.current && !widgetRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  // Navigate or scroll smoothly
+  const handleNavigate = (path, elementId = null) => {
+    setIsOpen(false);
+    if (location.pathname === path) {
+      if (elementId) {
+        scrollToTarget(elementId, 90);
+      } else {
+        scrollToTop();
+      }
+    } else {
+      navigate(path);
+    }
+  };
+
+  const handleGoToFooter = () => {
+    setIsOpen(false);
+    scrollToFooter();
+  };
+
+  return (
+    <div
+      ref={widgetRef}
+      className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end gap-2.5 print:hidden select-none"
+    >
+      {/* Quick Navigation Popover Menu */}
+      {isOpen && (
+        <div
+          role="dialog"
+          aria-label="Quick section navigation"
+          className="w-64 bg-ivory/98 backdrop-blur-md rounded-md border-2 border-gold/40 shadow-boutique-lg p-3 text-chocolate-900 animate-in fade-in zoom-in-95 duration-150 mb-1"
+        >
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-cream-border">
+            <div className="flex items-center gap-1.5 text-xs font-serif font-bold text-maroon-800 tracking-wide uppercase">
+              <Compass className="h-3.5 w-3.5 text-gold" />
+              <span>Quick Navigation</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              className="p-1 rounded text-chocolate-500 hover:text-chocolate-800 hover:bg-cream"
+              aria-label="Close navigation menu"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="space-y-1 text-xs font-sans">
+            <button
+              type="button"
+              onClick={() => handleNavigate(ROUTES.HOME)}
+              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-sm text-left transition-colors ${
+                location.pathname === ROUTES.HOME
+                  ? 'bg-maroon-50 text-maroon-800 font-semibold'
+                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
+              }`}
+            >
+              <Home className="h-4 w-4 text-chocolate-500 shrink-0" />
+              <div className="flex-1">
+                <span className="block font-medium">Home</span>
+                <span className="text-[10px] text-chocolate-500">Main Boutique Entrance</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleNavigate(ROUTES.TAILORING, 'tailoring-hero')}
+              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-sm text-left transition-colors ${
+                location.pathname === ROUTES.TAILORING
+                  ? 'bg-maroon-50 text-maroon-800 font-semibold'
+                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
+              }`}
+            >
+              <Scissors className="h-4 w-4 text-maroon-700 shrink-0" />
+              <div className="flex-1">
+                <span className="block font-medium">Tailoring Home</span>
+                <span className="text-[10px] text-chocolate-500">Custom Stitching & Atelier</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleNavigate(ROUTES.FABRIC, 'fabric-hero')}
+              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-sm text-left transition-colors ${
+                location.pathname === ROUTES.FABRIC
+                  ? 'bg-maroon-50 text-maroon-800 font-semibold'
+                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
+              }`}
+            >
+              <Layers className="h-4 w-4 text-chocolate-600 shrink-0" />
+              <div className="flex-1">
+                <span className="block font-medium">Fabric Home</span>
+                <span className="text-[10px] text-chocolate-500">Curated Textiles & Swatches</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleNavigate(ROUTES.GALLERY, 'gallery-hero')}
+              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-sm text-left transition-colors ${
+                location.pathname === ROUTES.GALLERY
+                  ? 'bg-maroon-50 text-maroon-800 font-semibold'
+                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
+              }`}
+            >
+              <Sparkles className="h-4 w-4 text-gold shrink-0" />
+              <div className="flex-1">
+                <span className="block font-medium">Creation Gallery</span>
+                <span className="text-[10px] text-chocolate-500">Finished Works Showcase</span>
+              </div>
+            </button>
+
+            {/* Direct Footer Access */}
+            <div className="pt-1.5 mt-1 border-t border-cream-border">
+              <button
+                type="button"
+                onClick={handleGoToFooter}
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-sm text-left bg-chocolate-900 text-ivory hover:bg-chocolate-800 transition-colors shadow-2xs font-semibold"
+              >
+                <ArrowDown className="h-4 w-4 text-gold shrink-0" />
+                <div className="flex-1">
+                  <span className="block">Go to Footer</span>
+                  <span className="text-[10px] text-ivory/70">Contact, Hours & Info</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Action Buttons */}
+      <div className="flex items-center gap-2">
+        {/* Quick Nav Menu Trigger */}
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          aria-expanded={isOpen}
+          aria-label="Quick section navigation menu"
+          title="Jump to sections or footer"
+          className={`flex items-center gap-1.5 px-3 py-2.5 rounded-full shadow-boutique-md border transition-all duration-200 text-xs font-sans font-semibold cursor-pointer ${
+            isOpen
+              ? 'bg-maroon-800 text-ivory border-gold/50 ring-2 ring-gold/30'
+              : 'bg-ivory/95 hover:bg-white text-chocolate-900 border-gold/40 hover:border-gold hover:shadow-boutique-lg'
+          }`}
+        >
+          <Compass className="h-4 w-4 text-gold shrink-0" />
+          <span className="hidden xs:inline text-xs">Jump To</span>
+        </button>
+
+        {/* Back to Top Floating Button */}
+        {showBackToTop && (
+          <button
+            type="button"
+            onClick={() => scrollToTop()}
+            aria-label="Scroll back to top"
+            title="Back to Top"
+            className="p-2.5 sm:p-3 rounded-full bg-chocolate-900 hover:bg-chocolate-800 text-ivory border border-gold/50 shadow-boutique-md hover:shadow-boutique-lg transition-all duration-200 cursor-pointer animate-in fade-in zoom-in-75 focus:outline-hidden focus:ring-2 focus:ring-gold"
+          >
+            <ArrowUp className="h-4 w-4 text-gold" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default QuickNavWidget;
+

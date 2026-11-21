@@ -25,6 +25,7 @@ import {
   Badge,
   ImageContainer,
   ScrollReveal,
+  Pagination,
 } from '../../components/common';
 
 import { fabricContent } from '../../data/fabricContent';
@@ -85,6 +86,8 @@ export const FabricHomePage = () => {
 
   // Active filter state for general fabric collections
   const [activeGeneralFilter, setActiveGeneralFilter] = React.useState('all');
+  const [generalPage, setGeneralPage] = React.useState(1);
+  const GENERAL_ITEMS_PER_PAGE = 6;
 
   const loadCatalogue = React.useCallback(async () => {
     try {
@@ -154,6 +157,14 @@ export const FabricHomePage = () => {
       (item) => item.category === activeGeneralFilter || item.group === activeGeneralFilter
     );
   }, [activeGeneralFilter, generalItems]);
+
+  const totalGeneralPages = Math.ceil(filteredGeneralFabrics.length / GENERAL_ITEMS_PER_PAGE);
+
+  // Paginated general fabrics
+  const paginatedGeneralFabrics = React.useMemo(() => {
+    const startIndex = (generalPage - 1) * GENERAL_ITEMS_PER_PAGE;
+    return filteredGeneralFabrics.slice(startIndex, startIndex + GENERAL_ITEMS_PER_PAGE);
+  }, [generalPage, filteredGeneralFabrics]);
 
   // Tab count helper
   const getGeneralCount = (tabId) => {
@@ -632,7 +643,10 @@ export const FabricHomePage = () => {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveGeneralFilter(tab.id)}
+                  onClick={() => {
+                    setActiveGeneralFilter(tab.id);
+                    setGeneralPage(1);
+                  }}
                   type="button"
                   className={`inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-sm text-xs sm:text-sm font-sans transition-all duration-200 cursor-pointer ${
                     isActive
@@ -667,7 +681,7 @@ export const FabricHomePage = () => {
           <EmptyCategoryNotice categoryTitle="Selected Fabric Group" />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filteredGeneralFabrics.map((item, idx) => (
+            {paginatedGeneralFabrics.map((item, idx) => (
               <ScrollReveal key={item.id} delay={(idx % 4) * 60}>
                 <Card
                   variant="default"
@@ -762,6 +776,17 @@ export const FabricHomePage = () => {
             ))}
           </div>
         )}
+
+        {/* Pagination Controls */}
+        <Pagination
+          currentPage={generalPage}
+          totalPages={totalGeneralPages}
+          totalItems={filteredGeneralFabrics.length}
+          itemsPerPage={GENERAL_ITEMS_PER_PAGE}
+          onPageChange={setGeneralPage}
+          targetId={generalFabrics.id}
+          className="mt-8"
+        />
       </section>
 
       {/* ====================================================================== */}

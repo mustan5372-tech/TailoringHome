@@ -17,7 +17,8 @@
     "test:dashboard": "node scratch/test_day15_dashboard.mjs",
     "test:catalogue": "node scratch/test_day17_catalogue.mjs",
     "test:storage": "node scratch/test_day18_storage.mjs",
-    "test": "node scratch/test_admin_auth_scenarios.mjs && node scratch/test_day15_dashboard.mjs && node scratch/test_day17_catalogue.mjs && node scratch/test_day18_storage.mjs"
+    "test:nav": "node scratch/test_navigation_scrolling.mjs",
+    "test": "node scratch/test_admin_auth_scenarios.mjs && node scratch/test_day15_dashboard.mjs && node scratch/test_day17_catalogue.mjs && node scratch/test_day18_storage.mjs && node scratch/test_navigation_scrolling.mjs"
   },
   "dependencies": {
     "firebase": "^13.2.0",

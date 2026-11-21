@@ -21,6 +21,7 @@ import {
   Badge,
   ImageContainer,
   ScrollReveal,
+  Pagination,
 } from '../../components/common';
 
 import { galleryContent } from '../../data/galleryContent';
@@ -35,6 +36,8 @@ export const GalleryPage = () => {
   const [siteSettings, setSiteSettings] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 6;
 
   // Load published items from Firebase (with graceful fallback to baseline content)
   useEffect(() => {
@@ -69,6 +72,14 @@ export const GalleryPage = () => {
     if (activeFilter === 'all') return items;
     return items.filter((item) => item.category === activeFilter);
   }, [activeFilter, items]);
+
+  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE);
+
+  // Paginated items for current page
+  const paginatedItems = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredItems.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [currentPage, filteredItems]);
 
   // Tab counts
   const getTabCount = useCallback(
@@ -220,6 +231,7 @@ export const GalleryPage = () => {
                   key={tab.id}
                   onClick={() => {
                     setActiveFilter(tab.id);
+                    setCurrentPage(1);
                     setSelectedItemIndex(null);
                   }}
                   type="button"
@@ -256,44 +268,46 @@ export const GalleryPage = () => {
 
         {/* Gallery Image Grid with Consistent Spacing & Aspect Ratios */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-          {filteredItems.map((item, idx) => (
-            <ScrollReveal key={item.id} delay={(idx % 3) * 80}>
-              <Card
-                variant="default"
-                padding="none"
-                className={`overflow-hidden flex flex-col justify-between transition-all duration-300 group h-full ${
-                  item.isCommunitySpecial
-                    ? 'border-2 border-gold/50 shadow-xs hover:border-gold hover:shadow-boutique-md ring-1 ring-gold/20'
-                    : 'border border-cream-border hover:border-chocolate-300 hover:shadow-boutique-md'
-                }`}
-              >
-                <div>
-                  {/* Clickable Image Container with Hover Inspect Overlay */}
-                  <div
-                    onClick={() => handleOpenModal(idx)}
-                    className="relative cursor-pointer overflow-hidden block"
-                    title="Click to view full photograph"
-                  >
-                    <ImageContainer
-                      src={item.image}
-                      alt={item.title}
-                      aspectRatio="landscape"
-                      category={item.category}
-                      gradient={item.gradient}
-                      badge={item.shop}
-                      title={item.title}
-                    />
+          {paginatedItems.map((item, idx) => {
+            const globalIndex = (currentPage - 1) * ITEMS_PER_PAGE + idx;
+            return (
+              <ScrollReveal key={item.id} delay={(idx % 3) * 80}>
+                <Card
+                  variant="default"
+                  padding="none"
+                  className={`overflow-hidden flex flex-col justify-between transition-all duration-300 group h-full ${
+                    item.isCommunitySpecial
+                      ? 'border-2 border-gold/50 shadow-xs hover:border-gold hover:shadow-boutique-md ring-1 ring-gold/20'
+                      : 'border border-cream-border hover:border-chocolate-300 hover:shadow-boutique-md'
+                  }`}
+                >
+                  <div>
+                    {/* Clickable Image Container with Hover Inspect Overlay */}
+                    <div
+                      onClick={() => handleOpenModal(globalIndex)}
+                      className="relative cursor-pointer overflow-hidden block"
+                      title="Click to view full photograph"
+                    >
+                      <ImageContainer
+                        src={item.image}
+                        alt={item.title}
+                        aspectRatio="landscape"
+                        category={item.category}
+                        gradient={item.gradient}
+                        badge={item.shop}
+                        title={item.title}
+                      />
 
-                    {/* Subtle Hover Overlay with Magnifying Eye Icon */}
-                    <div className="absolute inset-0 bg-chocolate-950/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-2 text-ivory p-4 text-center z-10">
-                      <div className="h-11 w-11 rounded-full bg-gold/90 text-chocolate-950 flex items-center justify-center shadow-md transform scale-90 group-hover:scale-100 transition-transform duration-300">
-                        <Eye className="h-5 w-5" />
+                      {/* Subtle Hover Overlay with Magnifying Eye Icon */}
+                      <div className="absolute inset-0 bg-chocolate-950/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center gap-2 text-ivory p-4 text-center z-10">
+                        <div className="h-11 w-11 rounded-full bg-gold/90 text-chocolate-950 flex items-center justify-center shadow-md transform scale-90 group-hover:scale-100 transition-transform duration-300">
+                          <Eye className="h-5 w-5" />
+                        </div>
+                        <span className="text-xs font-semibold tracking-wider uppercase font-sans text-gold-light">
+                          Click to Inspect Image
+                        </span>
                       </div>
-                      <span className="text-xs font-semibold tracking-wider uppercase font-sans text-gold-light">
-                        Click to Inspect Image
-                      </span>
                     </div>
-                  </div>
 
                   {/* Card Content */}
                 <div className="p-5 sm:p-6">
@@ -383,8 +397,20 @@ export const GalleryPage = () => {
               </div>
             </Card>
           </ScrollReveal>
-          ))}
+        );
+      })}
         </div>
+
+        {/* Pagination Controls */}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredItems.length}
+          itemsPerPage={ITEMS_PER_PAGE}
+          onPageChange={setCurrentPage}
+          targetId="gallery-showcase"
+          className="mt-8"
+        />
       </section>
 
       {/* ====================================================================== */}

@@ -4,6 +4,7 @@ import Header from '../components/layout/Header';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import EnvironmentBanner from '../components/common/EnvironmentBanner';
+import { QuickNavWidget } from '../components/common/QuickNavWidget';
 
 export const PublicLayout = () => {
   return (
@@ -24,6 +25,9 @@ export const PublicLayout = () => {
 
       {/* Boutique Footer */}
       <Footer />
+
+      {/* Floating Quick Navigation & Back-to-Top Widget */}
+      <QuickNavWidget />
     </div>
   );
 };

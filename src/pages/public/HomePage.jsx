@@ -23,6 +23,7 @@ import {
   Badge,
   ImageContainer,
   ScrollReveal,
+  Pagination,
 } from '../../components/common';
 
 import { homeContent } from '../../data/homeContent';
@@ -44,6 +45,10 @@ export const HomePage = () => {
   // Active filter state for category tabs
   const [activeTailoringFilter, setActiveTailoringFilter] = React.useState('all');
   const [activeFabricFilter, setActiveFabricFilter] = React.useState('all');
+  const [tailoringPage, setTailoringPage] = React.useState(1);
+  const TAILORING_PAGE_SIZE = 4;
+  const [fabricPage, setFabricPage] = React.useState(1);
+  const FABRIC_PAGE_SIZE = 4;
 
   // Filtered lists
   const filteredTailoring = React.useMemo(() => {
@@ -51,10 +56,24 @@ export const HomePage = () => {
     return tailoringHighlights.filter((item) => item.group === activeTailoringFilter);
   }, [activeTailoringFilter, tailoringHighlights]);
 
+  const totalTailoringPages = Math.ceil(filteredTailoring.length / TAILORING_PAGE_SIZE);
+
+  const paginatedTailoring = React.useMemo(() => {
+    const start = (tailoringPage - 1) * TAILORING_PAGE_SIZE;
+    return filteredTailoring.slice(start, start + TAILORING_PAGE_SIZE);
+  }, [tailoringPage, filteredTailoring]);
+
   const filteredFabric = React.useMemo(() => {
     if (activeFabricFilter === 'all') return fabricHighlights;
     return fabricHighlights.filter((item) => item.group === activeFabricFilter);
   }, [activeFabricFilter, fabricHighlights]);
+
+  const totalFabricPages = Math.ceil(filteredFabric.length / FABRIC_PAGE_SIZE);
+
+  const paginatedFabric = React.useMemo(() => {
+    const start = (fabricPage - 1) * FABRIC_PAGE_SIZE;
+    return filteredFabric.slice(start, start + FABRIC_PAGE_SIZE);
+  }, [fabricPage, filteredFabric]);
 
   // Tab counts
   const getTailoringCount = (tabId) => {
@@ -333,7 +352,10 @@ export const HomePage = () => {
                 return (
                   <button
                     key={tab.id}
-                    onClick={() => setActiveTailoringFilter(tab.id)}
+                    onClick={() => {
+                      setActiveTailoringFilter(tab.id);
+                      setTailoringPage(1);
+                    }}
                     type="button"
                     className={`inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-sm text-xs sm:text-sm font-sans transition-all duration-200 cursor-pointer ${
                       isActive
@@ -363,7 +385,7 @@ export const HomePage = () => {
 
           {/* Tailoring Category Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filteredTailoring.map((item, idx) => (
+            {paginatedTailoring.map((item, idx) => (
               <ScrollReveal key={item.id} delay={((idx % 4) + 1) * 70} className="h-full">
                 <Card
                   variant="default"
@@ -441,6 +463,17 @@ export const HomePage = () => {
             ))}
           </div>
 
+          {/* Pagination Controls */}
+          <Pagination
+            currentPage={tailoringPage}
+            totalPages={totalTailoringPages}
+            totalItems={filteredTailoring.length}
+            itemsPerPage={TAILORING_PAGE_SIZE}
+            onPageChange={setTailoringPage}
+            targetId="tailoring-highlights"
+            className="mt-8"
+          />
+
           <ScrollReveal delay={150} className="mt-12 text-center">
             <Button
               to={ROUTES.TAILORING}
@@ -478,7 +511,10 @@ export const HomePage = () => {
                 return (
                   <button
                     key={tab.id}
-                    onClick={() => setActiveFabricFilter(tab.id)}
+                    onClick={() => {
+                      setActiveFabricFilter(tab.id);
+                      setFabricPage(1);
+                    }}
                     type="button"
                     className={`inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-sm text-xs sm:text-sm font-sans transition-all duration-200 cursor-pointer ${
                       isActive
@@ -508,7 +544,7 @@ export const HomePage = () => {
 
         {/* Fabric Category Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredFabric.map((fabric, idx) => (
+          {paginatedFabric.map((fabric, idx) => (
             <ScrollReveal key={fabric.id} delay={((idx % 4) + 1) * 70} className="h-full">
               <Card
                 variant="default"
@@ -587,6 +623,17 @@ export const HomePage = () => {
           </ScrollReveal>
           ))}
         </div>
+
+        {/* Pagination Controls */}
+        <Pagination
+          currentPage={fabricPage}
+          totalPages={totalFabricPages}
+          totalItems={filteredFabric.length}
+          itemsPerPage={FABRIC_PAGE_SIZE}
+          onPageChange={setFabricPage}
+          targetId="fabric-highlights"
+          className="mt-8"
+        />
 
         <ScrollReveal delay={150} className="mt-12 text-center">
           <Button

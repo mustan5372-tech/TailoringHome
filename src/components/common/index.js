@@ -11,4 +11,6 @@ export * from './BrandLogo';
 export * from './EnvironmentBanner';
 export * from './ScrollToTop';
 export * from './ScrollReveal';
+export * from './Pagination';
+export * from './QuickNavWidget';
 
