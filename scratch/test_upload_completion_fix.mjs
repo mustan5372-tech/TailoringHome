@@ -16,8 +16,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert';
-import { initializeApp, deleteApp } from 'firebase/app';
-import { getStorage, ref as storageRef, uploadBytesResumable } from 'firebase/storage';
+import { del } from '@vercel/blob';
+import { put as putVercelBlob, generateClientTokenFromReadWriteToken } from '@vercel/blob/client';
+import blobApiHandler from '../api/blob.js';
 
 import {
   validateImageFile,
@@ -181,14 +182,14 @@ console.log('\n--- Scenario 2: Retry Bounds, Error Mapping & Upload Lifecycle --
     assert.ok(studioSvcSrc.includes('executeResumableUpload'));
   });
 
-  test('Progress caps at 99% during transfer and emits 100% only after getDownloadURL', () => {
-    const capIdx = storageSvcSrc.indexOf('Math.min(\n            99,');
-    const capIdxAlt = storageSvcSrc.indexOf('Math.min(');
-    const getUrlIdx = storageSvcSrc.indexOf('getDownloadURL(uploadTask.snapshot.ref)');
+  test('Progress caps at 99% during transfer and emits 100% only after permanent download URL returns', () => {
+    const capIdx = storageSvcSrc.indexOf('Math.min(99,');
+    const urlCheckIdx = storageSvcSrc.indexOf('if (!blobResult?.url)');
     const emit100Idx = storageSvcSrc.indexOf('if (onProgress) onProgress(100);');
-    assert.ok(capIdx >= 0 || capIdxAlt >= 0);
-    assert.ok(getUrlIdx > 0);
-    assert.ok(emit100Idx > getUrlIdx);
+    assert.ok(capIdx > 0);
+    assert.ok(urlCheckIdx > capIdx);
+    assert.ok(emit100Idx > urlCheckIdx);
+    assert.ok(storageSvcSrc.includes("fetch('/api/blob'"));
   });
 
   test('Error translator maps all critical Firebase Storage failure modes', () => {
@@ -323,61 +324,103 @@ console.log('\n--- Scenario 4: Firebase Storage Rules Security Integrity ---');
 }
 
 // -----------------------------------------------------------------------------
-// 5. Live Firebase Storage SDK Check (Verifies Fast Error Exit vs 10m Hang)
+// 5. API Security & Live Vercel Blob End-to-End Upload / Read / Delete Check
 // -----------------------------------------------------------------------------
-console.log('\n--- Scenario 5: Live Firebase Storage Bucket & SDK Diagnostic ---');
+console.log('\n--- Scenario 5: /api/blob Auth Guard & Live Cloud Upload Verification ---');
 {
-  const envPath = path.resolve('.env');
-  if (fs.existsSync(envPath)) {
-    const envRaw = fs.readFileSync(envPath, 'utf8');
-    const getEnvVal = (k) => {
-      const m = envRaw.match(new RegExp(`^${k}=(.*)$`, 'm'));
-      return m ? m[1].trim() : '';
-    };
-    const cfg = {
-      apiKey: getEnvVal('VITE_FIREBASE_API_KEY'),
-      authDomain: getEnvVal('VITE_FIREBASE_AUTH_DOMAIN'),
-      projectId: getEnvVal('VITE_FIREBASE_PROJECT_ID'),
-      storageBucket: getEnvVal('VITE_FIREBASE_STORAGE_BUCKET'),
-      messagingSenderId: getEnvVal('VITE_FIREBASE_MESSAGING_SENDER_ID'),
-      appId: getEnvVal('VITE_FIREBASE_APP_ID'),
-    };
+  const envLocalPath = path.resolve('.env.local');
+  let blobToken = process.env.BLOB_READ_WRITE_TOKEN || '';
+  if (!blobToken && fs.existsSync(envLocalPath)) {
+    const raw = fs.readFileSync(envLocalPath, 'utf8');
+    const m = raw.match(/^BLOB_READ_WRITE_TOKEN=["']?([^"'\r\n]+)["']?/m);
+    if (m) blobToken = m[1].trim();
+  }
 
-    await testAsync('Live Firebase SDK upload terminates promptly instead of hanging 10 minutes', async () => {
-      const testApp = initializeApp(cfg, `upload-fix-probe-${Date.now()}`);
-      const testStorage = getStorage(testApp);
-      testStorage.maxUploadRetryTime = 5000;
-      testStorage.maxOperationRetryTime = 5000;
+  await testAsync('/api/blob rejects unauthenticated requests with 401 and non-POST with 405', async () => {
+    const prevToken = process.env.BLOB_READ_WRITE_TOKEN;
+    process.env.BLOB_READ_WRITE_TOKEN = blobToken || 'vercel_blob_rw_test_placeholder';
+    try {
+      const makeRes = () => {
+        const res = {
+          statusCode: 200,
+          headers: {},
+          body: null,
+          setHeader(k, v) {
+            this.headers[k] = v;
+          },
+          status(code) {
+            this.statusCode = code;
+            return this;
+          },
+          json(obj) {
+            this.body = obj;
+            return this;
+          },
+        };
+        return res;
+      };
 
-      const sampleRef = storageRef(
-        testStorage,
-        `dev_uploads/tailoring/probe_${Date.now()}.jpg`
+      const resGet = makeRes();
+      await blobApiHandler({ method: 'GET', headers: {} }, resGet);
+      assert.strictEqual(resGet.statusCode, 405);
+
+      const resUnauth = makeRes();
+      await blobApiHandler(
+        { method: 'POST', headers: {}, body: { action: 'token', pathname: 'dev_uploads/tailoring/a.jpg' } },
+        resUnauth
       );
-      const startedAt = Date.now();
-      let sdkError = null;
+      assert.strictEqual(resUnauth.statusCode, 401);
+    } finally {
+      if (prevToken === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+      else process.env.BLOB_READ_WRITE_TOKEN = prevToken;
+    }
+  });
 
-      try {
-        await uploadBytesResumable(sampleRef, new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), {
-          contentType: 'image/jpeg',
+  if (blobToken) {
+    await testAsync('Live Vercel Blob upload (JPG/PNG/WebP), public HTTPS read, and cleanup deletion succeed', async () => {
+      const payloads = [
+        { ext: 'jpg', contentType: 'image/jpeg', bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]) },
+        { ext: 'png', contentType: 'image/png', bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]) },
+        { ext: 'webp', contentType: 'image/webp', bytes: new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x00, 0x00]) },
+      ];
+
+      for (const sample of payloads) {
+        const pathname = `dev_uploads/tailoring/test_live_${Date.now()}.${sample.ext}`;
+        const clientToken = await generateClientTokenFromReadWriteToken({
+          token: blobToken,
+          pathname,
+          allowedContentTypes: ['image/jpeg', 'image/png', 'image/webp'],
+          maximumSizeInBytes: 5 * 1024 * 1024,
+          addRandomSuffix: true,
+          validUntil: Date.now() + 60 * 1000,
         });
-      } catch (err) {
-        sdkError = err;
-      } finally {
-        await deleteApp(testApp);
-      }
 
-      const elapsedMs = Date.now() - startedAt;
-      assert.ok(elapsedMs < 15000, `Expected fast resolution (<15s), took ${elapsedMs}ms`);
-      if (sdkError) {
-        const translated = formatFirebaseStorageError(sdkError);
-        console.log(`    -> Live SDK probe exited in ${elapsedMs}ms with code="${sdkError.code}" -> "${translated}"`);
-        assert.ok(translated.length > 10);
-      } else {
-        console.log(`    -> Live SDK probe completed in ${elapsedMs}ms (bucket initialized!)`);
+        let sawProgress = false;
+        const result = await putVercelBlob(pathname, new Blob([sample.bytes], { type: sample.contentType }), {
+          access: 'public',
+          token: clientToken,
+          contentType: sample.contentType,
+          onUploadProgress: (evt) => {
+            if (evt.total > 0) sawProgress = true;
+          },
+        });
+
+        assert.ok(result.url && result.url.startsWith('https://'));
+        assert.ok(sawProgress, `Expected progress events for ${sample.ext}`);
+
+        // Verify original bytes remain completely unaltered on CDN
+        const downloaded = await fetch(result.url);
+        assert.strictEqual(downloaded.status, 200);
+        const downloadedBytes = new Uint8Array(await downloaded.arrayBuffer());
+        assert.deepStrictEqual(Array.from(downloadedBytes), Array.from(sample.bytes));
+
+        // Clean up temporary test blob
+        await del(result.url, { token: blobToken });
       }
+      console.log('    -> Verified live JPG, PNG, WebP uploads, exact byte integrity on CDN, and cleanup deletion.');
     });
   } else {
-    console.log('  [INFO] .env not present in CI/sandbox; skipping live Firebase SDK bucket probe.');
+    console.log('  [INFO] BLOB_READ_WRITE_TOKEN not present; skipping live Vercel Blob round-trip test.');
   }
 }
 

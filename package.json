@@ -24,6 +24,7 @@
     "test": "node scratch/test_admin_auth_scenarios.mjs && node scratch/test_day15_dashboard.mjs && node scratch/test_day17_catalogue.mjs && node scratch/test_day18_storage.mjs && node scratch/test_navigation_scrolling.mjs && node scratch/test_day19_studio.mjs && node scratch/test_raw_photography_catalogue.mjs && node scratch/test_upload_completion_fix.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "firebase": "^13.2.0",
     "lucide-react": "^1.70.0",
     "react": "^19.3.1",

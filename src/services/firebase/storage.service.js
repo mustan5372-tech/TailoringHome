@@ -15,10 +15,9 @@
 
 import {
   ref,
-  uploadBytesResumable,
-  getDownloadURL,
   deleteObject,
 } from 'firebase/storage';
+import { put as putVercelBlob } from '@vercel/blob/client';
 import {
   doc,
   getDoc,
@@ -278,7 +277,7 @@ export const resolveSafeImageContentType = (file) => {
 };
 
 /**
- * Translates Firebase Storage SDK error codes into clear, actionable admin messages.
+ * Translates storage / media upload error codes into clear, actionable admin messages.
  * @param {Error & { code?: string, serverResponse?: string, customData?: object }} error
  * @returns {string}
  */
@@ -292,37 +291,37 @@ export const formatFirebaseStorageError = (error) => {
       ? error.customData.serverResponse
       : '';
 
-  if (code === 'storage/unauthorized') {
-    return 'Permission denied: Your account lacks Storage upload permission or Firebase Storage security rules need deployment.';
+  if (code === 'storage/unauthorized' || rawMsg.toLowerCase().includes('forbidden')) {
+    return 'Permission denied: Your account lacks Storage upload permission or administrator privileges for this department.';
   }
-  if (code === 'storage/unauthenticated') {
+  if (code === 'storage/unauthenticated' || rawMsg.toLowerCase().includes('authentication required')) {
     return 'Authentication required: Your admin sign-in session expired. Please sign out and sign back in.';
   }
   if (code === 'storage/bucket-not-found' || code === 'storage/project-not-found' || serverResp.includes('404')) {
-    return `Storage bucket unavailable (${firebaseConfig?.storageBucket || 'unconfigured'}): Verify Firebase Storage is enabled in Firebase Console.`;
+    return `Storage bucket unavailable (${firebaseConfig?.storageBucket || 'unconfigured'}): Verify media storage configuration.`;
   }
   if (code === 'storage/retry-limit-exceeded') {
-    return `Upload timed out: Could not complete transfer to Firebase Storage (${firebaseConfig?.storageBucket || 'bucket'}). Check network access and confirm Storage is enabled in Firebase Console.`;
+    return 'Upload timed out: Could not complete transfer to cloud media storage. Check network access and retry.';
   }
-  if (code === 'storage/canceled') {
+  if (code === 'storage/canceled' || error?.name === 'AbortError' || rawMsg.toLowerCase().includes('aborted')) {
     return 'Upload was cancelled before completion.';
   }
   if (code === 'storage/quota-exceeded') {
-    return 'Firebase Storage quota exceeded. Upgrade plan or free storage space.';
+    return 'Media storage quota exceeded. Free storage space or upgrade plan.';
   }
   if (code === 'storage/invalid-checksum') {
     return 'File integrity verification failed during upload. Please retry.';
   }
   if (code === 'storage/unknown') {
-    return `Firebase Storage upload failed (${firebaseConfig?.storageBucket || 'bucket unavailable'}). Ensure Storage is initialized in Firebase Console and try again.`;
+    return `Cloud media upload failed (${firebaseConfig?.storageBucket || 'bucket unavailable'}). Please retry.`;
   }
-  return `Storage upload failed: ${rawMsg}`;
+  return rawMsg.startsWith('Storage upload failed:') ? rawMsg : `Storage upload failed: ${rawMsg}`;
 };
 
 /**
- * Unified resilient resumable upload executor for Firebase Storage.
- * - Verifies active Firebase Auth user and Storage bucket initialization.
- * - Tracks live progress and triggers 100% only after download URL is obtained.
+ * Unified resilient upload executor using authenticated direct-to-Vercel-Blob transfer.
+ * - Verifies active Firebase Auth user and administrator session token.
+ * - Tracks real-time upload progress and triggers 100% only after permanent URL is confirmed.
  * - Cancels stalled transfers cleanly after `stallTimeoutMs` so UI never freezes.
  *
  * @param {object} params
@@ -331,132 +330,111 @@ export const formatFirebaseStorageError = (error) => {
  * @param {object} [params.customMetadata]
  * @param {Function} [params.onProgress]
  * @param {Function} [params.onTaskCreated] - Receives cancel() callback
- * @param {number} [params.stallTimeoutMs=20000]
+ * @param {number} [params.stallTimeoutMs=25000]
  * @returns {Promise<{ storagePath: string, downloadUrl: string, fileName: string, fileSize: number, fileType: string }>}
  */
 export const executeResumableUpload = async ({
   storagePath,
   file,
-  customMetadata = {},
   onProgress = null,
   onTaskCreated = null,
-  stallTimeoutMs = 20000,
+  stallTimeoutMs = 25000,
 }) => {
   if (!isConfigured || !storage) {
     throw new Error('Firebase Storage is not initialized.');
   }
 
-  if (!firebaseConfig?.storageBucket) {
-    throw new Error('Firebase Storage bucket is missing from environment configuration.');
-  }
-
-  if (auth && !auth.currentUser) {
+  if (!auth?.currentUser) {
     throw new Error('Unauthorized: Please sign in as an active administrator before uploading photographs.');
   }
 
   const contentType = resolveSafeImageContentType(file);
-  const fileRef = ref(storage, storagePath);
+  const idToken = await auth.currentUser.getIdToken();
 
-  const uploadTask = uploadBytesResumable(fileRef, file, {
-    contentType,
-    customMetadata: {
-      ...customMetadata,
-      normalizedContentType: contentType,
-      uploadedByUid: auth?.currentUser?.uid || 'unknown',
+  // 1. Obtain a short-lived, role-validated, path-scoped Vercel Blob upload token
+  const tokenResponse = await fetch('/api/blob', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
     },
+    body: JSON.stringify({
+      action: 'token',
+      pathname: storagePath,
+      contentType,
+      size: file.size || 0,
+    }),
   });
 
-  if (onTaskCreated && typeof uploadTask.cancel === 'function') {
-    onTaskCreated(() => uploadTask.cancel());
+  const tokenData = await tokenResponse.json().catch(() => ({}));
+  if (!tokenResponse.ok || !tokenData?.clientToken) {
+    throw new Error(tokenData?.error || `Failed to authorize upload (${tokenResponse.status}).`);
   }
 
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    let lastBytes = 0;
-    let lastActivityAt = Date.now();
-    let stallTimer = null;
+  // 2. Upload directly to Vercel Blob CDN with AbortController + stall watchdog
+  const abortController = new AbortController();
+  let abortedReason = null;
 
-    const cleanup = () => {
-      if (stallTimer) {
-        clearInterval(stallTimer);
-        stallTimer = null;
-      }
-    };
+  if (onTaskCreated) {
+    onTaskCreated(() => {
+      abortedReason = 'canceled';
+      abortController.abort();
+    });
+  }
 
-    const failOnce = (err) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      reject(err instanceof Error ? err : new Error(String(err)));
-    };
-
-    if (stallTimeoutMs > 0) {
-      stallTimer = setInterval(() => {
-        if (settled) {
-          cleanup();
-          return;
-        }
-        if (Date.now() - lastActivityAt >= stallTimeoutMs) {
-          try {
-            uploadTask.cancel();
-          } catch {
-            // Ignore cancel error if task already terminated
+  let lastActivityAt = Date.now();
+  let lastLoaded = 0;
+  const stallTimer =
+    stallTimeoutMs > 0
+      ? setInterval(() => {
+          if (Date.now() - lastActivityAt >= stallTimeoutMs) {
+            abortedReason = 'stalled';
+            abortController.abort();
           }
-          failOnce(
-            new Error(
-              `Upload stalled and did not reach Firebase Storage (${firebaseConfig.storageBucket}). Confirm Firebase Storage is enabled in Firebase Console and Storage rules are deployed.`
-            )
-          );
-        }
-      }, 1500);
-    }
+        }, 1500)
+      : null;
 
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        if (settled) return;
-        if (snapshot.bytesTransferred > lastBytes) {
-          lastBytes = snapshot.bytesTransferred;
+  try {
+    const blobResult = await putVercelBlob(storagePath, file, {
+      access: 'public',
+      token: tokenData.clientToken,
+      contentType,
+      abortSignal: abortController.signal,
+      onUploadProgress: (evt) => {
+        if (evt.loaded > lastLoaded) {
+          lastLoaded = evt.loaded;
           lastActivityAt = Date.now();
         }
-        if (onProgress && snapshot.totalBytes > 0) {
-          const pct = Math.min(
-            99,
-            Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100)
-          );
+        if (onProgress) {
+          const pct = Math.min(99, Math.round(evt.percentage || 0));
           onProgress(pct);
         }
       },
-      (error) => {
-        console.error('[Storage] Upload error:', error);
-        failOnce(new Error(formatFirebaseStorageError(error)));
-      },
-      async () => {
-        if (settled) return;
-        lastActivityAt = Date.now();
-        try {
-          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-          if (settled) return;
-          settled = true;
-          cleanup();
-          if (onProgress) onProgress(100);
-          resolve({
-            storagePath,
-            downloadUrl,
-            fileName: file.name || 'image',
-            fileSize: file.size || 0,
-            fileType: contentType,
-          });
-        } catch (urlErr) {
-          failOnce(
-            new Error(
-              `Upload transferred, but failed to retrieve download URL: ${formatFirebaseStorageError(urlErr)}`
-            )
-          );
-        }
-      }
-    );
-  });
+    });
+
+    if (!blobResult?.url) {
+      throw new Error('Upload finished without returning a valid download URL.');
+    }
+
+    if (onProgress) onProgress(100);
+    return {
+      storagePath: blobResult.pathname || storagePath,
+      downloadUrl: blobResult.url,
+      fileName: file.name || 'image',
+      fileSize: file.size || 0,
+      fileType: contentType,
+    };
+  } catch (err) {
+    if (abortedReason === 'canceled') {
+      throw new Error('Upload was cancelled before completion.');
+    }
+    if (abortedReason === 'stalled') {
+      throw new Error('Upload stalled and could not reach cloud storage. Please check your connection and retry.');
+    }
+    throw new Error(formatFirebaseStorageError(err));
+  } finally {
+    if (stallTimer) clearInterval(stallTimer);
+  }
 };
 
 /**
@@ -531,12 +509,36 @@ export const deleteFile = async (pathOrUrl) => {
   }
 
   try {
-    const fileRef = ref(storage, pathOrUrl);
-    await deleteObject(fileRef);
-    console.info(`[Storage] Successfully deleted storage object: ${pathOrUrl}`);
-    return true;
+    if (isFirebaseStorageUrl(pathOrUrl)) {
+      const fileRef = ref(storage, pathOrUrl);
+      await deleteObject(fileRef);
+      console.info(`[Storage] Successfully deleted Firebase storage object: ${pathOrUrl}`);
+      return true;
+    }
+
+    if (auth?.currentUser) {
+      const idToken = await auth.currentUser.getIdToken();
+      const resp = await fetch('/api/blob', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          action: 'delete',
+          url: pathOrUrl,
+        }),
+      });
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        throw new Error(errData?.error || `Failed to delete blob (${resp.status}).`);
+      }
+      console.info(`[Storage] Successfully deleted Vercel Blob object: ${pathOrUrl}`);
+      return true;
+    }
+
+    return false;
   } catch (error) {
-    // If the file already doesn't exist, treat as successfully removed (idempotent)
     if (
       error.code === 'storage/object-not-found' ||
       error.code === 'storage/invalid-url'
