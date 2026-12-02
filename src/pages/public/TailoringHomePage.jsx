@@ -7,7 +7,6 @@ import {
   Phone,
   MessageCircle,
   MapPin,
-  Clock,
   ArrowRight,
   CheckCircle2,
   ExternalLink,
@@ -16,6 +15,7 @@ import {
   Sparkle,
   AlertTriangle,
   RefreshCw,
+  User,
 } from 'lucide-react';
 
 import {
@@ -295,7 +295,7 @@ export const TailoringHomePage = () => {
                   Atelier Catalogue Connection Notice
                 </h4>
                 <p className="text-xs text-chocolate-700 mt-1 font-sans leading-relaxed">
-                  We are currently refreshing our live bespoke offering records. If items do not load below, please contact our master tailor directly via WhatsApp or phone for full bespoke consultations.
+                  We are currently refreshing our live bespoke offering records. If items do not load below, please contact our master tailor directly by phone for full bespoke consultations.
                 </p>
               </div>
             </div>
@@ -747,14 +747,14 @@ export const TailoringHomePage = () => {
       </section>
 
       {/* ====================================================================== */}
-      {/* 9. CONTACT, WHATSAPP & VISIT PLACEHOLDERS                              */}
+      {/* 9. OFFICIAL ATELIER CONTACT DETAILS                                    */}
       {/* ====================================================================== */}
       <section
         id="consultation"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
       >
         <ScrollReveal>
-          <div className="bg-chocolate-950 text-ivory rounded-sm p-8 sm:p-12 border border-gold/30 shadow-md">
+          <div className="bg-forest-950 text-ivory rounded-sm p-8 sm:p-12 border border-gold/40 shadow-md">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
                 <Badge variant="gold" size="sm" icon={Sparkles}>
@@ -765,72 +765,53 @@ export const TailoringHomePage = () => {
                   {contact.title}
                 </h2>
 
-                <p className="text-sm sm:text-base text-cream/80 leading-relaxed font-sans">
+                <p className="text-sm sm:text-base text-cream/85 leading-relaxed font-sans">
                   {contact.subtitle}
                 </p>
 
-                <p className="text-xs text-gold-light/90 italic font-sans pt-1">
-                  {contact.notice}
-                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 text-xs font-sans text-cream/90">
+                  <div className="flex items-start gap-2.5">
+                    <User className="h-4 w-4 text-gold shrink-0 mt-0.5" />
+                    <div>
+                      <span className="text-cream/65 block text-[11px]">Proprietor</span>
+                      <span className="font-semibold text-sm text-ivory">{contact.owner}</span>
+                    </div>
+                  </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 text-xs font-sans text-cream/90">
                   <div className="flex items-start gap-2.5">
                     <Phone className="h-4 w-4 text-gold shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-cream/60 block text-[11px]">Primary Phone</span>
-                      {contact.phone ? (
-                        <a
-                          href={`tel:${contact.phone}`}
-                          className="hover:text-gold transition-colors font-medium"
-                        >
-                          {contact.phoneDisplay}
-                        </a>
-                      ) : (
-                        <span className="text-cream/80 text-sm">{contact.phoneDisplay}</span>
-                      )}
+                      <span className="text-cream/65 block text-[11px]">Direct Mobile</span>
+                      <a
+                        href={`tel:${contact.phone}`}
+                        className="hover:text-gold transition-colors font-semibold text-sm text-gold-light underline decoration-gold/30 underline-offset-2"
+                      >
+                        {contact.phoneDisplay}
+                      </a>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-2.5">
-                    <MessageCircle className="h-4 w-4 text-gold shrink-0 mt-0.5" />
-                    <div>
-                      <span className="text-cream/60 block text-[11px]">Direct WhatsApp</span>
-                      {contact.whatsappUrl ? (
-                        <a
-                          href={contact.whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:text-gold transition-colors font-medium inline-flex items-center gap-1"
-                        >
-                          <span>Inquire on WhatsApp</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      ) : (
-                        <span className="text-cream/80 text-sm">To be announced</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex items-start gap-2.5 sm:col-span-2">
                     <MapPin className="h-4 w-4 text-gold shrink-0 mt-0.5" />
-                    <div>
-                      <span className="text-cream/60 block text-[11px]">Atelier Address</span>
-                      <span>{contact.location}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-2.5">
-                    <Clock className="h-4 w-4 text-gold shrink-0 mt-0.5" />
-                    <div>
-                      <span className="text-cream/60 block text-[11px]">Visiting Hours</span>
-                      <span>{contact.hours}</span>
+                    <div className="space-y-1">
+                      <span className="text-cream/65 block text-[11px]">Shared Boutique Address</span>
+                      <p className="select-all leading-relaxed text-cream/90">{contact.location}</p>
+                      <a
+                        href={contact.mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] text-gold-light hover:text-gold font-medium"
+                      >
+                        <span>Directions in Google Maps</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div className="lg:col-span-5 flex flex-col gap-4">
-                <div className="bg-chocolate-900/90 border border-gold/30 p-6 rounded-sm space-y-4">
+                <div className="bg-forest-900/90 border border-gold/30 p-6 rounded-sm space-y-4">
                   <div className="flex items-center gap-2 text-gold">
                     <Layers className="h-5 w-5" />
                     <h4 className="font-serif font-bold text-lg text-ivory">
@@ -854,16 +835,13 @@ export const TailoringHomePage = () => {
 
                 <div className="flex flex-col sm:flex-row gap-3">
                   <Button
-                    to={contact.whatsappUrl ? undefined : ROUTES.CONTACT}
-                    href={contact.whatsappUrl || undefined}
-                    variant="primary"
+                    href={`tel:${contact.phone}`}
+                    variant="gold"
                     size="md"
                     fullWidth
-                    icon={MessageCircle}
-                    target={contact.whatsappUrl ? '_blank' : undefined}
-                    rel={contact.whatsappUrl ? 'noopener noreferrer' : undefined}
+                    icon={Phone}
                   >
-                    {contact.whatsappUrl ? 'WhatsApp Us' : 'Contact Atelier'}
+                    Call Now
                   </Button>
                   <Button
                     to={ROUTES.CONTACT}

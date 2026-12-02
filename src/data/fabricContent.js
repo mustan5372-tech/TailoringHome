@@ -538,27 +538,22 @@ export const fabricContent = {
     },
   ],
 
-  // 6. Contact & Swatch Inquiries
+  // 6. Official Showroom Contact Details
   contact: {
     badge: 'Textile Consultations & Swatches',
     title: 'Touch & Feel the Weave in Person',
     subtitle:
-      'Visit our textile showroom to inspect swatch cards, feel drape weights, and coordinate your fabric with our in-house master tailors.',
-    notice:
-      'Note: Contact numbers, WhatsApp links and boutique addresses below are temporary demonstration placeholders until verified business details are updated.',
+      'Visit our Saifee Nagar, Indore textile showroom to inspect fabrics in person or call proprietor Maryam Taalwala directly.',
+    owner: BRAND_INFO.fabricShop.owner,
     phone: BRAND_INFO.fabricShop.phone,
     phoneDisplay: BRAND_INFO.fabricShop.phoneDisplay,
-    whatsapp: BRAND_INFO.fabricShop.whatsapp,
-    whatsappUrl: BRAND_INFO.fabricShop.whatsapp
-      ? `https://wa.me/${BRAND_INFO.fabricShop.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-          'Hello Fabric Home, I would like to inquire about fabric varieties and swatches.'
-        )}`
-      : null,
+    whatsapp: null,
+    whatsappUrl: null,
     location: BRAND_INFO.fabricShop.location,
-    hours: BRAND_INFO.workingHours,
+    mapsUrl: BRAND_INFO.mapsUrl,
     companionShop: {
       title: 'Need Master Stitching?',
-      desc: 'Visit our sister atelier Tailoring Home under the same roof for bespoke stitching, Bohra traditional attire, MSB/ABN uniforms, suits, and alterations.',
+      desc: 'Visit our sister atelier Tailoring Home at the exact same address for bespoke stitching, Bohra traditional attire, MSB/ABN uniforms, suits, and alterations.',
       ctaText: 'Explore Tailoring Services',
       ctaTo: ROUTES.TAILORING,
     },

@@ -5,8 +5,6 @@
  * ready for future Firebase Firestore integration.
  */
 
-import { BRAND_INFO } from '../constants/navigation.js';
-
 export const galleryContent = {
   // Page Header & Overview
   header: {
@@ -403,12 +401,8 @@ export const galleryContent = {
   // Inquiries & Showroom Visit Notice
   consultationBanner: {
     title: 'Interested in Any Creation or Fabric Swatch?',
-    desc: 'Speak directly with our Master Cutter or Textile Specialist. Visit our twin showrooms or send an inquiry via WhatsApp with the item reference.',
-    whatsappUrl: BRAND_INFO.tailoringShop.whatsapp
-      ? `https://wa.me/${BRAND_INFO.tailoringShop.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-          'Hello, I would like to inquire about an item featured in your online gallery.'
-        )}`
-      : null,
+    desc: 'Speak directly with our boutique proprietors or visit Tailoring Home & Fabric Home in Saifee Nagar, Indore.',
+    whatsappUrl: null,
   },
 };
 

@@ -164,8 +164,8 @@ export const aboutContent = {
       points: [
         'Private measurement and styling consultations',
         'Transparent catalogue browsing without sales pressure',
-        'Reliable turnaround schedules for weddings and school sessions',
-        'Direct WhatsApp support for swatch inquiries and orders',
+        'Careful tailoring schedules for weddings and school sessions',
+        'Direct phone support for garment and textile inquiries',
       ],
     },
   ],
@@ -175,16 +175,14 @@ export const aboutContent = {
     eyebrow: 'In-Person Consultation',
     title: 'Visit Our Twin Boutiques',
     subtitle:
-      'Experience the tactile weight of our fabrics and discuss your bespoke requirements directly with our master cutter under one roof.',
+      'Experience the tactile weight of our fabrics and discuss your bespoke requirements directly with our team under one roof.',
+    tailoringOwner: BRAND_INFO.tailoringShop.owner,
+    fabricOwner: BRAND_INFO.fabricShop.owner,
     tailoringAddress: BRAND_INFO.tailoringShop.location,
     fabricAddress: BRAND_INFO.fabricShop.location,
-    hours: BRAND_INFO.fullHours,
     phone: BRAND_INFO.tailoringShop.phoneDisplay,
-    whatsappUrl: BRAND_INFO.tailoringShop.whatsapp
-      ? `https://wa.me/${BRAND_INFO.tailoringShop.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-          'Hello, I would like to schedule an in-person consultation at your showroom.'
-        )}`
-      : null,
+    fabricPhone: BRAND_INFO.fabricShop.phoneDisplay,
+    whatsappUrl: null,
   },
 };
 

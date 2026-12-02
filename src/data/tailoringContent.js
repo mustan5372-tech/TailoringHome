@@ -572,27 +572,22 @@ export const tailoringContent = {
     },
   ],
 
-  // 9. Contact & Inquiries Placeholders
+  // 9. Official Atelier Contact Details
   contact: {
-    badge: 'Atelier Inquiries & Consultations',
-    title: 'Consult Our Master Artisans',
+    badge: 'Atelier Inquiries',
+    title: 'Consult Tailoring Home Directly',
     subtitle:
-      'Visit our tailoring atelier for a personal measurement session or contact us directly on WhatsApp with your stitching requirements.',
-    notice:
-      'Note: Phone numbers, WhatsApp contacts and boutique addresses below are temporary demonstration placeholders until verified shop details are updated.',
+      'Visit our Saifee Nagar, Indore atelier for personal measurement sessions or call proprietor Mohammed Taalwala directly.',
+    owner: BRAND_INFO.tailoringShop.owner,
     phone: BRAND_INFO.tailoringShop.phone,
     phoneDisplay: BRAND_INFO.tailoringShop.phoneDisplay,
-    whatsapp: BRAND_INFO.tailoringShop.whatsapp,
-    whatsappUrl: BRAND_INFO.tailoringShop.whatsapp
-      ? `https://wa.me/${BRAND_INFO.tailoringShop.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-          'Hello Tailoring Home, I would like to inquire about bespoke tailoring services.'
-        )}`
-      : null,
+    whatsapp: null,
+    whatsappUrl: null,
     location: BRAND_INFO.tailoringShop.location,
-    hours: BRAND_INFO.workingHours,
+    mapsUrl: BRAND_INFO.mapsUrl,
     companionShop: {
       title: 'Need Fabric First?',
-      desc: 'Visit our sister shop Fabric Home under the same roof for certified Rida prints, Swiss lawns, MSB/ABN uniform textiles, pure silks and fine linens.',
+      desc: 'Visit our sister shop Fabric Home at the exact same address for certified Rida prints, Swiss lawns, MSB/ABN uniform textiles, pure silks and fine linens.',
       ctaText: 'Explore Fabric Varieties',
       ctaTo: ROUTES.FABRIC,
     },

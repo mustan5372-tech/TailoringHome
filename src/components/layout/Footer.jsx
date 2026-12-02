@@ -10,6 +10,7 @@ import {
   Heart,
   ExternalLink,
   X,
+  User,
 } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 import { ROUTES, BRAND_INFO } from '../../constants/navigation';
@@ -44,7 +45,7 @@ export const Footer = () => {
       <div id="site-footer" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-chocolate-800">
-          {/* Col 1: Brand Info */}
+          {/* Col 1: Brand Info & Shared Address */}
           <div className="space-y-4 lg:col-span-1">
             <div className="bg-chocolate-950/60 p-3.5 rounded-sm inline-block border border-gold/30 shadow-xs">
               <BrandLogo variant="inverse" />
@@ -52,10 +53,27 @@ export const Footer = () => {
             <p className="text-sm text-ivory/70 leading-relaxed font-sans">
               A bespoke boutique destination harmonizing artisanal custom tailoring with the finest handpicked textile collections.
             </p>
-            <div className="pt-2 text-xs text-gold-light flex items-center gap-2">
-              <Clock className="h-3.5 w-3.5" />
-              <span>{BRAND_INFO.workingHours}</span>
+            <div className="pt-1 text-xs text-ivory/80 space-y-1.5">
+              <div className="flex items-start gap-2">
+                <MapPin className="h-3.5 w-3.5 text-gold shrink-0 mt-0.5" />
+                <span className="select-all leading-relaxed">{BRAND_INFO.sharedAddress}</span>
+              </div>
+              <a
+                href={BRAND_INFO.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-gold-light hover:text-gold transition-colors pl-5"
+              >
+                <span>Open Directions</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
             </div>
+            {BRAND_INFO.workingHours ? (
+              <div className="pt-1 text-xs text-gold-light flex items-center gap-2">
+                <Clock className="h-3.5 w-3.5" />
+                <span>{BRAND_INFO.workingHours}</span>
+              </div>
+            ) : null}
           </div>
 
           {/* Col 2: Tailoring Home Showcase */}
@@ -67,14 +85,21 @@ export const Footer = () => {
             <p className="text-xs text-ivory/70 leading-relaxed">
               Precision master cutting, bespoke wedding ensembles, formal corporate suiting, and custom fit alterations.
             </p>
-            <div className="pt-2 text-xs space-y-1.5 text-ivory/80">
-              <p className="flex items-center gap-1.5">
+            <div className="pt-2 text-xs space-y-2 text-ivory/85">
+              <p className="flex items-center gap-1.5 text-ivory/80">
+                <User className="h-3.5 w-3.5 text-gold shrink-0" />
+                <span>Owner: {BRAND_INFO.tailoringShop.owner}</span>
+              </p>
+              <a
+                href={`tel:${BRAND_INFO.tailoringShop.phone}`}
+                className="flex items-center gap-1.5 font-semibold text-gold-light hover:text-gold transition-colors"
+              >
                 <Phone className="h-3.5 w-3.5 text-gold shrink-0" />
                 <span>{BRAND_INFO.tailoringShop.phoneDisplay}</span>
-              </p>
-              <p className="flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-gold shrink-0" />
-                <span>{BRAND_INFO.tailoringShop.location}</span>
+              </a>
+              <p className="flex items-start gap-1.5 text-ivory/75">
+                <MapPin className="h-3.5 w-3.5 text-gold shrink-0 mt-0.5" />
+                <span className="select-all leading-snug">{BRAND_INFO.tailoringShop.location}</span>
               </p>
             </div>
             <Link
@@ -95,14 +120,21 @@ export const Footer = () => {
             <p className="text-xs text-ivory/70 leading-relaxed">
               Curated luxury fabrics including pure Banarasi silks, breathable European linens, Egyptian cottons & festive brocades.
             </p>
-            <div className="pt-2 text-xs space-y-1.5 text-ivory/80">
-              <p className="flex items-center gap-1.5">
+            <div className="pt-2 text-xs space-y-2 text-ivory/85">
+              <p className="flex items-center gap-1.5 text-ivory/80">
+                <User className="h-3.5 w-3.5 text-gold shrink-0" />
+                <span>Owner: {BRAND_INFO.fabricShop.owner}</span>
+              </p>
+              <a
+                href={`tel:${BRAND_INFO.fabricShop.phone}`}
+                className="flex items-center gap-1.5 font-semibold text-gold-light hover:text-gold transition-colors"
+              >
                 <Phone className="h-3.5 w-3.5 text-gold shrink-0" />
                 <span>{BRAND_INFO.fabricShop.phoneDisplay}</span>
-              </p>
-              <p className="flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-gold shrink-0" />
-                <span>{BRAND_INFO.fabricShop.location}</span>
+              </a>
+              <p className="flex items-start gap-1.5 text-ivory/75">
+                <MapPin className="h-3.5 w-3.5 text-gold shrink-0 mt-0.5" />
+                <span className="select-all leading-snug">{BRAND_INFO.fabricShop.location}</span>
               </p>
             </div>
             <Link
@@ -136,8 +168,8 @@ export const Footer = () => {
                 </Link>
               </li>
               <li>
-                <Link to={ROUTES.CONTACT} className="hover:text-gold transition-colors">
-                  Contact & Visiting Hours
+                <Link to={ROUTES.CONTACT} className="hover:text-gold transition-colors font-medium text-gold-light">
+                  Contact Us & Shop Address
                 </Link>
               </li>
               <li>

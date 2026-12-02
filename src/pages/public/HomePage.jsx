@@ -9,11 +9,11 @@ import {
   Eye,
   Clock,
   Phone,
-  MessageCircle,
   MapPin,
   Sparkles,
   CheckCircle2,
   ExternalLink,
+  User,
 } from 'lucide-react';
 
 import {
@@ -757,14 +757,14 @@ export const HomePage = () => {
       </section>
 
       {/* ====================================================================== */}
-      {/* 7. CONTACT & LOCATION PLACEHOLDERS SECTION                             */}
+      {/* 7. OFFICIAL CONTACT & SHOP ADDRESS SECTION                             */}
       {/* ====================================================================== */}
       <section
         id="consultation"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
       >
         <ScrollReveal>
-          <div className="bg-gradient-to-br from-chocolate-950 via-chocolate-900 to-maroon-950 text-ivory rounded-sm p-8 sm:p-12 lg:p-14 border border-gold/40 shadow-xl relative overflow-hidden">
+          <div className="bg-gradient-to-br from-forest-950 via-forest-900 to-forest-950 text-ivory rounded-sm p-8 sm:p-12 lg:p-14 border border-gold/40 shadow-xl relative overflow-hidden">
           {/* Subtle Background Ornament */}
           <div className="absolute -right-12 -bottom-12 opacity-5 pointer-events-none">
             <Scissors className="h-96 w-96 text-gold" />
@@ -782,17 +782,12 @@ export const HomePage = () => {
             <p className="text-ivory/85 text-sm sm:text-base leading-relaxed font-sans">
               {contact.subtitle}
             </p>
-
-            {/* Clearly Identifiable Temporary Notice */}
-            <div className="mt-4 p-3 rounded-sm bg-white/10 border border-gold/30 text-[11px] text-gold-light/90 font-mono">
-              {contact.notice}
-            </div>
           </div>
 
           {/* Dual Shop Contact Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
             {/* Tailoring Home Contact Card */}
-            <div className="bg-white/10 backdrop-blur-xs p-6 rounded-sm border border-maroon-400/30 space-y-4">
+            <div className="bg-white/10 backdrop-blur-xs p-6 rounded-sm border border-gold/30 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-white/10">
                 <div className="flex items-center gap-2.5">
                   <Scissors className="h-5 w-5 text-gold" />
@@ -800,52 +795,48 @@ export const HomePage = () => {
                     {contact.tailoringContact.shop}
                   </span>
                 </div>
-                <Badge variant="maroon" size="xs">
+                <Badge variant="gold" size="xs">
                   Stitching
                 </Badge>
               </div>
 
-              <p className="text-xs text-ivory/70 font-sans">
+              <p className="text-xs text-ivory/75 font-sans">
                 {contact.tailoringContact.specialty}
               </p>
 
-              <div className="space-y-2 text-xs text-ivory/85 font-sans pt-1">
+              <div className="space-y-2.5 text-xs text-ivory/90 font-sans pt-1">
+                <p className="flex items-center gap-2">
+                  <User className="h-3.5 w-3.5 text-gold shrink-0" />
+                  <span>Owner: <strong>{contact.tailoringContact.owner}</strong></span>
+                </p>
                 <p className="flex items-center gap-2">
                   <Phone className="h-3.5 w-3.5 text-gold shrink-0" />
-                  <span>{contact.tailoringContact.phoneDisplay}</span>
+                  <a
+                    href={`tel:${contact.tailoringContact.phone}`}
+                    className="font-semibold text-gold-light hover:text-gold transition-colors underline decoration-gold/30 underline-offset-2"
+                  >
+                    {contact.tailoringContact.phoneDisplay}
+                  </a>
                 </p>
-                <p className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-gold shrink-0" />
-                  <span>{contact.tailoringContact.location}</span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <Clock className="h-3.5 w-3.5 text-gold shrink-0" />
-                  <span>{contact.tailoringContact.hours}</span>
+                <p className="flex items-start gap-2">
+                  <MapPin className="h-3.5 w-3.5 text-gold shrink-0 mt-0.5" />
+                  <span className="select-all leading-relaxed">{contact.tailoringContact.location}</span>
                 </p>
               </div>
 
               <div className="pt-3 flex flex-wrap items-center gap-3">
-                {contact.tailoringContact.whatsapp ? (
-                  <a
-                    href={`https://wa.me/${contact.tailoringContact.whatsapp.replace(/[^0-9]/g, '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm text-xs font-semibold bg-emerald-700 hover:bg-emerald-600 text-white transition-colors shadow-xs"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>WhatsApp Inquire</span>
-                  </a>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-medium bg-white/5 border border-white/10 text-ivory/60">
-                    <MessageCircle className="h-3.5 w-3.5 text-gold-light/60" />
-                    <span>WhatsApp: Coming Soon</span>
-                  </span>
-                )}
+                <a
+                  href={`tel:${contact.tailoringContact.phone}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm text-xs font-semibold bg-gold hover:bg-gold-light text-chocolate-950 transition-colors shadow-xs"
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                  <span>Call Now</span>
+                </a>
                 <Button
                   to="/tailoring"
-                  variant="gold"
+                  variant="outline"
                   size="sm"
-                  className="text-chocolate-950"
+                  className="text-ivory border-ivory/40 hover:bg-white/15"
                 >
                   View Tailoring
                 </Button>
@@ -853,7 +844,7 @@ export const HomePage = () => {
             </div>
 
             {/* Fabric Home Contact Card */}
-            <div className="bg-white/10 backdrop-blur-xs p-6 rounded-sm border border-chocolate-400/30 space-y-4">
+            <div className="bg-white/10 backdrop-blur-xs p-6 rounded-sm border border-gold/30 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-white/10">
                 <div className="flex items-center gap-2.5">
                   <Layers className="h-5 w-5 text-gold" />
@@ -861,47 +852,43 @@ export const HomePage = () => {
                     {contact.fabricContact.shop}
                   </span>
                 </div>
-                <Badge variant="chocolate" size="xs">
+                <Badge variant="gold" size="xs">
                   Textiles
                 </Badge>
               </div>
 
-              <p className="text-xs text-ivory/70 font-sans">
+              <p className="text-xs text-ivory/75 font-sans">
                 {contact.fabricContact.specialty}
               </p>
 
-              <div className="space-y-2 text-xs text-ivory/85 font-sans pt-1">
+              <div className="space-y-2.5 text-xs text-ivory/90 font-sans pt-1">
+                <p className="flex items-center gap-2">
+                  <User className="h-3.5 w-3.5 text-gold shrink-0" />
+                  <span>Owner: <strong>{contact.fabricContact.owner}</strong></span>
+                </p>
                 <p className="flex items-center gap-2">
                   <Phone className="h-3.5 w-3.5 text-gold shrink-0" />
-                  <span>{contact.fabricContact.phoneDisplay}</span>
+                  <a
+                    href={`tel:${contact.fabricContact.phone}`}
+                    className="font-semibold text-gold-light hover:text-gold transition-colors underline decoration-gold/30 underline-offset-2"
+                  >
+                    {contact.fabricContact.phoneDisplay}
+                  </a>
                 </p>
-                <p className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-gold shrink-0" />
-                  <span>{contact.fabricContact.location}</span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <Clock className="h-3.5 w-3.5 text-gold shrink-0" />
-                  <span>{contact.fabricContact.hours}</span>
+                <p className="flex items-start gap-2">
+                  <MapPin className="h-3.5 w-3.5 text-gold shrink-0 mt-0.5" />
+                  <span className="select-all leading-relaxed">{contact.fabricContact.location}</span>
                 </p>
               </div>
 
               <div className="pt-3 flex flex-wrap items-center gap-3">
-                {contact.fabricContact.whatsapp ? (
-                  <a
-                    href={`https://wa.me/${contact.fabricContact.whatsapp.replace(/[^0-9]/g, '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm text-xs font-semibold bg-emerald-700 hover:bg-emerald-600 text-white transition-colors shadow-xs"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>WhatsApp Swatches</span>
-                  </a>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-medium bg-white/5 border border-white/10 text-ivory/60">
-                    <MessageCircle className="h-3.5 w-3.5 text-gold-light/60" />
-                    <span>WhatsApp: Coming Soon</span>
-                  </span>
-                )}
+                <a
+                  href={`tel:${contact.fabricContact.phone}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm text-xs font-semibold bg-gold hover:bg-gold-light text-chocolate-950 transition-colors shadow-xs"
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                  <span>Call Now</span>
+                </a>
                 <Button
                   to="/fabric"
                   variant="outline"
@@ -912,6 +899,26 @@ export const HomePage = () => {
                 </Button>
               </div>
             </div>
+          </div>
+
+          <div className="mt-6 pt-5 border-t border-white/15 relative z-10 flex flex-wrap items-center justify-between gap-3 text-xs text-ivory/80">
+            <a
+              href={contact.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-gold-light hover:text-gold font-medium transition-colors"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              <span>Open Shop Directions in Google Maps</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+            <Link
+              to={ROUTES.CONTACT}
+              className="inline-flex items-center gap-1 text-gold-light hover:text-gold font-semibold transition-colors"
+            >
+              <span>Full Contact Page</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </div>
         </ScrollReveal>

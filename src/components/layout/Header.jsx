@@ -1,6 +1,7 @@
 import React from 'react';
-import { Phone, Clock, Sparkles } from 'lucide-react';
-import { BRAND_INFO } from '../../constants/navigation';
+import { Link } from 'react-router-dom';
+import { Phone, MapPin, Sparkles } from 'lucide-react';
+import { BRAND_INFO, ROUTES } from '../../constants/navigation';
 
 export const Header = () => {
   return (
@@ -17,28 +18,38 @@ export const Header = () => {
           </span>
         </div>
 
-        {/* Quick Contact & Hours */}
-        <div className="flex items-center gap-4 text-[11px] text-ivory/70">
-          <div className="flex items-center gap-1.5">
-            <Clock className="h-3 w-3 text-gold/80" />
-            <span className="hidden lg:inline">{BRAND_INFO.workingHours}</span>
-            <span className="lg:hidden">Visiting hours to be announced</span>
-          </div>
-          <span className="text-chocolate-600">|</span>
-          {BRAND_INFO.tailoringShop.phone ? (
-            <a
-              href={`tel:${BRAND_INFO.tailoringShop.phone.replace(/\s+/g, '')}`}
-              className="flex items-center gap-1.5 hover:text-gold transition-colors"
-            >
-              <Phone className="h-3 w-3 text-gold/80" />
-              <span>{BRAND_INFO.tailoringShop.phone}</span>
-            </a>
-          ) : (
-            <div className="flex items-center gap-1.5 text-gold-light/90">
-              <Phone className="h-3 w-3 text-gold/80" />
-              <span>{BRAND_INFO.tailoringShop.phoneDisplay}</span>
-            </div>
-          )}
+        {/* Quick Contact & Shop Address */}
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-ivory/80">
+          <Link
+            to={ROUTES.CONTACT}
+            className="flex items-center gap-1.5 hover:text-gold transition-colors"
+            title={BRAND_INFO.sharedAddress}
+          >
+            <MapPin className="h-3 w-3 text-gold/80 shrink-0" />
+            <span>Shop No 07, Saifee Nagar, Indore</span>
+          </Link>
+          <span className="text-chocolate-600 hidden sm:inline">|</span>
+          <a
+            href={`tel:${BRAND_INFO.tailoringShop.phone}`}
+            className="flex items-center gap-1.5 hover:text-gold transition-colors"
+          >
+            <Phone className="h-3 w-3 text-gold/80 shrink-0" />
+            <span>
+              <span className="hidden lg:inline">Tailoring: </span>
+              {BRAND_INFO.tailoringShop.phoneDisplay}
+            </span>
+          </a>
+          <span className="text-chocolate-600 hidden sm:inline">|</span>
+          <a
+            href={`tel:${BRAND_INFO.fabricShop.phone}`}
+            className="hidden sm:flex items-center gap-1.5 hover:text-gold transition-colors"
+          >
+            <Phone className="h-3 w-3 text-gold/80 shrink-0" />
+            <span>
+              <span className="hidden lg:inline">Fabric: </span>
+              {BRAND_INFO.fabricShop.phoneDisplay}
+            </span>
+          </a>
         </div>
       </div>
     </div>

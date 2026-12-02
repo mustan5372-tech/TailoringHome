@@ -1,8 +1,14 @@
 /**
  * Navigation and Brand Constants
- * Note: Contact details and addresses are marked as temporary placeholders
- * until verified business information is supplied.
+ * Official verified business contact details for Tailoring Home & Fabric Home.
  */
+
+export const SHARED_SHOP_ADDRESS =
+  'Shop No 07, Khatiwala Tank Main Rd, Saifee Nagar, Indore, Madhya Pradesh 452014, India.';
+
+export const SHARED_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+  SHARED_SHOP_ADDRESS
+)}`;
 
 export const ROUTES = {
   HOME: '/',
@@ -36,22 +42,26 @@ export const NAV_LINKS = [
 export const BRAND_INFO = {
   name: 'Tailoring Home & Fabric Home',
   tagline: 'Bespoke Tailoring & Handpicked Luxury Textiles',
+  sharedAddress: SHARED_SHOP_ADDRESS,
+  mapsUrl: SHARED_MAPS_URL,
   tailoringShop: {
     name: 'Tailoring Home',
+    owner: 'Mohammed Taalwala',
     specialty: 'Custom bespoke stitching, suits, traditional wear & alterations',
-    phone: null,
-    phoneDisplay: 'To be announced',
+    phone: '+918878645253',
+    phoneDisplay: '+91 8878645253',
     whatsapp: null,
-    location: 'Atelier address to be announced',
+    location: SHARED_SHOP_ADDRESS,
   },
   fabricShop: {
     name: 'Fabric Home',
+    owner: 'Maryam Taalwala',
     specialty: 'Pure silks, fine linens, cottons, brocades & designer textiles',
-    phone: null,
-    phoneDisplay: 'To be announced',
+    phone: '+919753978052',
+    phoneDisplay: '+91 9753978052',
     whatsapp: null,
-    location: 'Showroom address to be announced',
+    location: SHARED_SHOP_ADDRESS,
   },
-  workingHours: 'Visiting hours to be announced',
-  fullHours: 'Operating schedule will be updated once boutique details are finalized',
+  workingHours: '',
+  fullHours: '',
 };

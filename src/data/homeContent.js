@@ -5,7 +5,7 @@
  * to Firebase Storage and Firestore in future phases.
  */
 
-import { ROUTES, BRAND_INFO } from '../constants/navigation';
+import { ROUTES, BRAND_INFO } from '../constants/navigation.js';
 
 export const homeContent = {
   // 1. Hero Section
@@ -549,31 +549,30 @@ export const homeContent = {
     },
   ],
 
-  // 7. Contact & Visiting Placeholders
+  // 7. Official Contact & Shop Address Section
   contact: {
-    badge: 'Visit & Inquire',
-    title: 'Consult Our Master Artisans',
+    badge: 'Visit & Call',
+    title: 'Connect With Our Saifee Nagar Boutique',
     subtitle:
-      'Visit our twin showrooms to inspect fabric swatches in person or discuss tailoring requirements.',
-    notice:
-      'Visiting hours, boutique addresses and direct inquiry lines will be officially published upon store launch.',
+      'Visit our twin showrooms in Indore to inspect fabric swatches in person or call our tailoring and textile proprietors directly.',
+    mapsUrl: BRAND_INFO.mapsUrl,
     tailoringContact: {
       shop: 'Tailoring Home',
+      owner: BRAND_INFO.tailoringShop.owner,
       specialty: 'Bespoke Stitching, Bohra Attire, Uniforms, Suits & Alterations',
       phone: BRAND_INFO.tailoringShop.phone,
       phoneDisplay: BRAND_INFO.tailoringShop.phoneDisplay,
-      whatsapp: BRAND_INFO.tailoringShop.whatsapp,
+      whatsapp: null,
       location: BRAND_INFO.tailoringShop.location,
-      hours: BRAND_INFO.workingHours,
     },
     fabricContact: {
       shop: 'Fabric Home',
+      owner: BRAND_INFO.fabricShop.owner,
       specialty: 'Rida Fabrics, Kurta-Saya Lawns, Uniform Weaves & Fine Silks',
       phone: BRAND_INFO.fabricShop.phone,
       phoneDisplay: BRAND_INFO.fabricShop.phoneDisplay,
-      whatsapp: BRAND_INFO.fabricShop.whatsapp,
+      whatsapp: null,
       location: BRAND_INFO.fabricShop.location,
-      hours: BRAND_INFO.workingHours,
     },
   },
 };

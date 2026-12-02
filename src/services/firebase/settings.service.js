@@ -34,22 +34,24 @@ export const SETTINGS_DOC_ID = 'business_info';
 export const DEFAULT_SITE_SETTINGS = {
   tailoringShop: {
     name: BRAND_INFO.tailoringShop.name || 'Tailoring Home',
+    owner: BRAND_INFO.tailoringShop.owner || 'Mohammed Taalwala',
     specialty: BRAND_INFO.tailoringShop.specialty || 'Custom bespoke stitching, suits, traditional wear & alterations',
-    phone: BRAND_INFO.tailoringShop.phone || '',
-    phoneDisplay: BRAND_INFO.tailoringShop.phoneDisplay || 'To be announced',
-    whatsapp: BRAND_INFO.tailoringShop.whatsapp || '',
-    location: BRAND_INFO.tailoringShop.location || 'Atelier address to be announced',
+    phone: BRAND_INFO.tailoringShop.phone || '+918878645253',
+    phoneDisplay: BRAND_INFO.tailoringShop.phoneDisplay || '+91 8878645253',
+    whatsapp: '',
+    location: BRAND_INFO.tailoringShop.location,
   },
   fabricShop: {
     name: BRAND_INFO.fabricShop.name || 'Fabric Home',
+    owner: BRAND_INFO.fabricShop.owner || 'Maryam Taalwala',
     specialty: BRAND_INFO.fabricShop.specialty || 'Pure silks, fine linens, cottons, brocades & designer textiles',
-    phone: BRAND_INFO.fabricShop.phone || '',
-    phoneDisplay: BRAND_INFO.fabricShop.phoneDisplay || 'To be announced',
-    whatsapp: BRAND_INFO.fabricShop.whatsapp || '',
-    location: BRAND_INFO.fabricShop.location || 'Showroom address to be announced',
+    phone: BRAND_INFO.fabricShop.phone || '+919753978052',
+    phoneDisplay: BRAND_INFO.fabricShop.phoneDisplay || '+91 9753978052',
+    whatsapp: '',
+    location: BRAND_INFO.fabricShop.location,
   },
-  workingHours: BRAND_INFO.workingHours || 'Visiting hours to be announced',
-  fullHours: BRAND_INFO.fullHours || 'Operating schedule will be updated once boutique details are finalized',
+  workingHours: BRAND_INFO.workingHours || 'By direct phone inquiry',
+  fullHours: BRAND_INFO.fullHours || 'Both shops operate from Shop No 07, Khatiwala Tank Main Rd, Saifee Nagar, Indore.',
   companionShop: {
     tailoringToFabricCta:
       'Explore our companion boutique Fabric Home for genuine Bohra fabrics, pure silks, and premium school uniform textiles.',
@@ -77,20 +79,42 @@ export const validateSettingsRoleAccess = (role) => {
 };
 
 /**
+ * Filters out legacy placeholder values so verified BRAND_INFO details always remain authoritative.
+ */
+const pickNonPlaceholder = (val, fallback) => {
+  const clean = typeof val === 'string' ? val.trim() : '';
+  if (!clean) return fallback;
+  if (/to be announced|tbd|placeholder|under preparation/i.test(clean)) {
+    return fallback;
+  }
+  return clean;
+};
+
+/**
  * Deep merge helper to ensure fallback values are preserved for missing subfields.
  */
 const mergeWithDefaults = (stored = {}) => {
+  const storedTailoring = stored.tailoringShop || {};
+  const storedFabric = stored.fabricShop || {};
   return {
     tailoringShop: {
       ...DEFAULT_SITE_SETTINGS.tailoringShop,
-      ...(stored.tailoringShop || {}),
+      ...storedTailoring,
+      owner: pickNonPlaceholder(storedTailoring.owner, DEFAULT_SITE_SETTINGS.tailoringShop.owner),
+      phone: pickNonPlaceholder(storedTailoring.phone, DEFAULT_SITE_SETTINGS.tailoringShop.phone),
+      phoneDisplay: pickNonPlaceholder(storedTailoring.phoneDisplay, DEFAULT_SITE_SETTINGS.tailoringShop.phoneDisplay),
+      location: pickNonPlaceholder(storedTailoring.location, DEFAULT_SITE_SETTINGS.tailoringShop.location),
     },
     fabricShop: {
       ...DEFAULT_SITE_SETTINGS.fabricShop,
-      ...(stored.fabricShop || {}),
+      ...storedFabric,
+      owner: pickNonPlaceholder(storedFabric.owner, DEFAULT_SITE_SETTINGS.fabricShop.owner),
+      phone: pickNonPlaceholder(storedFabric.phone, DEFAULT_SITE_SETTINGS.fabricShop.phone),
+      phoneDisplay: pickNonPlaceholder(storedFabric.phoneDisplay, DEFAULT_SITE_SETTINGS.fabricShop.phoneDisplay),
+      location: pickNonPlaceholder(storedFabric.location, DEFAULT_SITE_SETTINGS.fabricShop.location),
     },
-    workingHours: stored.workingHours || DEFAULT_SITE_SETTINGS.workingHours,
-    fullHours: stored.fullHours || DEFAULT_SITE_SETTINGS.fullHours,
+    workingHours: pickNonPlaceholder(stored.workingHours, DEFAULT_SITE_SETTINGS.workingHours),
+    fullHours: pickNonPlaceholder(stored.fullHours, DEFAULT_SITE_SETTINGS.fullHours),
     companionShop: {
       ...DEFAULT_SITE_SETTINGS.companionShop,
       ...(stored.companionShop || {}),
@@ -152,20 +176,22 @@ export const updateSiteSettings = async ({ settingsData, user, role }) => {
   // 2. Data sanitation and normalization
   const cleanTailoring = {
     name: (settingsData?.tailoringShop?.name || DEFAULT_SITE_SETTINGS.tailoringShop.name).trim(),
+    owner: (settingsData?.tailoringShop?.owner || DEFAULT_SITE_SETTINGS.tailoringShop.owner).trim(),
     specialty: (settingsData?.tailoringShop?.specialty || DEFAULT_SITE_SETTINGS.tailoringShop.specialty).trim(),
-    phone: (settingsData?.tailoringShop?.phone || '').trim(),
-    phoneDisplay: (settingsData?.tailoringShop?.phoneDisplay || '').trim() || 'To be announced',
+    phone: (settingsData?.tailoringShop?.phone || DEFAULT_SITE_SETTINGS.tailoringShop.phone).trim(),
+    phoneDisplay: (settingsData?.tailoringShop?.phoneDisplay || '').trim() || DEFAULT_SITE_SETTINGS.tailoringShop.phoneDisplay,
     whatsapp: (settingsData?.tailoringShop?.whatsapp || '').trim(),
-    location: (settingsData?.tailoringShop?.location || '').trim() || 'Atelier address to be announced',
+    location: (settingsData?.tailoringShop?.location || '').trim() || DEFAULT_SITE_SETTINGS.tailoringShop.location,
   };
 
   const cleanFabric = {
     name: (settingsData?.fabricShop?.name || DEFAULT_SITE_SETTINGS.fabricShop.name).trim(),
+    owner: (settingsData?.fabricShop?.owner || DEFAULT_SITE_SETTINGS.fabricShop.owner).trim(),
     specialty: (settingsData?.fabricShop?.specialty || DEFAULT_SITE_SETTINGS.fabricShop.specialty).trim(),
-    phone: (settingsData?.fabricShop?.phone || '').trim(),
-    phoneDisplay: (settingsData?.fabricShop?.phoneDisplay || '').trim() || 'To be announced',
+    phone: (settingsData?.fabricShop?.phone || DEFAULT_SITE_SETTINGS.fabricShop.phone).trim(),
+    phoneDisplay: (settingsData?.fabricShop?.phoneDisplay || '').trim() || DEFAULT_SITE_SETTINGS.fabricShop.phoneDisplay,
     whatsapp: (settingsData?.fabricShop?.whatsapp || '').trim(),
-    location: (settingsData?.fabricShop?.location || '').trim() || 'Showroom address to be announced',
+    location: (settingsData?.fabricShop?.location || '').trim() || DEFAULT_SITE_SETTINGS.fabricShop.location,
   };
 
   const cleanHours = (settingsData?.workingHours || '').trim() || DEFAULT_SITE_SETTINGS.workingHours;
