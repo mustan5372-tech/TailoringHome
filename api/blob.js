@@ -1,29 +1,106 @@
 /**
  * Serverless Backend API: Authenticated Admin Media Storage (Vercel Blob)
  *
- * Replaces uninitialized Spark-tier Firebase Storage while preserving strict:
- * 1. Firebase Authentication JWT verification (`getAuth().verifyIdToken`).
- * 2. Authoritative Firestore `/admins/{uid}` active status + role check.
- * 3. Departmental path isolation (`tailoring_admin` vs `fabric_admin`).
- * 4. Strict MIME (`image/jpeg`, `image/png`, `image/webp`) & size (`<= 5 MB`) bounds.
- * 5. Direct-to-CDN scoped client tokens (`@vercel/blob/client`) & server-side deletion (`del`).
+ * Implements zero-dependency native RSA-SHA256 Firebase ID Token verification
+ * using Node's built-in `crypto` + Google public x509 certificates (avoiding
+ * `firebase-admin` -> `jwks-rsa` -> `jose` ERR_REQUIRE_ESM in Vercel runtime).
  */
 
-import admin from 'firebase-admin';
-import { getAuth } from 'firebase-admin/auth';
+import crypto from 'node:crypto';
 import { del } from '@vercel/blob';
 import { generateClientTokenFromReadWriteToken } from '@vercel/blob/client';
 
 const PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || 'tailoringhome-3cd89';
+const GOOGLE_CERTS_URL =
+  'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const SAFE_PATH_REGEX =
   /^(dev_uploads|uploads)\/(tailoring|fabrics|gallery\/tailoring|gallery\/fabrics|studio\/tailoring|studio\/fabrics)\/[a-zA-Z0-9._-]+$/;
 
-function getFirebaseApp() {
-  const apps = admin.getApps ? admin.getApps() : admin.apps;
-  if (apps && apps.length > 0) return apps[0] || admin.app();
-  return admin.initializeApp({ projectId: PROJECT_ID });
+let cachedCerts = null;
+let cachedCertsExpiresAt = 0;
+
+function base64UrlToBuffer(str) {
+  const padded = str.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(str.length / 4) * 4, '=');
+  return Buffer.from(padded, 'base64');
+}
+
+async function getFirebasePublicCerts() {
+  if (cachedCerts && Date.now() < cachedCertsExpiresAt) {
+    return cachedCerts;
+  }
+
+  const resp = await fetch(GOOGLE_CERTS_URL);
+  if (!resp.ok) {
+    throw new Error(`Failed to fetch Firebase public keys (${resp.status}).`);
+  }
+
+  const cacheControl = resp.headers.get('cache-control') || '';
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const maxAgeSec = maxAgeMatch ? Number(maxAgeMatch[1]) : 3600;
+
+  cachedCerts = await resp.json();
+  cachedCertsExpiresAt = Date.now() + Math.max(60, maxAgeSec) * 1000;
+  return cachedCerts;
+}
+
+async function verifyFirebaseIdToken(idToken) {
+  const parts = String(idToken || '').split('.');
+  if (parts.length !== 3) {
+    throw { status: 401, message: 'Malformed authentication token.' };
+  }
+
+  let header;
+  let payload;
+  try {
+    header = JSON.parse(base64UrlToBuffer(parts[0]).toString('utf8'));
+    payload = JSON.parse(base64UrlToBuffer(parts[1]).toString('utf8'));
+  } catch {
+    throw { status: 401, message: 'Unable to parse authentication token.' };
+  }
+
+  if (header?.alg !== 'RS256' || !header?.kid) {
+    throw { status: 401, message: 'Unsupported authentication token signature.' };
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    payload?.aud !== PROJECT_ID ||
+    payload?.iss !== `https://securetoken.google.com/${PROJECT_ID}` ||
+    typeof payload?.sub !== 'string' ||
+    !payload.sub ||
+    typeof payload?.exp !== 'number' ||
+    payload.exp <= nowSec ||
+    typeof payload?.iat !== 'number' ||
+    payload.iat > nowSec + 300
+  ) {
+    throw { status: 401, message: 'Authentication token is expired or belongs to another project.' };
+  }
+
+  const certs = await getFirebasePublicCerts();
+  let certPem = certs?.[header.kid];
+  if (!certPem) {
+    // Refresh certs once in case Google rotated keys recently
+    cachedCerts = null;
+    const freshCerts = await getFirebasePublicCerts();
+    certPem = freshCerts?.[header.kid];
+    if (!certPem) {
+      throw { status: 401, message: 'Invalid authentication token key.' };
+    }
+  }
+
+  const verifier = crypto.createVerify('RSA-SHA256');
+  verifier.update(`${parts[0]}.${parts[1]}`);
+  if (!verifier.verify(certPem, base64UrlToBuffer(parts[2]))) {
+    throw { status: 401, message: 'Invalid authentication token signature.' };
+  }
+
+  return {
+    uid: payload.sub,
+    email: payload.email || '',
+    role: payload.role || '',
+  };
 }
 
 function getDepartmentFromPath(pathname) {
@@ -59,8 +136,7 @@ function extractPathnameFromTarget(target) {
 }
 
 async function resolveVerifiedAdminRole(idToken) {
-  const app = getFirebaseApp();
-  const decoded = await getAuth(app).verifyIdToken(idToken);
+  const decoded = await verifyFirebaseIdToken(idToken);
 
   const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/admins/${encodeURIComponent(decoded.uid)}`;
   const docResp = await fetch(firestoreUrl, {
@@ -76,16 +152,15 @@ async function resolveVerifiedAdminRole(idToken) {
     if (!active) {
       throw { status: 403, message: 'Forbidden: Administrator account has been deactivated.' };
     }
-    return { uid: decoded.uid, email: decoded.email || '', role };
+    return { uid: decoded.uid, email: decoded.email, role };
   }
 
-  // Fallback for initial super admin claim before doc bootstrap
   if (decoded.email === 'mustan5372@gmail.com') {
     return { uid: decoded.uid, email: decoded.email, role: 'super_admin' };
   }
 
   if (decoded.role && ['super_admin', 'operations_admin', 'tailoring_admin', 'fabric_admin'].includes(decoded.role)) {
-    return { uid: decoded.uid, email: decoded.email || '', role: decoded.role };
+    return { uid: decoded.uid, email: decoded.email, role: decoded.role };
   }
 
   throw { status: 403, message: 'Forbidden: Active administrator credentials required.' };
