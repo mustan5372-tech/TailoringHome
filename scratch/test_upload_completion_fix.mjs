@@ -25,10 +25,13 @@ import {
   formatFirebaseStorageError,
   buildStoragePath,
   executeResumableUpload,
+  uploadCatalogueImage,
 } from '../src/services/firebase/storage.service.js';
+import { uploadGalleryImage } from '../src/services/firebase/gallery.service.js';
 import {
   MAX_STUDIO_BATCH_SIZE,
   validateStudioBatchSelection,
+  uploadStudioOriginalImage,
 } from '../src/services/firebase/studio.service.js';
 import { BUSINESS_TYPES } from '../src/constants/catalogue.js';
 
@@ -224,6 +227,18 @@ console.log('\n--- Scenario 2: Retry Bounds, Error Mapping & Upload Lifecycle --
         }),
       /not initialized/i
     );
+  });
+
+  await testAsync('uploadCatalogueImage, uploadGalleryImage, and uploadStudioOriginalImage execute without ReferenceError', async () => {
+    const sampleFile = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], 'sample.jpg', {
+      type: 'image/jpeg',
+    });
+    const catRes = await uploadCatalogueImage({ business: 'tailoring', file: sampleFile });
+    const galRes = await uploadGalleryImage({ category: 'tailoring', file: sampleFile });
+    const stuRes = await uploadStudioOriginalImage({ business: 'fabric', file: sampleFile });
+    assert.ok(catRes.storagePath.includes('/tailoring/'));
+    assert.ok(galRes.storagePath.includes('/gallery/tailoring/'));
+    assert.ok(stuRes.storagePath.includes('/studio/fabrics/'));
   });
 
   test('Firestore write failures roll back newly uploaded Storage objects to prevent orphans', () => {

@@ -27,7 +27,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 
-import { db, isConfigured } from '../../config/firebase.config.js';
+import { db, storage, isConfigured } from '../../config/firebase.config.js';
 import { env } from '../../config/env.config.js';
 import { COLLECTIONS } from './firestore.service.js';
 import { ROLES, hasRoleAccess, PERMISSIONS, hasPermission } from '../../constants/roles.js';
@@ -140,6 +140,7 @@ export const uploadGalleryImage = async ({
   file,
   itemId = null,
   onProgress = null,
+  onTaskCreated = null,
 }) => {
   const validation = validateImageFile(file);
   if (!validation.valid) {
@@ -179,6 +180,7 @@ export const uploadGalleryImage = async ({
       uploadedAt: new Date().toISOString(),
     },
     onProgress,
+    onTaskCreated,
   });
 };
 
