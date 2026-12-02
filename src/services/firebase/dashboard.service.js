@@ -201,6 +201,30 @@ export const formatAuditActivity = (log) => {
       category = 'system';
       break;
     }
+    case 'UPLOAD_STUDIO_IMAGE': {
+      description = `Uploaded original photograph "${details.fileName || targetEmail || 'photo'}"`;
+      business = details.business === 'fabric' ? 'Fabric Home' : 'Tailoring Home';
+      category = 'studio';
+      break;
+    }
+    case 'REPLACE_STUDIO_IMAGE': {
+      description = `Replaced studio photograph "${targetEmail || 'photo'}"`;
+      business = details.business === 'fabric' ? 'Fabric Home' : 'Tailoring Home';
+      category = 'studio';
+      break;
+    }
+    case 'ASSOCIATE_STUDIO_CATALOGUE_IMAGE': {
+      description = `Linked original photo to "${details.catalogueTitle || targetEmail || 'catalogue item'}"`;
+      business = details.business === 'fabric' ? 'Fabric Home' : 'Tailoring Home';
+      category = 'catalogue';
+      break;
+    }
+    case 'DELETE_STUDIO_IMAGE': {
+      description = `Removed studio photo record "${details.fileName || targetEmail || 'photo'}"`;
+      business = details.business === 'fabric' ? 'Fabric Home' : 'Tailoring Home';
+      category = 'studio';
+      break;
+    }
     default: {
       const words = action.toLowerCase().split('_');
       description = words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');

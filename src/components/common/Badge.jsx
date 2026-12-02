@@ -27,6 +27,8 @@ export const Badge = ({
       'bg-chocolate-50 text-chocolate-800 border border-chocolate-200/70 shadow-2xs',
     gold:
       'bg-amber-50/80 text-gold-dark border border-gold/40 shadow-2xs',
+    forest:
+      'bg-forest-50 text-forest-800 border border-forest-200 shadow-2xs',
     cream:
       'bg-cream text-chocolate-700 border border-cream-border',
     dark:

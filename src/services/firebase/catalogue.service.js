@@ -147,6 +147,7 @@ export const validateCatalogueItemInput = (business, data) => {
       : [],
     image: data.image || null,
     imageStoragePath: data.imageStoragePath || null,
+    images: normalizeCatalogueImages(data),
     isRepresentativeImage: Boolean(data.isRepresentativeImage),
     inquirySubject: (data.inquirySubject || title).trim(),
     // Fabric-specific properties
@@ -157,6 +158,43 @@ export const validateCatalogueItemInput = (business, data) => {
 };
 
 /**
+ * Builds a deduplicated ordered array of photograph objects for a catalogue document.
+ * @param {object} data
+ * @returns {Array<{ url: string, storagePath: string|null, fileName: string|null }>}
+ */
+export const normalizeCatalogueImages = (data = {}) => {
+  const result = [];
+  const seenUrls = new Set();
+
+  const pushEntry = (entry) => {
+    if (!entry) return;
+    const url = typeof entry === 'string' ? entry : entry.url || entry.originalUrl || null;
+    if (!url || typeof url !== 'string') return;
+    if (seenUrls.has(url)) return;
+    seenUrls.add(url);
+    result.push({
+      url,
+      storagePath: typeof entry === 'object' ? entry.storagePath || null : null,
+      fileName: typeof entry === 'object' ? entry.fileName || null : null,
+    });
+  };
+
+  if (data.image) {
+    pushEntry({
+      url: data.image,
+      storagePath: data.imageStoragePath || null,
+      fileName: data.fileName || null,
+    });
+  }
+
+  if (Array.isArray(data.images)) {
+    data.images.forEach(pushEntry);
+  }
+
+  return result;
+};
+
+/**
  * Normalizes a raw Firestore catalogue document into standard format.
  * @param {string} id
  * @param {object} data
@@ -164,6 +202,10 @@ export const validateCatalogueItemInput = (business, data) => {
  */
 export const normalizeCatalogueDocument = (id, data) => {
   const published = data.published === true && data.isDraft !== true;
+  const images = normalizeCatalogueImages(data);
+  const primaryImage = data.image || images[0]?.url || null;
+  const primaryStoragePath = data.imageStoragePath || images[0]?.storagePath || null;
+
   return {
     id,
     ...data,
@@ -172,8 +214,9 @@ export const normalizeCatalogueDocument = (id, data) => {
     status: published ? 'published' : 'draft',
     details: Array.isArray(data.details) ? data.details : [],
     tags: Array.isArray(data.tags) ? data.tags : [],
-    image: data.image || null,
-    imageStoragePath: data.imageStoragePath || null,
+    image: primaryImage,
+    imageStoragePath: primaryStoragePath,
+    images,
     createdAt: data.createdAt || null,
     updatedAt: data.updatedAt || null,
   };
@@ -489,13 +532,21 @@ export const deleteCatalogueItem = async ({
   const collectionName = getCatalogueCollectionName(business);
   const docRef = doc(db, collectionName, id);
 
-  // Retrieve current document to identify storage image references before deletion
-  let targetImageToDelete = null;
+  // Retrieve current document to identify all storage image references before deletion
+  const targetsToDelete = new Set();
   try {
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
       const data = docSnap.data();
-      targetImageToDelete = data.imageStoragePath || data.image || null;
+      if (data.imageStoragePath || data.image) {
+        targetsToDelete.add(data.imageStoragePath || data.image);
+      }
+      if (Array.isArray(data.images)) {
+        data.images.forEach((img) => {
+          const target = typeof img === 'string' ? img : img?.storagePath || img?.url;
+          if (target) targetsToDelete.add(target);
+        });
+      }
     }
   } catch (err) {
     console.warn('[CatalogueService] Could not pre-fetch item before deletion:', err.message);
@@ -504,13 +555,14 @@ export const deleteCatalogueItem = async ({
   // Delete Firestore document
   await deleteDoc(docRef);
 
-  // Synchronize storage cleanup: delete file if not referenced elsewhere
+  // Synchronize storage cleanup: delete unshared files
   let storageFileCleaned = false;
-  if (targetImageToDelete) {
+  for (const targetImageToDelete of targetsToDelete) {
     try {
       const isShared = await isImageReferencedElsewhere(business, targetImageToDelete, id);
       if (!isShared) {
-        storageFileCleaned = await deleteFile(targetImageToDelete);
+        const deleted = await deleteFile(targetImageToDelete);
+        if (deleted) storageFileCleaned = true;
       }
     } catch (storageErr) {
       console.warn('[CatalogueService] Storage cleanup warning during item deletion:', storageErr.message);

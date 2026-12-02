@@ -13,4 +13,6 @@ export * from './ScrollToTop';
 export * from './ScrollReveal';
 export * from './Pagination';
 export * from './QuickNavWidget';
+export * from './PhotoViewerModal';
+export * from './CatalogueItemCard';
 

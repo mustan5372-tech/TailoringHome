@@ -65,6 +65,18 @@ export const tokens = {
       faint: '#FBF7EE',   // Subtle golden badge tint
     },
 
+    // Deep Forest Green: Primary heritage boutique accent
+    forest: {
+      50: '#F2F7F4',
+      100: '#DCE9E2',
+      200: '#B8D4C5',
+      600: '#235D43',
+      700: '#1B4B35',
+      800: '#153D2B',
+      900: '#0F2B1E',
+      950: '#091B13',
+    },
+
     // Functional State Accents
     functional: {
       success: '#2E7D32',

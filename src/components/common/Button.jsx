@@ -50,6 +50,10 @@ export const Button = ({
       'bg-transparent text-chocolate-800 border border-chocolate-300 hover:bg-cream-soft hover:border-chocolate-500 hover:-translate-y-0.5 active:bg-cream-muted',
     maroonOutline:
       'bg-transparent text-maroon-800 border border-maroon-300 hover:bg-maroon-50 hover:border-maroon-600 hover:-translate-y-0.5 active:bg-maroon-100',
+    forest:
+      'bg-forest-800 text-ivory hover:bg-forest-700 hover:shadow-boutique-sm hover:-translate-y-0.5 active:bg-forest-900 shadow-xs border border-gold/40 focus-visible:ring-forest-700/60',
+    forestOutline:
+      'bg-forest-50 text-forest-800 border border-forest-200 hover:bg-forest-800 hover:text-ivory hover:border-gold/50 hover:-translate-y-0.5',
     ghost:
       'bg-transparent text-chocolate-700 hover:bg-cream-soft hover:text-chocolate-900 active:bg-cream-muted border border-transparent',
   }[variant] || 'bg-maroon-800 text-ivory hover:bg-maroon-700 border border-maroon-700';

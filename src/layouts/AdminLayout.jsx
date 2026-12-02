@@ -88,9 +88,9 @@ export const AdminLayout = () => {
         };
       case ROUTES.ADMIN.IMAGE_STUDIO:
         return {
-          title: 'Image Studio Pipeline',
-          subtitle: 'Aspect ratio calibration & asset staging',
-          badge: 'Asset Pipeline',
+          title: 'Image Management Studio',
+          subtitle: 'Original photography upload, preview & catalogue association',
+          badge: 'Raw Photography',
         };
       case ROUTES.ADMIN.ADMIN_MANAGEMENT:
         return {

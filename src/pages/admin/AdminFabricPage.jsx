@@ -320,6 +320,11 @@ export const AdminFabricPage = () => {
         badgeVariant: formData.badgeVariant,
         image: finalImageUrl,
         imageStoragePath: finalStoragePath,
+        images: isMarkedForRemoval && !selectedImageFile
+          ? (editingItem?.images || []).filter(
+              (img) => (typeof img === 'string' ? img : img?.url) !== editingItem?.image
+            )
+          : editingItem?.images,
         isRepresentativeImage: Boolean(formData.isRepresentativeImage),
         inquirySubject: formData.inquirySubject || formData.title,
         published: shouldPublish,

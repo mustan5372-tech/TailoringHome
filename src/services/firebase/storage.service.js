@@ -223,6 +223,25 @@ export const isImageReferencedElsewhere = async (
       }
     }
 
+    // Check 4: Check additional photos in `images` arrays across documents
+    const allSnap = await getDocs(collection(db, collectionName));
+    for (const d of allSnap.docs) {
+      if (d.id === excludeDocId) continue;
+      const docData = d.data();
+      if (Array.isArray(docData.images)) {
+        const matched = docData.images.some((img) => {
+          const u = typeof img === 'string' ? img : img?.url;
+          const p = typeof img === 'object' ? img?.storagePath : null;
+          return (
+            u === pathOrUrl ||
+            p === pathOrUrl ||
+            (extractedPath && (p === extractedPath || u === extractedPath))
+          );
+        });
+        if (matched) return true;
+      }
+    }
+
     return false;
   } catch (err) {
     console.warn('[Storage] Error checking image references, assuming safe:', err);
@@ -420,9 +439,29 @@ export const replaceCatalogueImage = async ({
   const docRef = doc(db, collectionName, itemId);
 
   try {
+    const existingSnap = await getDoc(docRef);
+    const existingData = existingSnap.exists() ? existingSnap.data() : {};
+    const existingImages = Array.isArray(existingData.images) ? [...existingData.images] : [];
+
+    const filteredImages = existingImages.filter((img) => {
+      const u = typeof img === 'string' ? img : img?.url;
+      const p = typeof img === 'object' ? img?.storagePath : null;
+      return u !== currentImageUrl && p !== currentStoragePath;
+    });
+    const updatedImages = [
+      {
+        url: newDownloadUrl,
+        storagePath: newStoragePath,
+        fileName: newFile.name || 'photograph',
+        uploadedAt: new Date().toISOString(),
+      },
+      ...filteredImages,
+    ];
+
     await updateDoc(docRef, {
       image: newDownloadUrl,
       imageStoragePath: newStoragePath,
+      images: updatedImages,
       isRepresentativeImage: false,
       updatedAt: serverTimestamp(),
       updatedBy: user?.email || 'admin',
@@ -517,10 +556,21 @@ export const removeCatalogueImage = async ({
   const oldImageUrl = data.image || null;
   const oldTarget = oldStoragePath || oldImageUrl;
 
-  // 2. Update Firestore document: set image to null, DO NOT delete record
+  const remainingImages = Array.isArray(data.images)
+    ? data.images.filter((img) => {
+        const u = typeof img === 'string' ? img : img?.url;
+        const p = typeof img === 'object' ? img?.storagePath : null;
+        return u !== oldImageUrl && p !== oldStoragePath;
+      })
+    : [];
+
+  const nextPrimary = remainingImages[0] || null;
+
+  // 2. Update Firestore document: set primary image to next photo or null, DO NOT delete record
   await updateDoc(docRef, {
-    image: null,
-    imageStoragePath: null,
+    image: nextPrimary ? (typeof nextPrimary === 'string' ? nextPrimary : nextPrimary.url) : null,
+    imageStoragePath: nextPrimary && typeof nextPrimary === 'object' ? nextPrimary.storagePath || null : null,
+    images: remainingImages,
     isRepresentativeImage: false,
     updatedAt: serverTimestamp(),
     updatedBy: user?.email || 'admin',
@@ -557,4 +607,195 @@ export const removeCatalogueImage = async ({
   });
 
   return { success: true, fileDeleted };
+};
+
+/**
+ * Adds an additional original photograph to a catalogue item's `images` array.
+ * Sets it as primary `image` if none exists yet or `setAsPrimary` is true.
+ */
+export const addCatalogueAdditionalImage = async ({
+  business,
+  itemId,
+  itemTitle,
+  file,
+  setAsPrimary = false,
+  user,
+  role,
+  onProgress = null,
+}) => {
+  if (!isConfigured || !db) {
+    throw new Error('Firebase is not configured. Cannot upload additional catalogue image.');
+  }
+
+  validateCatalogueRoleAccess(role, business);
+
+  const collectionName = getCatalogueCollectionName(business);
+  const docRef = doc(db, collectionName, itemId);
+  const docSnap = await getDoc(docRef);
+  if (!docSnap.exists()) {
+    throw new Error(`Catalogue item "${itemId}" not found.`);
+  }
+
+  const uploadResult = await uploadCatalogueImage({
+    business,
+    file,
+    itemId,
+    onProgress,
+  });
+
+  const data = docSnap.data();
+  const currentImages = Array.isArray(data.images) ? [...data.images] : [];
+  if (
+    data.image &&
+    !currentImages.some((img) => (typeof img === 'string' ? img : img?.url) === data.image)
+  ) {
+    currentImages.unshift({
+      url: data.image,
+      storagePath: data.imageStoragePath || null,
+      fileName: 'Primary Photo',
+    });
+  }
+
+  const newEntry = {
+    url: uploadResult.downloadUrl,
+    storagePath: uploadResult.storagePath,
+    fileName: uploadResult.fileName,
+    uploadedAt: new Date().toISOString(),
+  };
+
+  const nextImages = setAsPrimary ? [newEntry, ...currentImages] : [...currentImages, newEntry];
+  const shouldSetPrimary = setAsPrimary || !data.image;
+
+  try {
+    await updateDoc(docRef, {
+      image: shouldSetPrimary ? uploadResult.downloadUrl : data.image,
+      imageStoragePath: shouldSetPrimary
+        ? uploadResult.storagePath
+        : data.imageStoragePath || null,
+      images: nextImages,
+      isRepresentativeImage: false,
+      updatedAt: serverTimestamp(),
+      updatedBy: user?.email || 'admin',
+    });
+  } catch (dbError) {
+    await deleteFile(uploadResult.storagePath).catch(() => {});
+    throw new Error(`Failed to save additional photograph: ${dbError.message}`);
+  }
+
+  await recordAuditLog({
+    action: 'UPLOAD_CATALOGUE_IMAGE',
+    actorUid: user?.uid,
+    actorEmail: user?.email,
+    targetUid: itemId,
+    targetEmail: itemTitle || itemId,
+    details: {
+      business,
+      title: itemTitle,
+      storagePath: uploadResult.storagePath,
+      totalPhotos: nextImages.length,
+    },
+  });
+
+  return {
+    ...uploadResult,
+    images: nextImages,
+  };
+};
+
+/**
+ * Removes a specific photograph from a catalogue item's `images` list and cleans Storage if unshared.
+ */
+export const removeCatalogueSpecificImage = async ({
+  business,
+  itemId,
+  itemTitle,
+  targetUrl,
+  targetStoragePath = null,
+  user,
+  role,
+}) => {
+  if (!isConfigured || !db) {
+    throw new Error('Firebase is not configured. Cannot remove catalogue image.');
+  }
+
+  validateCatalogueRoleAccess(role, business);
+
+  const collectionName = getCatalogueCollectionName(business);
+  const docRef = doc(db, collectionName, itemId);
+  const docSnap = await getDoc(docRef);
+  if (!docSnap.exists()) {
+    throw new Error(`Catalogue item "${itemId}" not found.`);
+  }
+
+  const data = docSnap.data();
+  const currentImages = Array.isArray(data.images) ? [...data.images] : [];
+  if (
+    data.image &&
+    !currentImages.some((img) => (typeof img === 'string' ? img : img?.url) === data.image)
+  ) {
+    currentImages.unshift({
+      url: data.image,
+      storagePath: data.imageStoragePath || null,
+    });
+  }
+
+  const nextImages = currentImages.filter((img) => {
+    const u = typeof img === 'string' ? img : img?.url;
+    const p = typeof img === 'object' ? img?.storagePath : null;
+    if (targetStoragePath && p) return p !== targetStoragePath;
+    return u !== targetUrl;
+  });
+
+  const primaryRemoved =
+    data.image === targetUrl ||
+    (targetStoragePath && data.imageStoragePath === targetStoragePath);
+  const nextPrimary = primaryRemoved ? nextImages[0] || null : null;
+
+  await updateDoc(docRef, {
+    image: primaryRemoved
+      ? nextPrimary
+        ? typeof nextPrimary === 'string'
+          ? nextPrimary
+          : nextPrimary.url
+        : null
+      : data.image,
+    imageStoragePath: primaryRemoved
+      ? nextPrimary && typeof nextPrimary === 'object'
+        ? nextPrimary.storagePath || null
+        : null
+      : data.imageStoragePath || null,
+    images: nextImages,
+    updatedAt: serverTimestamp(),
+    updatedBy: user?.email || 'admin',
+  });
+
+  let fileDeleted = false;
+  const deleteTarget = targetStoragePath || targetUrl;
+  if (deleteTarget) {
+    try {
+      const isShared = await isImageReferencedElsewhere(business, deleteTarget, itemId);
+      if (!isShared) {
+        fileDeleted = await deleteFile(deleteTarget);
+      }
+    } catch (err) {
+      console.warn('[Storage] Specific image delete cleanup warning:', err.message);
+    }
+  }
+
+  await recordAuditLog({
+    action: 'REMOVE_CATALOGUE_IMAGE',
+    actorUid: user?.uid,
+    actorEmail: user?.email,
+    targetUid: itemId,
+    targetEmail: itemTitle || itemId,
+    details: {
+      business,
+      title: itemTitle,
+      removedTarget: deleteTarget,
+      fileDeleted,
+      remainingPhotos: nextImages.length,
+    },
+  });
+
+  return { success: true, fileDeleted, images: nextImages };
 };

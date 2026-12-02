@@ -1,0 +1,188 @@
+import React from 'react';
+import {
+  CheckCircle2,
+  Eye,
+  MessageCircle,
+  Sparkles,
+  GraduationCap,
+} from 'lucide-react';
+import { Card } from './Card';
+import { Badge } from './Badge';
+import { Button } from './Button';
+import { getCatalogueItemPhotos } from '../../utils/cataloguePhotos';
+
+/**
+ * CatalogueItemCard
+ *
+ * Clean, information-focused boutique catalogue card for Tailoring Home and Fabric Home.
+ * STRICT RULE: Never displays actual product photographs directly inside the catalogue card/grid.
+ * Customers click the prominent "View Photo" button to load and view photographs on demand.
+ */
+export const CatalogueItemCard = ({
+  item,
+  business = 'tailoring', // 'tailoring' | 'fabric'
+  isHighlighted = false,
+  isSchool = false,
+  inquiryHref = null,
+  inquiryLabel = 'Inquire on WhatsApp',
+  detailsHeading = null,
+  onViewPhoto,
+}) => {
+  const photos = getCatalogueItemPhotos(item);
+  const photoCount = photos.length;
+  const displayCategory =
+    item.categoryLabel || item.subcategory || item.badge || (business === 'fabric' ? 'Fabric' : 'Tailoring');
+
+  const BadgeIcon = item.isCommunitySpecial
+    ? Sparkles
+    : isSchool
+    ? GraduationCap
+    : undefined;
+
+  return (
+    <Card
+      variant="default"
+      padding="none"
+      className={`flex flex-col justify-between transition-all duration-300 h-full bg-ivory-50 ${
+        isHighlighted
+          ? 'border-2 border-gold/60 shadow-xs hover:border-gold hover:shadow-boutique-md ring-1 ring-gold/20'
+          : isSchool
+          ? 'border-2 border-forest-200 hover:border-forest-600 shadow-xs hover:shadow-boutique-md'
+          : 'border border-cream-border hover:border-forest-600/60 hover:shadow-boutique-md'
+      }`}
+    >
+      {/* Top Heritage Accent Bar (Deep Forest Green + Champagne Gold) */}
+      <div>
+        <div
+          className={`h-1.5 w-full ${
+            isHighlighted
+              ? 'bg-gradient-to-r from-forest-800 via-gold to-forest-800'
+              : 'bg-forest-800'
+          }`}
+        />
+
+        <div className={isSchool ? 'p-6 sm:p-7 space-y-4' : 'p-5 sm:p-6 space-y-3.5'}>
+          {/* Category & Badge Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-cream-border">
+            <Badge
+              variant={item.badgeVariant || (isHighlighted ? 'gold' : 'forest')}
+              size={isSchool ? 'sm' : 'xs'}
+              icon={BadgeIcon}
+            >
+              {item.badge || displayCategory}
+            </Badge>
+
+            {item.subcategory && (
+              <span className="text-[11px] font-sans font-semibold text-forest-800 uppercase tracking-wider">
+                {item.subcategory}
+              </span>
+            )}
+          </div>
+
+          {/* Fabric Provenance / Weave Line (Genuine Fabric Metadata Only) */}
+          {business === 'fabric' && (item.weave || item.origin) && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-chocolate-600 font-sans">
+              {item.weave && (
+                <span>
+                  <strong className="text-forest-900">Weave:</strong> {item.weave}
+                </span>
+              )}
+              {item.origin && (
+                <span className="italic text-chocolate-500">Origin: {item.origin}</span>
+              )}
+            </div>
+          )}
+
+          {/* Product or Fabric Title */}
+          <h3
+            className={`font-serif font-bold text-chocolate-900 leading-snug ${
+              isSchool ? 'text-2xl' : 'text-lg sm:text-xl'
+            }`}
+          >
+            {item.title}
+          </h3>
+
+          {/* Authentic Description */}
+          <p
+            className={`text-chocolate-600 leading-relaxed font-sans ${
+              isSchool ? 'text-sm' : 'text-xs sm:text-[13px]'
+            }`}
+          >
+            {item.description}
+          </p>
+
+          {/* Recommended Use (when provided in Fabric Home data) */}
+          {item.idealFor && (
+            <div className="bg-cream/80 p-2.5 sm:p-3 rounded-sm border border-cream-border text-[11px] sm:text-xs text-chocolate-700 font-sans">
+              <strong className="text-forest-900">Recommended For: </strong>
+              <span>{item.idealFor}</span>
+            </div>
+          )}
+
+          {/* Genuine Specifications / Craftsmanship Checklist */}
+          {Array.isArray(item.details) && item.details.length > 0 && (
+            <div className="space-y-1.5 pt-3 border-t border-cream-border text-[11px] sm:text-xs text-chocolate-700 font-sans">
+              {detailsHeading && (
+                <div className="text-[11px] uppercase tracking-wider font-semibold text-forest-900 mb-1.5">
+                  {detailsHeading}
+                </div>
+              )}
+              {item.details.map((detail, dIdx) => (
+                <div key={dIdx} className="flex items-start gap-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-forest-700 shrink-0 mt-0.5" />
+                  <span>{detail}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Descriptive Tags */}
+          {Array.isArray(item.tags) && item.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-3 border-t border-cream-border">
+              {item.tags.map((tag, tIdx) => (
+                <span
+                  key={tIdx}
+                  className="text-[10px] font-medium px-2 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Action Controls: Prominent "View Photo" + Inquiry */}
+      <div className={`${isSchool ? 'p-6 sm:p-7 pt-0' : 'p-5 sm:p-6 pt-0'} space-y-2.5 mt-auto`}>
+        <Button
+          type="button"
+          variant="forest"
+          size={isSchool ? 'md' : 'sm'}
+          fullWidth
+          icon={Eye}
+          onClick={() => onViewPhoto?.(item)}
+          className="text-xs font-semibold justify-center"
+        >
+          {photoCount > 1 ? `View Photo (${photoCount})` : 'View Photo'}
+        </Button>
+
+        {inquiryHref && (
+          <Button
+            href={inquiryHref}
+            variant={isHighlighted ? 'gold' : 'outline'}
+            size={isSchool ? 'md' : 'sm'}
+            fullWidth
+            icon={MessageCircle}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs justify-center"
+          >
+            {inquiryLabel}
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+};
+
+export default CatalogueItemCard;
