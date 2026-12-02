@@ -380,7 +380,11 @@ console.log('\n--- Scenario 10: Storage Security Rules Audit ---');
   import('fs').then(({ readFileSync }) => {
     const rulesContent = readFileSync('storage.rules', 'utf8');
     assert('storage.rules enforces 5 MB size limit', rulesContent.includes('5 * 1024 * 1024'));
-    assert('storage.rules enforces JPEG, PNG, WebP types', rulesContent.includes("contentType.matches('image/(jpeg|png|webp)')"));
+    assert(
+      'storage.rules enforces JPEG, PNG, WebP types',
+      rulesContent.includes("contentType.matches('image/(jpeg|png|webp)')") ||
+        rulesContent.includes("contentType.matches('image/(jpeg|jpg|png|webp)')")
+    );
     assert('storage.rules enforces isTailoringAdmin on tailoring folders', rulesContent.includes('isTailoringAdmin()'));
     assert('storage.rules enforces isFabricAdmin on fabrics folders', rulesContent.includes('isFabricAdmin()'));
     assert('storage.rules grants public read on catalogue assets', rulesContent.includes('allow read: if true'));

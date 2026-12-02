@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Layers,
   Plus,
@@ -32,11 +32,13 @@ import {
   deleteCatalogueItem,
   toggleItemPublishStatus,
   seedBaselineCatalogue,
+  validateCatalogueItemInput,
 } from '../../services/firebase/catalogue.service';
 import {
   uploadCatalogueImage,
   replaceCatalogueImage,
   removeCatalogueImage,
+  deleteFile,
 } from '../../services/firebase/storage.service';
 
 import { AdminSectionHeader } from '../../components/admin/AdminSectionHeader';
@@ -98,6 +100,10 @@ export const AdminFabricPage = () => {
   const [isMarkedForRemoval, setIsMarkedForRemoval] = useState(false);
   const [imageUploadProgress, setImageUploadProgress] = useState(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [imageUploadStatus, setImageUploadStatus] = useState('idle');
+  const [imageUploadError, setImageUploadError] = useState(null);
+  const [lastSubmitPublishState, setLastSubmitPublishState] = useState(true);
+  const formUploadCancelRef = useRef(null);
 
   // Dedicated Quick Photo Management Modal
   const [photoModalItem, setPhotoModalItem] = useState(null);
@@ -105,7 +111,10 @@ export const AdminFabricPage = () => {
   const [photoModalPreview, setPhotoModalPreview] = useState(null);
   const [isPhotoModalUploading, setIsPhotoModalUploading] = useState(false);
   const [photoModalProgress, setPhotoModalProgress] = useState(null);
+  const [photoModalStatus, setPhotoModalStatus] = useState('idle');
+  const [photoModalError, setPhotoModalError] = useState(null);
   const [isPhotoRemoveConfirm, setIsPhotoRemoveConfirm] = useState(false);
+  const quickPhotoCancelRef = useRef(null);
 
   // Fetch Items from Firestore
   const loadCatalogue = useCallback(async () => {
@@ -211,6 +220,9 @@ export const AdminFabricPage = () => {
     setIsMarkedForRemoval(false);
     setImageUploadProgress(null);
     setIsUploadingImage(false);
+    setImageUploadStatus('idle');
+    setImageUploadError(null);
+    formUploadCancelRef.current = null;
 
     setFormData({
       title: item.title || '',
@@ -241,14 +253,23 @@ export const AdminFabricPage = () => {
     setIsMarkedForRemoval(false);
     setImageUploadProgress(null);
     setIsUploadingImage(false);
+    setImageUploadStatus('idle');
+    setImageUploadError(null);
+    formUploadCancelRef.current = null;
     setIsAddModalOpen(true);
   };
 
   // Submit Handler (Create or Edit with Synchronized Image Upload)
   const handleSubmitForm = async (e, shouldPublish) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    if (isSubmitting) return;
+
+    setLastSubmitPublishState(shouldPublish);
     setFormError(null);
+    setImageUploadError(null);
     setIsSubmitting(true);
+
+    let uploadedNewStoragePath = null;
 
     try {
       const details = formData.detailsText
@@ -260,6 +281,21 @@ export const AdminFabricPage = () => {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
+
+      // Validate textile fields BEFORE uploading image to Firebase Storage
+      validateCatalogueItemInput(BUSINESS_TYPES.FABRIC, {
+        title: formData.title,
+        category: formData.category,
+        subcategory: formData.subcategory,
+        weave: formData.weave,
+        origin: formData.origin,
+        idealFor: formData.idealFor,
+        description: formData.description,
+        details,
+        tags,
+        badge: formData.badge,
+        badgeVariant: formData.badgeVariant,
+      });
 
       let finalImageUrl = formData.image?.trim() || null;
       let finalStoragePath = editingItem?.imageStoragePath || null;
@@ -279,6 +315,9 @@ export const AdminFabricPage = () => {
       // Synchronization Step B: New image file selected
       else if (selectedImageFile) {
         setIsUploadingImage(true);
+        setImageUploadStatus('uploading');
+        setImageUploadProgress(0);
+
         if (editingItem) {
           // Replace existing textile photograph atomically
           const replaceRes = await replaceCatalogueImage({
@@ -291,6 +330,9 @@ export const AdminFabricPage = () => {
             user,
             role,
             onProgress: (p) => setImageUploadProgress(p),
+            onTaskCreated: (cancelFn) => {
+              formUploadCancelRef.current = cancelFn;
+            },
           });
           finalImageUrl = replaceRes.downloadUrl;
           finalStoragePath = replaceRes.storagePath;
@@ -300,10 +342,15 @@ export const AdminFabricPage = () => {
             business: BUSINESS_TYPES.FABRIC,
             file: selectedImageFile,
             onProgress: (p) => setImageUploadProgress(p),
+            onTaskCreated: (cancelFn) => {
+              formUploadCancelRef.current = cancelFn;
+            },
           });
           finalImageUrl = uploadRes.downloadUrl;
           finalStoragePath = uploadRes.storagePath;
+          uploadedNewStoragePath = uploadRes.storagePath;
         }
+        setImageUploadStatus('completed');
       }
 
       const payload = {
@@ -358,11 +405,22 @@ export const AdminFabricPage = () => {
       setSelectedImageFile(null);
       setPreviewImageUrl(null);
       setIsMarkedForRemoval(false);
+      setImageUploadStatus('idle');
+      setImageUploadProgress(null);
       await loadCatalogue();
     } catch (err) {
       console.error('[AdminFabricPage] Submit error:', err);
-      setFormError(err.message || 'Failed to save fabric textile offering.');
+      if (uploadedNewStoragePath) {
+        await deleteFile(uploadedNewStoragePath).catch(() => {});
+      }
+      const msg = err.message || 'Failed to save fabric textile offering.';
+      setFormError(msg);
+      if (selectedImageFile) {
+        setImageUploadStatus('error');
+        setImageUploadError(msg);
+      }
     } finally {
+      formUploadCancelRef.current = null;
       setIsSubmitting(false);
       setIsUploadingImage(false);
       setImageUploadProgress(null);
@@ -412,8 +470,12 @@ export const AdminFabricPage = () => {
 
   // Dedicated Quick Photo Modal: Replace
   const handleQuickPhotoReplace = async () => {
-    if (!photoModalFile || !photoModalItem) return;
+    if (!photoModalFile || !photoModalItem || isPhotoModalUploading) return;
     setIsPhotoModalUploading(true);
+    setPhotoModalStatus('uploading');
+    setPhotoModalProgress(0);
+    setPhotoModalError(null);
+
     try {
       await replaceCatalogueImage({
         business: BUSINESS_TYPES.FABRIC,
@@ -425,7 +487,11 @@ export const AdminFabricPage = () => {
         user,
         role,
         onProgress: (p) => setPhotoModalProgress(p),
+        onTaskCreated: (cancelFn) => {
+          quickPhotoCancelRef.current = cancelFn;
+        },
       });
+      setPhotoModalStatus('completed');
       setSuccessMessage(`Successfully updated photograph for "${photoModalItem.title}".`);
       setPhotoModalItem(null);
       setPhotoModalFile(null);
@@ -433,8 +499,12 @@ export const AdminFabricPage = () => {
       await loadCatalogue();
     } catch (err) {
       console.error('[AdminFabricPage] Photo replace error:', err);
-      setError(err.message || 'Failed to replace photograph.');
+      const msg = err.message || 'Failed to replace photograph.';
+      setPhotoModalStatus('error');
+      setPhotoModalError(msg);
+      setError(msg);
     } finally {
+      quickPhotoCancelRef.current = null;
       setIsPhotoModalUploading(false);
       setPhotoModalProgress(null);
     }
@@ -442,8 +512,9 @@ export const AdminFabricPage = () => {
 
   // Dedicated Quick Photo Modal: Remove
   const handleQuickPhotoRemove = async () => {
-    if (!photoModalItem) return;
+    if (!photoModalItem || isPhotoModalUploading) return;
     setIsPhotoModalUploading(true);
+    setPhotoModalError(null);
     try {
       await removeCatalogueImage({
         business: BUSINESS_TYPES.FABRIC,
@@ -458,7 +529,9 @@ export const AdminFabricPage = () => {
       await loadCatalogue();
     } catch (err) {
       console.error('[AdminFabricPage] Photo remove error:', err);
-      setError(err.message || 'Failed to remove photograph.');
+      const msg = err.message || 'Failed to remove photograph.';
+      setPhotoModalError(msg);
+      setError(msg);
     } finally {
       setIsPhotoModalUploading(false);
     }
@@ -780,6 +853,9 @@ export const AdminFabricPage = () => {
                       setPhotoModalItem(item);
                       setPhotoModalFile(null);
                       setPhotoModalPreview(null);
+                      setPhotoModalStatus('idle');
+                      setPhotoModalError(null);
+                      setPhotoModalProgress(null);
                       setIsPhotoRemoveConfirm(false);
                     }}
                     className="absolute bottom-2 right-2 bg-chocolate-950/85 hover:bg-chocolate-900 text-ivory text-[10px] px-2.5 py-1 rounded-xs backdrop-blur-xs flex items-center gap-1.5 border border-gold/40 shadow-xs transition-colors cursor-pointer z-10"
@@ -861,6 +937,9 @@ export const AdminFabricPage = () => {
                       setPhotoModalItem(item);
                       setPhotoModalFile(null);
                       setPhotoModalPreview(null);
+                      setPhotoModalStatus('idle');
+                      setPhotoModalError(null);
+                      setPhotoModalProgress(null);
                       setIsPhotoRemoveConfirm(false);
                     }}
                     className="p-1.5 rounded-xs text-chocolate-600 hover:text-gold-dark hover:bg-cream border border-cream-border transition-colors cursor-pointer"
@@ -1118,19 +1197,29 @@ export const AdminFabricPage = () => {
                     setSelectedImageFile(file);
                     setPreviewImageUrl(preview);
                     setIsMarkedForRemoval(false);
+                    setImageUploadStatus('idle');
+                    setImageUploadError(null);
                   }}
                   onClearSelected={() => {
                     setSelectedImageFile(null);
                     setPreviewImageUrl(null);
+                    setImageUploadStatus('idle');
+                    setImageUploadError(null);
                   }}
                   onMarkRemove={() => {
                     setIsMarkedForRemoval(true);
                     setSelectedImageFile(null);
                     setPreviewImageUrl(null);
+                    setImageUploadStatus('idle');
+                    setImageUploadError(null);
                   }}
                   isMarkedForRemoval={isMarkedForRemoval}
                   uploadProgress={imageUploadProgress}
                   isUploading={isUploadingImage}
+                  uploadStatus={imageUploadStatus}
+                  uploadError={imageUploadError}
+                  onRetry={() => handleSubmitForm(null, lastSubmitPublishState)}
+                  onCancelUpload={() => formUploadCancelRef.current?.()}
                   disabled={isSubmitting}
                 />
               </div>
@@ -1198,9 +1287,13 @@ export const AdminFabricPage = () => {
                   setPhotoModalItem(null);
                   setPhotoModalFile(null);
                   setPhotoModalPreview(null);
+                  setPhotoModalStatus('idle');
+                  setPhotoModalError(null);
+                  setPhotoModalProgress(null);
                   setIsPhotoRemoveConfirm(false);
                 }}
-                className="text-ivory/70 hover:text-ivory"
+                disabled={isPhotoModalUploading}
+                className="text-ivory/70 hover:text-ivory disabled:opacity-40"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1212,6 +1305,13 @@ export const AdminFabricPage = () => {
                 Upload or replace the swatch photograph for this textile. Synchronized to Firebase Storage and Firestore.
               </p>
 
+              {photoModalError && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-sm text-xs text-red-800 flex items-center gap-2 font-sans">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+                  <span>{photoModalError}</span>
+                </div>
+              )}
+
               <CatalogueImageUploader
                 currentImageUrl={photoModalItem.image}
                 currentStoragePath={photoModalItem.imageStoragePath}
@@ -1220,14 +1320,22 @@ export const AdminFabricPage = () => {
                 onFileSelect={(file, preview) => {
                   setPhotoModalFile(file);
                   setPhotoModalPreview(preview);
+                  setPhotoModalStatus('idle');
+                  setPhotoModalError(null);
                   setIsPhotoRemoveConfirm(false);
                 }}
                 onClearSelected={() => {
                   setPhotoModalFile(null);
                   setPhotoModalPreview(null);
+                  setPhotoModalStatus('idle');
+                  setPhotoModalError(null);
                 }}
                 uploadProgress={photoModalProgress}
                 isUploading={isPhotoModalUploading}
+                uploadStatus={photoModalStatus}
+                uploadError={photoModalError}
+                onRetry={handleQuickPhotoReplace}
+                onCancelUpload={() => quickPhotoCancelRef.current?.()}
                 disabled={isPhotoModalUploading}
               />
 

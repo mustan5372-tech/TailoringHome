@@ -415,6 +415,7 @@ export const AdminImageStudioPage = () => {
   };
 
   const handleConfirmReplace = async () => {
+    if (isReplacing) return;
     if (!activeAsset?.id || !replaceFile) return;
     setIsReplacing(true);
     setReplaceProgress(0);

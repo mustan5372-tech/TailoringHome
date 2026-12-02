@@ -74,6 +74,11 @@ export const initializeFirebase = (customConfig = null) => {
     // Initialize Firestore & Storage
     db = getFirestore(initializedApp);
     storage = getStorage(initializedApp);
+    // Prevent 10-minute silent SDK upload hangs on unreachable buckets or network failures
+    if (storage) {
+      storage.maxUploadRetryTime = 25000;
+      storage.maxOperationRetryTime = 25000;
+    }
 
     // Initialize Analytics if supported in current browser environment
     if (typeof window !== 'undefined' && config.measurementId) {

@@ -26,13 +26,8 @@ import {
   where,
   serverTimestamp,
 } from 'firebase/firestore';
-import {
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-} from 'firebase/storage';
 
-import { db, storage, isConfigured } from '../../config/firebase.config.js';
+import { db, isConfigured } from '../../config/firebase.config.js';
 import { env } from '../../config/env.config.js';
 import { COLLECTIONS } from './firestore.service.js';
 import { ROLES, hasRoleAccess, PERMISSIONS, hasPermission } from '../../constants/roles.js';
@@ -41,6 +36,7 @@ import {
   extractStoragePathFromUrl,
   deleteFile,
   getStorageBusinessFolder,
+  executeResumableUpload,
 } from './storage.service.js';
 import { recordAuditLog } from './adminManagement.service.js';
 import { galleryContent } from '../../data/galleryContent.js';
@@ -172,50 +168,17 @@ export const uploadGalleryImage = async ({
   const prefix = itemId ? `${itemId}_` : '';
   const storagePath = `${env.storageFolder}/gallery/${folder}/${timestamp}_${prefix}${cleanName}`;
 
-  const fileRef = ref(storage, storagePath);
-  const customMetadata = {
-    originalName: file.name,
-    category,
-    environment: env.mode,
-    itemId: itemId || 'gallery_item',
-    uploadedAt: new Date().toISOString(),
-  };
-
-  const uploadTask = uploadBytesResumable(fileRef, file, {
-    contentType: file.type || 'image/jpeg',
-    customMetadata,
-  });
-
-  return new Promise((resolve, reject) => {
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        if (onProgress && snapshot.totalBytes > 0) {
-          const progress = Math.round(
-            (snapshot.bytesTransferred / snapshot.totalBytes) * 100
-          );
-          onProgress(progress);
-        }
-      },
-      (error) => {
-        console.error('[Gallery] Storage upload error:', error);
-        reject(new Error(`Storage upload failed: ${error.message}`));
-      },
-      async () => {
-        try {
-          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-          if (onProgress) onProgress(100);
-          resolve({
-            storagePath,
-            downloadUrl,
-            fileName: file.name,
-            fileSize: file.size,
-          });
-        } catch (urlErr) {
-          reject(new Error(`Failed to retrieve download URL: ${urlErr.message}`));
-        }
-      }
-    );
+  return executeResumableUpload({
+    storagePath,
+    file,
+    customMetadata: {
+      originalName: file.name,
+      category,
+      environment: env.mode,
+      itemId: itemId || 'gallery_item',
+      uploadedAt: new Date().toISOString(),
+    },
+    onProgress,
   });
 };
 
@@ -354,6 +317,7 @@ export const createGalleryItem = async ({
   user,
   role,
   onProgress = null,
+  onTaskCreated = null,
 }) => {
   if (!isConfigured || !db) {
     throw new Error('Firebase is not configured. Cannot create gallery item.');
@@ -377,6 +341,7 @@ export const createGalleryItem = async ({
       category,
       file,
       onProgress,
+      onTaskCreated,
     });
     imageUrl = uploadResult.downloadUrl;
     imageStoragePath = uploadResult.storagePath;
@@ -426,7 +391,15 @@ export const createGalleryItem = async ({
   };
 
   const colRef = collection(db, COLLECTIONS.GALLERY);
-  const docRef = await addDoc(colRef, docData);
+  let docRef;
+  try {
+    docRef = await addDoc(colRef, docData);
+  } catch (dbErr) {
+    if (imageStoragePath) {
+      await deleteFile(imageStoragePath).catch(() => {});
+    }
+    throw dbErr;
+  }
 
   // Record audit log
   await recordAuditLog({
@@ -590,6 +563,7 @@ export const replaceGalleryImage = async ({
   user,
   role,
   onProgress = null,
+  onTaskCreated = null,
 }) => {
   if (!isConfigured || !db) {
     throw new Error('Firebase is not configured. Cannot replace gallery image.');
@@ -612,6 +586,7 @@ export const replaceGalleryImage = async ({
       file: newFile,
       itemId,
       onProgress,
+      onTaskCreated,
     });
 
   // 2. Update Firestore

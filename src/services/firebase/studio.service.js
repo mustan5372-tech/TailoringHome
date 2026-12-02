@@ -27,11 +27,6 @@ import {
   where,
   serverTimestamp,
 } from 'firebase/firestore';
-import {
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-} from 'firebase/storage';
 
 import { db, storage, isConfigured } from '../../config/firebase.config.js';
 import { env } from '../../config/env.config.js';
@@ -42,6 +37,8 @@ import {
   deleteFile,
   getStorageBusinessFolder,
   isImageReferencedElsewhere,
+  executeResumableUpload,
+  resolveSafeImageContentType,
 } from './storage.service.js';
 import {
   getCatalogueCollectionName,
@@ -248,52 +245,17 @@ export const uploadStudioOriginalImage = async ({
   }
 
   const storagePath = buildStudioStoragePath(business, file.name);
-  const fileRef = ref(storage, storagePath);
-
-  const customMetadata = {
-    originalName: file.name,
-    business,
-    environment: env.mode,
-    assetType: 'studio_raw_original',
-    uploadedAt: new Date().toISOString(),
-  };
-
-  const uploadTask = uploadBytesResumable(fileRef, file, {
-    contentType: file.type || 'image/jpeg',
-    customMetadata,
-  });
-
-  return new Promise((resolve, reject) => {
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        if (onProgress && snapshot.totalBytes > 0) {
-          const progress = Math.round(
-            (snapshot.bytesTransferred / snapshot.totalBytes) * 100
-          );
-          onProgress(progress);
-        }
-      },
-      (error) => {
-        console.error('[Studio] Storage upload failed:', error);
-        reject(new Error(`Storage upload failed: ${error.message}`));
-      },
-      async () => {
-        try {
-          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-          if (onProgress) onProgress(100);
-          resolve({
-            storagePath,
-            downloadUrl,
-            fileName: file.name,
-            fileSize: file.size,
-            fileType: file.type || 'image/jpeg',
-          });
-        } catch (urlErr) {
-          reject(new Error(`Failed to retrieve download URL: ${urlErr.message}`));
-        }
-      }
-    );
+  return executeResumableUpload({
+    storagePath,
+    file,
+    customMetadata: {
+      originalName: file.name,
+      business,
+      environment: env.mode,
+      assetType: 'studio_raw_original',
+      uploadedAt: new Date().toISOString(),
+    },
+    onProgress,
   });
 };
 
@@ -708,20 +670,28 @@ export const processStudioQueueConcurrent = async ({
           },
         });
 
-        let record = await createStudioAssetRecord({
-          assetData: {
-            business,
-            fileName: item.file.name,
-            fileSize: item.file.size,
-            fileType: item.file.type,
-            storagePath: uploadResult.storagePath,
-            originalUrl: uploadResult.downloadUrl,
-            status: STUDIO_STATUSES.UPLOADED,
-            batchId,
-          },
-          user,
-          role,
-        });
+        let record;
+        try {
+          record = await createStudioAssetRecord({
+            assetData: {
+              business,
+              fileName: item.file.name,
+              fileSize: item.file.size,
+              fileType: resolveSafeImageContentType(item.file),
+              storagePath: uploadResult.storagePath,
+              originalUrl: uploadResult.downloadUrl,
+              status: STUDIO_STATUSES.UPLOADED,
+              batchId,
+            },
+            user,
+            role,
+          });
+        } catch (dbErr) {
+          if (uploadResult?.storagePath) {
+            await deleteFile(uploadResult.storagePath).catch(() => {});
+          }
+          throw dbErr;
+        }
 
         // Associate immediately with target catalogue item if selected for the upload batch
         if (targetCatalogueItemId) {

@@ -27,26 +27,42 @@ service firebase.storage {
       return request.auth.token.role;
     }
 
+    function hasActiveFirestoreAdminDoc(allowedRoles) {
+      return firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid)) &&
+        firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data.active == true &&
+        firestore.get(/databases/(default)/documents/admins/$(request.auth.uid)).data.role in allowedRoles;
+    }
+
     function isSuperAdmin() {
       return isAuthenticated() && (
         getUserRole() == 'super_admin' ||
-        request.auth.token.email == 'mustan5372@gmail.com'
+        request.auth.token.email == 'mustan5372@gmail.com' ||
+        hasActiveFirestoreAdminDoc(['super_admin'])
       );
     }
 
     function isOperationsAdmin() {
-      return isAuthenticated() && getUserRole() == 'operations_admin';
+      return isAuthenticated() && (
+        getUserRole() == 'operations_admin' ||
+        hasActiveFirestoreAdminDoc(['operations_admin'])
+      );
     }
 
     function isTailoringAdmin() {
       return isSuperAdmin() || isOperationsAdmin() || (
-        isAuthenticated() && getUserRole() == 'tailoring_admin'
+        isAuthenticated() && (
+          getUserRole() == 'tailoring_admin' ||
+          hasActiveFirestoreAdminDoc(['tailoring_admin'])
+        )
       );
     }
 
     function isFabricAdmin() {
       return isSuperAdmin() || isOperationsAdmin() || (
-        isAuthenticated() && getUserRole() == 'fabric_admin'
+        isAuthenticated() && (
+          getUserRole() == 'fabric_admin' ||
+          hasActiveFirestoreAdminDoc(['fabric_admin'])
+        )
       );
     }
 
@@ -55,7 +71,7 @@ service firebase.storage {
     // =========================================================================
     function isValidImagePayload() {
       return request.resource != null &&
-        request.resource.contentType.matches('image/(jpeg|png|webp)') &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp)') &&
         request.resource.size <= 5 * 1024 * 1024; // 5 MB maximum
     }
 

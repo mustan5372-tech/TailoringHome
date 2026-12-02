@@ -30,7 +30,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 
-import { storage, db, isConfigured } from '../../config/firebase.config.js';
+import { storage, db, auth, firebaseConfig, isConfigured } from '../../config/firebase.config.js';
 import { env } from '../../config/env.config.js';
 import { COLLECTIONS } from './firestore.service.js';
 import { recordAuditLog } from './adminManagement.service.js';
@@ -65,6 +65,13 @@ export const validateImageFile = (file) => {
   }
 
   // 1. Size check
+  if (typeof file.size === 'number' && file.size <= 0) {
+    return {
+      valid: false,
+      error: 'Selected image file is empty (0 bytes). Please choose a valid image file.',
+    };
+  }
+
   if (file.size > MAX_IMAGE_FILE_SIZE) {
     const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
     return {
@@ -254,6 +261,205 @@ export const isImageReferencedElsewhere = async (
 // =============================================================================
 
 /**
+ * Normalizes MIME type so all browsers send Firebase-Storage-compliant image content types.
+ * @param {File|Blob} file
+ * @returns {string}
+ */
+export const resolveSafeImageContentType = (file) => {
+  const rawType = (file?.type || '').toLowerCase().trim();
+  if (rawType === 'image/jpg') return 'image/jpeg';
+  if (rawType === 'image/jpeg' || rawType === 'image/png' || rawType === 'image/webp') {
+    return rawType;
+  }
+  const lowerName = (file?.name || '').toLowerCase();
+  if (lowerName.endsWith('.png')) return 'image/png';
+  if (lowerName.endsWith('.webp')) return 'image/webp';
+  return 'image/jpeg';
+};
+
+/**
+ * Translates Firebase Storage SDK error codes into clear, actionable admin messages.
+ * @param {Error & { code?: string, serverResponse?: string, customData?: object }} error
+ * @returns {string}
+ */
+export const formatFirebaseStorageError = (error) => {
+  const code = error?.code || '';
+  const rawMsg = error?.message || 'Unexpected storage error';
+  const serverResp =
+    typeof error?.serverResponse === 'string'
+      ? error.serverResponse
+      : typeof error?.customData?.serverResponse === 'string'
+      ? error.customData.serverResponse
+      : '';
+
+  if (code === 'storage/unauthorized') {
+    return 'Permission denied: Your account lacks Storage upload permission or Firebase Storage security rules need deployment.';
+  }
+  if (code === 'storage/unauthenticated') {
+    return 'Authentication required: Your admin sign-in session expired. Please sign out and sign back in.';
+  }
+  if (code === 'storage/bucket-not-found' || code === 'storage/project-not-found' || serverResp.includes('404')) {
+    return `Storage bucket unavailable (${firebaseConfig?.storageBucket || 'unconfigured'}): Verify Firebase Storage is enabled in Firebase Console.`;
+  }
+  if (code === 'storage/retry-limit-exceeded') {
+    return `Upload timed out: Could not complete transfer to Firebase Storage (${firebaseConfig?.storageBucket || 'bucket'}). Check network access and confirm Storage is enabled in Firebase Console.`;
+  }
+  if (code === 'storage/canceled') {
+    return 'Upload was cancelled before completion.';
+  }
+  if (code === 'storage/quota-exceeded') {
+    return 'Firebase Storage quota exceeded. Upgrade plan or free storage space.';
+  }
+  if (code === 'storage/invalid-checksum') {
+    return 'File integrity verification failed during upload. Please retry.';
+  }
+  if (code === 'storage/unknown') {
+    return `Firebase Storage upload failed (${firebaseConfig?.storageBucket || 'bucket unavailable'}). Ensure Storage is initialized in Firebase Console and try again.`;
+  }
+  return `Storage upload failed: ${rawMsg}`;
+};
+
+/**
+ * Unified resilient resumable upload executor for Firebase Storage.
+ * - Verifies active Firebase Auth user and Storage bucket initialization.
+ * - Tracks live progress and triggers 100% only after download URL is obtained.
+ * - Cancels stalled transfers cleanly after `stallTimeoutMs` so UI never freezes.
+ *
+ * @param {object} params
+ * @param {string} params.storagePath
+ * @param {File|Blob} params.file
+ * @param {object} [params.customMetadata]
+ * @param {Function} [params.onProgress]
+ * @param {Function} [params.onTaskCreated] - Receives cancel() callback
+ * @param {number} [params.stallTimeoutMs=20000]
+ * @returns {Promise<{ storagePath: string, downloadUrl: string, fileName: string, fileSize: number, fileType: string }>}
+ */
+export const executeResumableUpload = async ({
+  storagePath,
+  file,
+  customMetadata = {},
+  onProgress = null,
+  onTaskCreated = null,
+  stallTimeoutMs = 20000,
+}) => {
+  if (!isConfigured || !storage) {
+    throw new Error('Firebase Storage is not initialized.');
+  }
+
+  if (!firebaseConfig?.storageBucket) {
+    throw new Error('Firebase Storage bucket is missing from environment configuration.');
+  }
+
+  if (auth && !auth.currentUser) {
+    throw new Error('Unauthorized: Please sign in as an active administrator before uploading photographs.');
+  }
+
+  const contentType = resolveSafeImageContentType(file);
+  const fileRef = ref(storage, storagePath);
+
+  const uploadTask = uploadBytesResumable(fileRef, file, {
+    contentType,
+    customMetadata: {
+      ...customMetadata,
+      normalizedContentType: contentType,
+      uploadedByUid: auth?.currentUser?.uid || 'unknown',
+    },
+  });
+
+  if (onTaskCreated && typeof uploadTask.cancel === 'function') {
+    onTaskCreated(() => uploadTask.cancel());
+  }
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let lastBytes = 0;
+    let lastActivityAt = Date.now();
+    let stallTimer = null;
+
+    const cleanup = () => {
+      if (stallTimer) {
+        clearInterval(stallTimer);
+        stallTimer = null;
+      }
+    };
+
+    const failOnce = (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err instanceof Error ? err : new Error(String(err)));
+    };
+
+    if (stallTimeoutMs > 0) {
+      stallTimer = setInterval(() => {
+        if (settled) {
+          cleanup();
+          return;
+        }
+        if (Date.now() - lastActivityAt >= stallTimeoutMs) {
+          try {
+            uploadTask.cancel();
+          } catch {
+            // Ignore cancel error if task already terminated
+          }
+          failOnce(
+            new Error(
+              `Upload stalled and did not reach Firebase Storage (${firebaseConfig.storageBucket}). Confirm Firebase Storage is enabled in Firebase Console and Storage rules are deployed.`
+            )
+          );
+        }
+      }, 1500);
+    }
+
+    uploadTask.on(
+      'state_changed',
+      (snapshot) => {
+        if (settled) return;
+        if (snapshot.bytesTransferred > lastBytes) {
+          lastBytes = snapshot.bytesTransferred;
+          lastActivityAt = Date.now();
+        }
+        if (onProgress && snapshot.totalBytes > 0) {
+          const pct = Math.min(
+            99,
+            Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100)
+          );
+          onProgress(pct);
+        }
+      },
+      (error) => {
+        console.error('[Storage] Upload error:', error);
+        failOnce(new Error(formatFirebaseStorageError(error)));
+      },
+      async () => {
+        if (settled) return;
+        lastActivityAt = Date.now();
+        try {
+          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+          if (settled) return;
+          settled = true;
+          cleanup();
+          if (onProgress) onProgress(100);
+          resolve({
+            storagePath,
+            downloadUrl,
+            fileName: file.name || 'image',
+            fileSize: file.size || 0,
+            fileType: contentType,
+          });
+        } catch (urlErr) {
+          failOnce(
+            new Error(
+              `Upload transferred, but failed to retrieve download URL: ${formatFirebaseStorageError(urlErr)}`
+            )
+          );
+        }
+      }
+    );
+  });
+};
+
+/**
  * Uploads a file to Firebase Storage with validation and progress tracking.
  *
  * @param {object} params
@@ -261,13 +467,15 @@ export const isImageReferencedElsewhere = async (
  * @param {File|Blob} params.file - Image file to upload
  * @param {string} [params.itemId] - Target catalogue item ID
  * @param {Function} [params.onProgress] - Progress callback (percentage: number)
- * @returns {Promise<{ storagePath: string, downloadUrl: string, fileName: string, fileSize: number }>}
+ * @param {Function} [params.onTaskCreated] - Receives cancel callback
+ * @returns {Promise<{ storagePath: string, downloadUrl: string, fileName: string, fileSize: number, fileType?: string }>}
  */
 export const uploadCatalogueImage = async ({
   business,
   file,
   itemId = null,
   onProgress = null,
+  onTaskCreated = null,
 }) => {
   // 1. Client-Side Validation
   const validation = validateImageFile(file);
@@ -279,63 +487,31 @@ export const uploadCatalogueImage = async ({
   if (!isConfigured || !storage) {
     console.warn(`[Storage] Firebase not configured. Creating local preview URL.`);
     const mockPath = `${env.storageFolder}/${getStorageBusinessFolder(business)}/mock-${Date.now()}-${file.name}`;
-    const mockUrl = URL.createObjectURL(file);
+    const mockUrl = typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(file) : 'mock-url';
     if (onProgress) onProgress(100);
     return {
       storagePath: mockPath,
       downloadUrl: mockUrl,
       fileName: file.name,
       fileSize: file.size,
+      fileType: resolveSafeImageContentType(file),
     };
   }
 
-  // 3. Construct storage path and reference
+  // 3. Construct storage path and execute upload lifecycle
   const storagePath = buildStoragePath(business, file.name, itemId);
-  const fileRef = ref(storage, storagePath);
-
-  const customMetadata = {
-    originalName: file.name,
-    business,
-    environment: env.mode,
-    itemId: itemId || 'pending',
-    uploadedAt: new Date().toISOString(),
-  };
-
-  const uploadTask = uploadBytesResumable(fileRef, file, {
-    contentType: file.type || 'image/jpeg',
-    customMetadata,
-  });
-
-  return new Promise((resolve, reject) => {
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        if (onProgress && snapshot.totalBytes > 0) {
-          const progress = Math.round(
-            (snapshot.bytesTransferred / snapshot.totalBytes) * 100
-          );
-          onProgress(progress);
-        }
-      },
-      (error) => {
-        console.error('[Storage] Upload error:', error);
-        reject(new Error(`Storage upload failed: ${error.message}`));
-      },
-      async () => {
-        try {
-          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-          if (onProgress) onProgress(100);
-          resolve({
-            storagePath,
-            downloadUrl,
-            fileName: file.name,
-            fileSize: file.size,
-          });
-        } catch (urlErr) {
-          reject(new Error(`Failed to retrieve download URL: ${urlErr.message}`));
-        }
-      }
-    );
+  return executeResumableUpload({
+    storagePath,
+    file,
+    customMetadata: {
+      originalName: file.name,
+      business,
+      environment: env.mode,
+      itemId: itemId || 'pending',
+      uploadedAt: new Date().toISOString(),
+    },
+    onProgress,
+    onTaskCreated,
   });
 };
 
@@ -417,6 +593,7 @@ export const replaceCatalogueImage = async ({
   user,
   role,
   onProgress = null,
+  onTaskCreated = null,
 }) => {
   if (!isConfigured || !db) {
     throw new Error('Firebase is not configured. Cannot replace catalogue image.');
@@ -432,6 +609,7 @@ export const replaceCatalogueImage = async ({
       file: newFile,
       itemId,
       onProgress,
+      onTaskCreated,
     });
 
   // 3. Update Firestore catalogue document

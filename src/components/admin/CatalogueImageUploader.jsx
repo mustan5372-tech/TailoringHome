@@ -7,6 +7,7 @@ import {
   AlertCircle,
   CheckCircle2,
   X,
+  RotateCcw,
 } from 'lucide-react';
 
 import {
@@ -18,13 +19,11 @@ import {
 /**
  * CatalogueImageUploader
  *
- * Professional boutique image uploader & manager supporting:
+ * Boutique image uploader & manager supporting:
  * - Drag-and-drop & click-to-browse.
- * - Client-side validation: formats (JPG, PNG, WebP) and size (<= 5 MB).
- * - Immediate client-side image preview before saving.
- * - Real-time progress bar during upload.
- * - Replace and remove image actions with confirmation.
- * - WCAG-compliant accessible controls and clear error states.
+ * - Client-side validation: formats (JPG, JPEG, PNG, WebP) and size (<= 5 MB).
+ * - Immediate client-side preview before saving (preserved intact if upload fails).
+ * - Live upload progress, clear "Uploading..." / "Upload complete" states, cancellation, and retry.
  */
 export const CatalogueImageUploader = ({
   currentImageUrl = null,
@@ -37,6 +36,10 @@ export const CatalogueImageUploader = ({
   isMarkedForRemoval = false,
   uploadProgress = null,
   isUploading = false,
+  uploadStatus = 'idle', // 'idle' | 'uploading' | 'completed' | 'error'
+  uploadError = null,
+  onRetry = null,
+  onCancelUpload = null,
   disabled = false,
   className = '',
 }) => {
@@ -44,7 +47,6 @@ export const CatalogueImageUploader = ({
   const [dragActive, setDragActive] = useState(false);
   const [validationError, setValidationError] = useState(null);
 
-  // Handle incoming file
   const handleFileChange = (file) => {
     setValidationError(null);
     if (!file) return;
@@ -63,6 +65,9 @@ export const CatalogueImageUploader = ({
     const file = e.target.files?.[0];
     if (file) {
       handleFileChange(file);
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
   };
 
@@ -99,7 +104,10 @@ export const CatalogueImageUploader = ({
     fileInputRef.current?.click();
   };
 
-  // Determine current active preview: staged file preview > existing image (unless marked removed)
+  const activeUploading = isUploading || uploadStatus === 'uploading';
+  const isCompleted = !activeUploading && uploadStatus === 'completed';
+  const displayError = validationError || uploadError;
+
   const displayImage = selectedFile
     ? previewUrl
     : !isMarkedForRemoval && currentImageUrl
@@ -108,13 +116,12 @@ export const CatalogueImageUploader = ({
 
   return (
     <div className={`space-y-3 ${className}`}>
-      {/* Hidden File Input */}
       <input
         ref={fileInputRef}
         type="file"
         accept={ALLOWED_IMAGE_EXTENSIONS.join(',')}
         onChange={handleInputChange}
-        disabled={disabled || isUploading}
+        disabled={disabled || activeUploading}
         className="hidden"
         aria-label="Upload catalogue offering photograph"
       />
@@ -128,25 +135,35 @@ export const CatalogueImageUploader = ({
               <img
                 src={displayImage}
                 alt="Selected preview"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain bg-stone-50"
                 onError={(e) => {
                   e.target.style.display = 'none';
                 }}
               />
-              {selectedFile && (
+              {selectedFile && !isCompleted && (
                 <span className="absolute bottom-1 left-1 right-1 text-center bg-gold text-chocolate-950 font-semibold text-[9px] uppercase tracking-wider py-0.5 rounded-2xs shadow-xs">
-                  Staged
+                  {activeUploading ? 'Uploading' : 'Selected'}
                 </span>
               )}
             </div>
 
-            {/* Image Metadata & Status */}
+            {/* Image Metadata & Lifecycle Status */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
-                {selectedFile ? (
+                {activeUploading ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                    <RefreshCw className="h-3 w-3 animate-spin text-amber-700" />
+                    Uploading...
+                  </span>
+                ) : isCompleted ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                     <CheckCircle2 className="h-3 w-3" />
-                    New Image Ready to Upload
+                    Upload complete
+                  </span>
+                ) : selectedFile ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    <CheckCircle2 className="h-3 w-3" />
+                    Ready to Upload
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-chocolate-700 bg-cream/70 px-2 py-0.5 rounded border border-cream-border">
@@ -168,15 +185,26 @@ export const CatalogueImageUploader = ({
                   : 'Referenced Image'}
               </p>
 
-              {/* Upload Progress Bar */}
-              {isUploading && (
+              {/* Real-time Upload Progress Bar */}
+              {activeUploading && (
                 <div className="mt-2.5 space-y-1">
                   <div className="flex items-center justify-between text-[10px] font-medium text-chocolate-700">
                     <span className="flex items-center gap-1">
                       <RefreshCw className="h-3 w-3 animate-spin text-gold-dark" />
-                      Uploading image to Firebase Storage...
+                      Uploading...
                     </span>
-                    <span>{uploadProgress || 0}%</span>
+                    <div className="flex items-center gap-2">
+                      <span>{uploadProgress || 0}%</span>
+                      {onCancelUpload && (
+                        <button
+                          type="button"
+                          onClick={onCancelUpload}
+                          className="text-red-700 hover:underline font-semibold cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="w-full bg-stone-200 rounded-full h-1.5 overflow-hidden">
                     <div
@@ -189,7 +217,7 @@ export const CatalogueImageUploader = ({
             </div>
 
             {/* Action Buttons */}
-            {!isUploading && (
+            {!activeUploading && (
               <div className="flex sm:flex-col items-center gap-2 shrink-0 self-end sm:self-center w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-cream-border">
                 <button
                   type="button"
@@ -207,10 +235,10 @@ export const CatalogueImageUploader = ({
                     onClick={handleClear}
                     disabled={disabled}
                     className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xs text-xs font-sans font-medium text-chocolate-600 hover:text-red-700 hover:bg-red-50 border border-transparent transition-colors cursor-pointer"
-                    title="Cancel selected file"
+                    title="Clear selected file"
                   >
                     <X className="h-3.5 w-3.5" />
-                    <span>Cancel</span>
+                    <span>Clear</span>
                   </button>
                 ) : (
                   onMarkRemove && (
@@ -241,7 +269,7 @@ export const CatalogueImageUploader = ({
             dragActive
               ? 'border-gold bg-amber-50/80 ring-2 ring-gold/20 scale-[0.99]'
               : 'border-cream-border hover:border-gold bg-cream/30 hover:bg-cream/60'
-          } ${disabled || isUploading ? 'opacity-60 cursor-not-allowed' : ''}`}
+          } ${disabled || activeUploading ? 'opacity-60 cursor-not-allowed' : ''}`}
         >
           <div className="flex flex-col items-center justify-center space-y-2">
             <div className="h-10 w-10 rounded-full bg-cream border border-gold/30 flex items-center justify-center text-gold-dark shadow-2xs">
@@ -278,7 +306,7 @@ export const CatalogueImageUploader = ({
                 Image marked for removal upon saving
               </p>
               <p className="text-[11px] text-chocolate-600 mt-0.5">
-                The storage file will be deleted and this item will revert to the boutique placeholder.
+                The storage file will be deleted when you save changes.
               </p>
             </div>
           </div>
@@ -292,21 +320,37 @@ export const CatalogueImageUploader = ({
         </div>
       )}
 
-      {/* Validation Error Message */}
-      {validationError && (
+      {/* Validation / Upload Error Message with Retry */}
+      {displayError && (
         <div className="bg-red-50 border border-red-200 rounded-sm p-3 text-xs text-red-800 flex items-start gap-2 animate-fadeIn">
           <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <span className="font-semibold block">Invalid File Selection:</span>
-            <span>{validationError}</span>
+          <div className="flex-1 space-y-1.5">
+            <div>
+              <span className="font-semibold block">
+                {validationError ? 'Invalid File Selection:' : 'Upload Failed:'}
+              </span>
+              <span>{displayError}</span>
+            </div>
+            {!validationError && onRetry && selectedFile && !activeUploading && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xs bg-red-700 hover:bg-red-800 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Retry Upload</span>
+              </button>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={() => setValidationError(null)}
-            className="text-red-500 hover:text-red-700"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          {validationError && (
+            <button
+              type="button"
+              onClick={() => setValidationError(null)}
+              className="text-red-500 hover:text-red-700"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       )}
     </div>

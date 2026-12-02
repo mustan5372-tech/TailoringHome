@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Image as ImageIcon,
   Plus,
@@ -110,8 +110,11 @@ export const AdminGalleryManagementPage = () => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(null);
+  const [uploadStatus, setUploadStatus] = useState('idle');
+  const [uploadError, setUploadError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
+  const uploadCancelRef = useRef(null);
 
   // Seed state
   const [isSeeding, setIsSeeding] = useState(false);
@@ -221,7 +224,10 @@ export const AdminGalleryManagementPage = () => {
     setSelectedFile(null);
     setPreviewUrl(null);
     setUploadProgress(null);
+    setUploadStatus('idle');
+    setUploadError(null);
     setFormError(null);
+    uploadCancelRef.current = null;
     setIsAddModalOpen(true);
   };
 
@@ -255,20 +261,30 @@ export const AdminGalleryManagementPage = () => {
     setSelectedFile(null);
     setPreviewUrl(null);
     setUploadProgress(null);
+    setUploadStatus('idle');
+    setUploadError(null);
     setFormError(null);
+    uploadCancelRef.current = null;
   };
 
   // Handle Add Item Submit
   const handleCreateSubmit = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    if (isSubmitting) return;
     setFormError(null);
+    setUploadError(null);
 
-    if (!formTitle.trim()) {
-      setFormError('Please enter a descriptive showcase title.');
+    if (!formTitle.trim() || formTitle.trim().length < 3 || formTitle.trim().length > 120) {
+      setFormError('Please enter a descriptive showcase title (3–120 characters).');
       return;
     }
 
     setIsSubmitting(true);
+    if (selectedFile) {
+      setUploadStatus('uploading');
+      setUploadProgress(0);
+    }
+
     try {
       await createGalleryItem({
         itemData: {
@@ -287,16 +303,27 @@ export const AdminGalleryManagementPage = () => {
         user,
         role,
         onProgress: (pct) => setUploadProgress(pct),
+        onTaskCreated: (cancelFn) => {
+          uploadCancelRef.current = cancelFn;
+        },
       });
 
+      if (selectedFile) setUploadStatus('completed');
       setIsAddModalOpen(false);
       triggerSuccess(`Successfully added "${formTitle}" to the gallery.`);
       await loadGalleryItems();
     } catch (err) {
       console.error('[AdminGallery] Create failed:', err);
-      setFormError(err.message || 'Failed to create gallery item.');
+      const msg = err.message || 'Failed to create gallery item.';
+      setFormError(msg);
+      if (selectedFile) {
+        setUploadStatus('error');
+        setUploadError(msg);
+      }
     } finally {
+      uploadCancelRef.current = null;
       setIsSubmitting(false);
+      setUploadProgress(null);
     }
   };
 
@@ -344,6 +371,7 @@ export const AdminGalleryManagementPage = () => {
 
   // Handle Quick Replace Image Submit
   const handleReplaceImageSubmit = async () => {
+    if (isSubmitting) return;
     if (!replacingImageItem || !selectedFile) {
       setFormError('Please select a replacement image file.');
       return;
@@ -351,6 +379,9 @@ export const AdminGalleryManagementPage = () => {
 
     setIsSubmitting(true);
     setFormError(null);
+    setUploadError(null);
+    setUploadStatus('uploading');
+    setUploadProgress(0);
 
     try {
       await replaceGalleryImage({
@@ -362,16 +393,25 @@ export const AdminGalleryManagementPage = () => {
         user,
         role,
         onProgress: (pct) => setUploadProgress(pct),
+        onTaskCreated: (cancelFn) => {
+          uploadCancelRef.current = cancelFn;
+        },
       });
 
+      setUploadStatus('completed');
       setReplacingImageItem(null);
       triggerSuccess(`Successfully updated photograph for "${replacingImageItem.title}".`);
       await loadGalleryItems();
     } catch (err) {
       console.error('[AdminGallery] Replace image failed:', err);
-      setFormError(err.message || 'Failed to replace image.');
+      const msg = err.message || 'Failed to replace image.';
+      setFormError(msg);
+      setUploadStatus('error');
+      setUploadError(msg);
     } finally {
+      uploadCancelRef.current = null;
       setIsSubmitting(false);
+      setUploadProgress(null);
     }
   };
 
@@ -1071,13 +1111,22 @@ export const AdminGalleryManagementPage = () => {
                   onFileSelect={(file, objectUrl) => {
                     setSelectedFile(file);
                     setPreviewUrl(objectUrl);
+                    setUploadStatus('idle');
+                    setUploadError(null);
                   }}
                   onClearSelected={() => {
                     setSelectedFile(null);
                     setPreviewUrl(null);
+                    setUploadStatus('idle');
+                    setUploadError(null);
                   }}
                   uploadProgress={uploadProgress}
                   isUploading={isSubmitting}
+                  uploadStatus={uploadStatus}
+                  uploadError={uploadError}
+                  onRetry={handleCreateSubmit}
+                  onCancelUpload={() => uploadCancelRef.current?.()}
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -1444,13 +1493,22 @@ export const AdminGalleryManagementPage = () => {
               onFileSelect={(file, objectUrl) => {
                 setSelectedFile(file);
                 setPreviewUrl(objectUrl);
+                setUploadStatus('idle');
+                setUploadError(null);
               }}
               onClearSelected={() => {
                 setSelectedFile(null);
                 setPreviewUrl(null);
+                setUploadStatus('idle');
+                setUploadError(null);
               }}
               uploadProgress={uploadProgress}
               isUploading={isSubmitting}
+              uploadStatus={uploadStatus}
+              uploadError={uploadError}
+              onRetry={handleReplaceImageSubmit}
+              onCancelUpload={() => uploadCancelRef.current?.()}
+              disabled={isSubmitting}
             />
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-cream-border">
