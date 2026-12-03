@@ -49,8 +49,15 @@ function mountApiRoute(server, routePath, modulePath) {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const envVars = loadEnv(mode, process.cwd(), '');
-  if (envVars.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_READ_WRITE_TOKEN) {
-    process.env.BLOB_READ_WRITE_TOKEN = envVars.BLOB_READ_WRITE_TOKEN;
+  for (const key of [
+    'BLOB_READ_WRITE_TOKEN',
+    'FIREBASE_SERVICE_ACCOUNT_KEY',
+    'GOOGLE_APPLICATION_CREDENTIALS',
+    'VITE_FIREBASE_PROJECT_ID',
+  ]) {
+    if (envVars[key] && !process.env[key]) {
+      process.env[key] = envVars[key];
+    }
   }
 
   return {

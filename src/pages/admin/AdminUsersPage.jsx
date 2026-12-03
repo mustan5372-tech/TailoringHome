@@ -40,14 +40,12 @@ import {
   ROLE_BADGE_VARIANTS,
 } from '../../constants/roles';
 import {
-  listAdministrators,
-  listPendingInvitations,
+  fetchAdminGovernanceSnapshot,
   createAdministratorInvitation,
   toggleAdminStatus,
   changeAdminRole,
   deleteAdministrator,
   revokeInvitation,
-  listAuditLogs,
 } from '../../services/firebase/adminManagement.service';
 
 export const AdminUsersPage = () => {
@@ -83,6 +81,7 @@ export const AdminUsersPage = () => {
     displayName: '',
     email: '',
     role: ROLES.TAILORING_ADMIN,
+    uid: '',
   });
   const [submittingInvite, setSubmittingInvite] = useState(false);
   const [formError, setFormError] = useState(null);
@@ -90,7 +89,7 @@ export const AdminUsersPage = () => {
   // Refresh trigger
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  // Load Data
+  // Load Data via Trusted Backend
   useEffect(() => {
     let isMounted = true;
 
@@ -102,11 +101,7 @@ export const AdminUsersPage = () => {
 
       setLoadingData(true);
       try {
-        const [admins, invitations, logs] = await Promise.all([
-          listAdministrators(),
-          listPendingInvitations(),
-          listAuditLogs(40),
-        ]);
+        const { admins, invitations, logs } = await fetchAdminGovernanceSnapshot();
 
         if (isMounted) {
           setAdminList(admins);
@@ -139,6 +134,7 @@ export const AdminUsersPage = () => {
   // Add / Invite Administrator Form Handler
   const handleInviteAdmin = async (e) => {
     e.preventDefault();
+    if (submittingInvite) return;
     setFormError(null);
     setActionError(null);
 
@@ -161,28 +157,39 @@ export const AdminUsersPage = () => {
 
     try {
       setSubmittingInvite(true);
-      await createAdministratorInvitation({
+      const selectedRole = formData.role;
+      const result = await createAdministratorInvitation({
         email: emailTrimmed,
         displayName: formData.displayName.trim(),
-        role: formData.role,
-        invitedBy: currentUser?.email || 'super_admin',
+        role: selectedRole,
+        uid: formData.uid.trim(),
       });
 
       setFormData({
         displayName: '',
         email: '',
         role: ROLES.TAILORING_ADMIN,
+        uid: '',
       });
       setIsAddModalOpen(false);
-      setActionSuccess(
-        `Pending invitation created for ${emailTrimmed}. They will be automatically granted ${getRoleDisplayName(
-          formData.role
-        )} privileges when they sign in with Google.`
-      );
-      setActiveTab('invitations');
+      if (result?.mode === 'registered') {
+        setActionSuccess(
+          `Registered ${emailTrimmed} directly as ${getRoleDisplayName(
+            selectedRole
+          )} (UID: ${result.adminProfile?.id}). They can access the dashboard immediately.`
+        );
+        setActiveTab('staff');
+      } else {
+        setActionSuccess(
+          `Pending invitation created for ${emailTrimmed}. They will be automatically granted ${getRoleDisplayName(
+            selectedRole
+          )} privileges when they sign in with Google.`
+        );
+        setActiveTab('invitations');
+      }
       setRefreshTrigger((prev) => prev + 1);
     } catch (err) {
-      setFormError(err.message || 'Failed to create administrator invitation.');
+      setFormError(err.message || 'Failed to register administrator.');
     } finally {
       setSubmittingInvite(false);
     }
@@ -1011,6 +1018,22 @@ export const AdminUsersPage = () => {
                 />
                 <p className="text-[10px] text-chocolate-500 mt-1">
                   Must correspond to the Google account the staff member will use to authenticate.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-chocolate-800 mb-1">
+                  Firebase UID <span className="text-chocolate-400 font-normal">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Paste UID from Access Denied screen if they already signed in"
+                  value={formData.uid}
+                  onChange={(e) => setFormData({ ...formData, uid: e.target.value })}
+                  className="w-full px-3 py-2 text-xs font-mono border border-cream-border rounded-xs focus:ring-1 focus:ring-gold focus:outline-hidden"
+                />
+                <p className="text-[10px] text-chocolate-500 mt-1">
+                  Leave blank to create a pending Google invitation, or paste their verified UID to activate immediately.
                 </p>
               </div>
 

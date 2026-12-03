@@ -2,28 +2,18 @@
  * Central Administrator Management & Security Service
  * Tailoring Home & Fabric Home
  *
- * Implements Day 14 Security Governance:
- * 1. Super Admin access control & verification.
- * 2. Pending-invitation onboarding workflow with Google Auth identity verification.
- * 3. Prevention of self-deactivation, self-deletion, and self-demotion.
- * 4. Protection of the last active Super Administrator.
- * 5. Immutable security audit logging for administrative mutations.
- * 6. Departmental role changes (tailoring_admin, fabric_admin, operations_admin).
+ * All privileged administrator governance actions are routed through the
+ * authenticated backend endpoint (`/api/admin`) with the caller's Firebase ID token,
+ * avoiding direct privileged Firestore mutations from the browser client.
  */
 
 import {
-  collection,
   doc,
-  getDocs,
   getDoc,
   setDoc,
   updateDoc,
-  deleteDoc,
-  query,
-  orderBy,
-  limit,
 } from 'firebase/firestore';
-import { db, isConfigured } from '../../config/firebase.config.js';
+import { auth, db, isConfigured } from '../../config/firebase.config.js';
 import { ROLES } from '../../constants/roles.js';
 
 /**
@@ -34,56 +24,54 @@ export const normalizeEmail = (email) => {
 };
 
 /**
- * Fetches all registered administrators from Firestore /admins.
- * @returns {Promise<Array<object>>}
+ * Executes an authenticated request to `/api/admin`.
  */
-export const listAdministrators = async () => {
-  if (!isConfigured || !db) return [];
+const callAdminBackend = async (action, payload = {}, explicitToken = null) => {
+  const currentUser = auth?.currentUser;
+  const idToken = explicitToken || (currentUser ? await currentUser.getIdToken() : null);
 
-  try {
-    const snap = await getDocs(collection(db, 'admins'));
-    const list = [];
-    snap.forEach((d) => {
-      list.push({ id: d.id, ...d.data() });
-    });
-
-    // Sort: Super Admins first, then by displayName/email
-    return list.sort((a, b) => {
-      if (a.role === ROLES.SUPER_ADMIN && b.role !== ROLES.SUPER_ADMIN) return -1;
-      if (a.role !== ROLES.SUPER_ADMIN && b.role === ROLES.SUPER_ADMIN) return 1;
-      const nameA = a.displayName || a.email || '';
-      const nameB = b.displayName || b.email || '';
-      return nameA.localeCompare(nameB);
-    });
-  } catch (error) {
-    console.error('[AdminManagement] Failed to list administrators:', error);
-    throw error;
+  if (!idToken) {
+    throw new Error('Authentication required: Please sign in as an active administrator.');
   }
+
+  const resp = await fetch(`/api/admin?action=${encodeURIComponent(action)}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ action, ...payload }),
+  });
+
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || data?.error) {
+    const err = new Error(data?.error || `Backend administrator request failed (${resp.status}).`);
+    err.status = resp.status;
+    throw err;
+  }
+
+  return data;
 };
 
 /**
- * Fetches pending administrator invitations.
+ * Fetches all registered administrators from trusted `/api/admin`.
+ * @returns {Promise<Array<object>>}
+ */
+export const listAdministrators = async () => {
+  if (!isConfigured || !auth?.currentUser) return [];
+  const data = await callAdminBackend('list');
+  return Array.isArray(data.admins) ? data.admins : [];
+};
+
+/**
+ * Fetches pending administrator invitations from trusted `/api/admin`.
  * @returns {Promise<Array<object>>}
  */
 export const listPendingInvitations = async () => {
-  if (!isConfigured || !db) return [];
-
+  if (!isConfigured || !auth?.currentUser) return [];
   try {
-    const snap = await getDocs(collection(db, 'admin_invitations'));
-    const list = [];
-    snap.forEach((d) => {
-      const data = d.data();
-      if (data.status === 'pending') {
-        list.push({ id: d.id, ...data });
-      }
-    });
-
-    // Sort by createdAt descending (newest first)
-    return list.sort((a, b) => {
-      const timeA = new Date(a.createdAt || 0).getTime();
-      const timeB = new Date(b.createdAt || 0).getTime();
-      return timeB - timeA;
-    });
+    const data = await callAdminBackend('list');
+    return Array.isArray(data.invitations) ? data.invitations : [];
   } catch (error) {
     console.error('[AdminManagement] Failed to list invitations:', error);
     return [];
@@ -91,27 +79,39 @@ export const listPendingInvitations = async () => {
 };
 
 /**
- * Creates an administrator invitation for a designated Google account email.
+ * Fetches both staff and pending invitations in a single authenticated backend request.
+ */
+export const fetchAdminGovernanceSnapshot = async () => {
+  if (!isConfigured || !auth?.currentUser) {
+    return { admins: [], invitations: [], logs: [] };
+  }
+  const [listData, logsData] = await Promise.all([
+    callAdminBackend('list'),
+    callAdminBackend('audit-logs').catch(() => ({ logs: [] })),
+  ]);
+  return {
+    admins: Array.isArray(listData.admins) ? listData.admins : [],
+    invitations: Array.isArray(listData.invitations) ? listData.invitations : [],
+    logs: Array.isArray(logsData.logs) ? logsData.logs : [],
+  };
+};
+
+/**
+ * Registers or invites an administrator via `/api/admin?action=invite`.
  *
  * Security:
- * - Does NOT allow creating another Super Admin through this form.
- * - Does not create fake Auth accounts.
- * - Verifies that email is not already an active administrator.
- *
- * @param {object} params
- * @param {string} params.email - Google account email
- * @param {string} params.displayName - Administrator's full name
- * @param {string} params.role - Allowed: tailoring_admin, fabric_admin, operations_admin
- * @param {string} params.invitedBy - Email of Super Admin issuing invitation
+ * - Never allows creating a Super Admin from frontend.
+ * - Never invents a UID or creates fake Auth accounts.
+ * - Backend verifies caller's Super Admin authorization before mutating Firestore.
  */
 export const createAdministratorInvitation = async ({
   email,
   displayName,
   role,
-  invitedBy,
+  uid = '',
 }) => {
-  if (!isConfigured || !db) {
-    throw new Error('Firebase database is not initialized.');
+  if (!isConfigured) {
+    throw new Error('Firebase configuration is not initialized.');
   }
 
   const normalized = normalizeEmail(email);
@@ -119,7 +119,6 @@ export const createAdministratorInvitation = async ({
     throw new Error('A valid Google account email is required.');
   }
 
-  // Strict role whitelist: Super Admin cannot be created via standard invitation form
   const allowedInvitationRoles = [
     ROLES.TAILORING_ADMIN,
     ROLES.FABRIC_ADMIN,
@@ -128,71 +127,44 @@ export const createAdministratorInvitation = async ({
 
   if (!allowedInvitationRoles.includes(role)) {
     throw new Error(
-      `Disallowed role "${role}". Only Department Administrators (Tailoring, Fabric, Operations) can be invited.`
+      `Disallowed role "${role}". Only Department Administrators (Tailoring, Fabric, Operations) can be registered.`
     );
   }
 
-  // Check if an administrator with this email is already registered in /admins
-  const existingAdmins = await listAdministrators();
-  const existing = existingAdmins.find(
-    (a) => normalizeEmail(a.email) === normalized
-  );
-
-  if (existing) {
-    throw new Error(
-      `Administrator ${normalized} is already registered (UID: ${existing.id}). Use account management to adjust their role or status.`
-    );
-  }
-
-  const now = new Date().toISOString();
-  const invitationPayload = {
+  return callAdminBackend('invite', {
     email: normalized,
     displayName: (displayName || '').trim() || normalized.split('@')[0],
     role,
-    status: 'pending',
-    invitedBy: invitedBy || 'super_admin',
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  // Use normalized email as document ID in admin_invitations for fast lookups
-  const invRef = doc(db, 'admin_invitations', normalized);
-  await setDoc(invRef, invitationPayload);
-
-  // Write audit trail
-  await recordAuditLog({
-    action: 'ADMIN_INVITED',
-    actorUid: 'current_user',
-    actorEmail: invitedBy || 'super_admin',
-    targetUid: 'pending',
-    targetEmail: normalized,
-    details: {
-      role,
-      displayName: invitationPayload.displayName,
-    },
+    uid: (uid || '').trim(),
   });
-
-  return { success: true, invitation: invitationPayload };
 };
 
 /**
  * Checks for and claims a pending invitation when an invited user completes Google authentication.
- *
- * Security:
- * - Requires user.emailVerified === true (guaranteed by Google OAuth).
- * - Matches normalized email against /admin_invitations.
- * - Extracts assigned role from invitation record.
- * - Creates /admins/{user.uid} and marks invitation 'claimed'.
- *
- * @param {object} params
- * @param {object} params.user - Firebase Auth User object
- * @returns {Promise<{success: boolean, adminProfile?: object, reason?: string}>}
  */
 export const checkAndClaimInvitation = async ({ user }) => {
-  if (!isConfigured || !db || !user || !user.email) {
+  if (!isConfigured || !user || !user.email) {
     return { success: false, reason: 'unconfigured' };
   }
 
+  // 1. Preferred trusted backend claim (synchronizes custom claims + audit log)
+  try {
+    if (typeof user.getIdToken === 'function') {
+      const token = await user.getIdToken();
+      const data = await callAdminBackend('claim-invitation', {}, token);
+      if (data?.success && data.adminProfile) {
+        return { success: true, adminProfile: data.adminProfile };
+      }
+    }
+  } catch (apiErr) {
+    // 404 simply means no pending invitation exists; fall through cleanly unless offline fallback applies
+    if (apiErr?.status === 404) {
+      return { success: false, reason: 'not_found' };
+    }
+  }
+
+  // 2. Fallback to Firestore client claim rule if backend is unavailable in local dev
+  if (!db) return { success: false, reason: 'unconfigured' };
   const normalized = normalizeEmail(user.email);
 
   try {
@@ -204,25 +176,21 @@ export const checkAndClaimInvitation = async ({ user }) => {
     }
 
     const invitation = invSnap.data();
-
     if (invitation.status !== 'pending') {
       return { success: false, reason: 'already_claimed_or_revoked' };
     }
 
-    // Role safety verification: never permit super_admin elevation
     const role = invitation.role;
     if (
       role === ROLES.SUPER_ADMIN ||
       ![ROLES.TAILORING_ADMIN, ROLES.FABRIC_ADMIN, ROLES.OPERATIONS_ADMIN].includes(role)
     ) {
-      console.error('[AdminSecurity] Disallowed role in invitation:', role);
       return { success: false, reason: 'disallowed_role' };
     }
 
     const now = new Date().toISOString();
     const adminPayload = {
-      displayName:
-        invitation.displayName || user.displayName || normalized.split('@')[0],
+      displayName: invitation.displayName || user.displayName || normalized.split('@')[0],
       email: normalized,
       role,
       active: true,
@@ -233,11 +201,8 @@ export const checkAndClaimInvitation = async ({ user }) => {
       invitationId: invRef.id,
     };
 
-    // 1. Create official administrator profile in /admins/{user.uid}
     const adminDocRef = doc(db, 'admins', user.uid);
     await setDoc(adminDocRef, adminPayload);
-
-    // 2. Mark invitation as claimed
     await updateDoc(invRef, {
       status: 'claimed',
       claimedByUid: user.uid,
@@ -245,23 +210,16 @@ export const checkAndClaimInvitation = async ({ user }) => {
       updatedAt: now,
     });
 
-    // 3. Record audit trail
     await recordAuditLog({
       action: 'ADMIN_INVITATION_CLAIMED',
       actorUid: user.uid,
       actorEmail: normalized,
       targetUid: user.uid,
       targetEmail: normalized,
-      details: {
-        role,
-        invitedBy: invitation.invitedBy,
-      },
+      details: { role, invitedBy: invitation.invitedBy },
     });
 
-    return {
-      success: true,
-      adminProfile: adminPayload,
-    };
+    return { success: true, adminProfile: adminPayload };
   } catch (error) {
     console.warn('[AdminManagement] Error checking/claiming invitation:', error.message);
     return { success: false, reason: error.message };
@@ -269,25 +227,14 @@ export const checkAndClaimInvitation = async ({ user }) => {
 };
 
 /**
- * Toggles an administrator's active status (Activate / Deactivate).
- *
- * Security:
- * - Prevents deactivating the current Super Admin.
- * - Prevents deactivating the last active Super Admin.
- *
- * @param {object} params
- * @param {object} params.targetAdmin
- * @param {string} params.currentAdminUid
- * @param {string} params.currentAdminEmail
- * @param {Array<object>} params.allAdmins
+ * Toggles an administrator's active status via `/api/admin?action=toggle-status`.
  */
 export const toggleAdminStatus = async ({
   targetAdmin,
   currentAdminUid,
-  currentAdminEmail,
-  allAdmins,
+  allAdmins = [],
 }) => {
-  if (!isConfigured || !db) throw new Error('Database is unconfigured.');
+  if (!isConfigured) throw new Error('Firebase configuration is not initialized.');
 
   if (targetAdmin.id === currentAdminUid) {
     throw new Error(
@@ -295,12 +242,10 @@ export const toggleAdminStatus = async ({
     );
   }
 
-  // Prevent deactivating the last active Super Admin
   if (targetAdmin.role === ROLES.SUPER_ADMIN && targetAdmin.active === true) {
     const activeSuperCount = allAdmins.filter(
       (a) => a.role === ROLES.SUPER_ADMIN && a.active === true
     ).length;
-
     if (activeSuperCount <= 1) {
       throw new Error(
         'Security Policy: Cannot deactivate the last remaining active Super Administrator.'
@@ -308,53 +253,19 @@ export const toggleAdminStatus = async ({
     }
   }
 
-  const newStatus = !targetAdmin.active;
-  const adminDocRef = doc(db, 'admins', targetAdmin.id);
-
-  await updateDoc(adminDocRef, {
-    active: newStatus,
-    updatedAt: new Date().toISOString(),
-  });
-
-  // Record audit log
-  await recordAuditLog({
-    action: newStatus ? 'ADMIN_ACTIVATED' : 'ADMIN_DEACTIVATED',
-    actorUid: currentAdminUid,
-    actorEmail: currentAdminEmail,
-    targetUid: targetAdmin.id,
-    targetEmail: targetAdmin.email,
-    details: {
-      previousStatus: targetAdmin.active,
-      newStatus,
-    },
-  });
-
-  return { success: true, newStatus };
+  return callAdminBackend('toggle-status', { targetUid: targetAdmin.id });
 };
 
 /**
- * Changes an administrator's department role.
- *
- * Security:
- * - Prevents changing current user's role (self-demotion/self-promotion).
- * - Prevents assigning Super Admin through UI.
- * - Prevents changing role away from Super Admin if target is the last active Super Admin.
- *
- * @param {object} params
- * @param {object} params.targetAdmin
- * @param {string} params.newRole
- * @param {string} params.currentAdminUid
- * @param {string} params.currentAdminEmail
- * @param {Array<object>} params.allAdmins
+ * Changes an administrator's department role via `/api/admin?action=change-role`.
  */
 export const changeAdminRole = async ({
   targetAdmin,
   newRole,
   currentAdminUid,
-  currentAdminEmail,
-  allAdmins,
+  allAdmins = [],
 }) => {
-  if (!isConfigured || !db) throw new Error('Database is unconfigured.');
+  if (!isConfigured) throw new Error('Firebase configuration is not initialized.');
 
   if (targetAdmin.id === currentAdminUid) {
     throw new Error(
@@ -374,12 +285,10 @@ export const changeAdminRole = async ({
     );
   }
 
-  // Prevent demoting the last active Super Admin
   if (targetAdmin.role === ROLES.SUPER_ADMIN) {
     const activeSuperCount = allAdmins.filter(
       (a) => a.role === ROLES.SUPER_ADMIN && a.active === true
     ).length;
-
     if (activeSuperCount <= 1) {
       throw new Error(
         'Security Policy: Cannot reassign the last remaining active Super Administrator.'
@@ -387,50 +296,21 @@ export const changeAdminRole = async ({
     }
   }
 
-  const adminDocRef = doc(db, 'admins', targetAdmin.id);
-  const previousRole = targetAdmin.role;
-
-  await updateDoc(adminDocRef, {
-    role: newRole,
-    updatedAt: new Date().toISOString(),
-  });
-
-  // Record audit log
-  await recordAuditLog({
-    action: 'ADMIN_ROLE_CHANGED',
-    actorUid: currentAdminUid,
-    actorEmail: currentAdminEmail,
+  return callAdminBackend('change-role', {
     targetUid: targetAdmin.id,
-    targetEmail: targetAdmin.email,
-    details: {
-      previousRole,
-      newRole,
-    },
+    newRole,
   });
-
-  return { success: true, newRole };
 };
 
 /**
- * Permanently deletes an administrator record.
- *
- * Security:
- * - Prevents deleting self.
- * - Prevents deleting the last active Super Admin.
- *
- * @param {object} params
- * @param {object} params.targetAdmin
- * @param {string} params.currentAdminUid
- * @param {string} params.currentAdminEmail
- * @param {Array<object>} params.allAdmins
+ * Permanently deletes an administrator record via `/api/admin?action=delete`.
  */
 export const deleteAdministrator = async ({
   targetAdmin,
   currentAdminUid,
-  currentAdminEmail,
-  allAdmins,
+  allAdmins = [],
 }) => {
-  if (!isConfigured || !db) throw new Error('Database is unconfigured.');
+  if (!isConfigured) throw new Error('Firebase configuration is not initialized.');
 
   if (targetAdmin.id === currentAdminUid) {
     throw new Error(
@@ -442,7 +322,6 @@ export const deleteAdministrator = async ({
     const activeSuperCount = allAdmins.filter(
       (a) => a.role === ROLES.SUPER_ADMIN && a.active === true
     ).length;
-
     if (activeSuperCount <= 1) {
       throw new Error(
         'Security Policy: Cannot delete the last remaining active Super Administrator.'
@@ -450,64 +329,19 @@ export const deleteAdministrator = async ({
     }
   }
 
-  const adminDocRef = doc(db, 'admins', targetAdmin.id);
-  await deleteDoc(adminDocRef);
-
-  // Record audit log
-  await recordAuditLog({
-    action: 'ADMIN_DELETED',
-    actorUid: currentAdminUid,
-    actorEmail: currentAdminEmail,
-    targetUid: targetAdmin.id,
-    targetEmail: targetAdmin.email,
-    details: {
-      deletedRole: targetAdmin.role,
-      displayName: targetAdmin.displayName,
-    },
-  });
-
-  return { success: true };
+  return callAdminBackend('delete', { targetUid: targetAdmin.id });
 };
 
 /**
- * Revokes a pending administrator invitation before it is claimed.
- *
- * @param {object} params
- * @param {string} params.invitationId
- * @param {string} params.currentAdminUid
- * @param {string} params.currentAdminEmail
+ * Revokes a pending administrator invitation via `/api/admin?action=revoke-invitation`.
  */
-export const revokeInvitation = async ({
-  invitationId,
-  currentAdminUid,
-  currentAdminEmail,
-}) => {
-  if (!isConfigured || !db) throw new Error('Database is unconfigured.');
-
-  const invRef = doc(db, 'admin_invitations', invitationId);
-  const snap = await getDoc(invRef);
-  const data = snap.exists() ? snap.data() : {};
-
-  await deleteDoc(invRef);
-
-  await recordAuditLog({
-    action: 'INVITATION_REVOKED',
-    actorUid: currentAdminUid,
-    actorEmail: currentAdminEmail,
-    targetUid: 'invitation',
-    targetEmail: data.email || invitationId,
-    details: {
-      revokedRole: data.role,
-    },
-  });
-
-  return { success: true };
+export const revokeInvitation = async ({ invitationId }) => {
+  if (!isConfigured) throw new Error('Firebase configuration is not initialized.');
+  return callAdminBackend('revoke-invitation', { invitationId });
 };
 
 /**
- * Records an immutable administrative audit log entry in Firestore /admin_audit_logs.
- *
- * @param {object} params
+ * Records an immutable administrative audit log entry (used for local claim fallback).
  */
 export const recordAuditLog = async ({
   action,
@@ -522,7 +356,6 @@ export const recordAuditLog = async ({
   try {
     const logId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const logRef = doc(db, 'admin_audit_logs', logId);
-
     const payload = {
       timestamp: new Date().toISOString(),
       action,
@@ -533,33 +366,20 @@ export const recordAuditLog = async ({
       details,
       createdAt: new Date().toISOString(),
     };
-
     await setDoc(logRef, payload);
   } catch (error) {
-    // Non-blocking for primary operations, but logged to console
     console.warn('[AuditLogger] Could not write audit log:', error.message);
   }
 };
 
 /**
- * Fetches recent administrative audit logs.
- * @param {number} maxLogs
- * @returns {Promise<Array<object>>}
+ * Fetches recent administrative audit logs via `/api/admin?action=audit-logs`.
  */
-export const listAuditLogs = async (maxLogs = 50) => {
-  if (!isConfigured || !db) return [];
-
+export const listAuditLogs = async () => {
+  if (!isConfigured || !auth?.currentUser) return [];
   try {
-    const colRef = collection(db, 'admin_audit_logs');
-    const q = query(colRef, orderBy('createdAt', 'desc'), limit(maxLogs));
-    const snap = await getDocs(q);
-
-    const logs = [];
-    snap.forEach((d) => {
-      logs.push({ id: d.id, ...d.data() });
-    });
-
-    return logs;
+    const data = await callAdminBackend('audit-logs');
+    return Array.isArray(data.logs) ? data.logs : [];
   } catch (error) {
     console.warn('[AdminManagement] Failed to fetch audit logs:', error.message);
     return [];

@@ -24,7 +24,8 @@
     "test:contact": "node scratch/test_official_contact_info.mjs",
     "test:ops-admin": "node scratch/test_maryam_operations_admin_security.mjs",
     "test:uid": "node scratch/test_restore_uid_display.mjs",
-    "test": "node scratch/test_admin_auth_scenarios.mjs && node scratch/test_day15_dashboard.mjs && node scratch/test_day17_catalogue.mjs && node scratch/test_day18_storage.mjs && node scratch/test_navigation_scrolling.mjs && node scratch/test_day19_studio.mjs && node scratch/test_raw_photography_catalogue.mjs && node scratch/test_upload_completion_fix.mjs && node scratch/test_official_contact_info.mjs && node scratch/test_maryam_operations_admin_security.mjs && node scratch/test_restore_uid_display.mjs"
+    "test:admin-backend": "node scratch/test_admin_backend_registration.mjs",
+    "test": "node scratch/test_admin_auth_scenarios.mjs && node scratch/test_day15_dashboard.mjs && node scratch/test_day17_catalogue.mjs && node scratch/test_day18_storage.mjs && node scratch/test_navigation_scrolling.mjs && node scratch/test_day19_studio.mjs && node scratch/test_raw_photography_catalogue.mjs && node scratch/test_upload_completion_fix.mjs && node scratch/test_official_contact_info.mjs && node scratch/test_maryam_operations_admin_security.mjs && node scratch/test_restore_uid_display.mjs && node scratch/test_admin_backend_registration.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
