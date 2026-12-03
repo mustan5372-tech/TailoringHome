@@ -44,17 +44,20 @@ export const signInWithGoogleAdmin = async () => {
     }
 
     if (!adminSnap.exists()) {
-      // Unregistered Google account
+      // Unregistered Google account — capture verified identity from current user before signing out
+      const currentAuthUser = auth.currentUser || user;
+      const safeUserSummary = {
+        uid: currentAuthUser.uid,
+        email: currentAuthUser.email,
+        displayName: currentAuthUser.displayName || null,
+        photoURL: currentAuthUser.photoURL || null,
+        reason: 'not_registered',
+      };
       await signOut(auth);
       return {
         success: false,
         reason: 'not_registered',
-        user: {
-          uid: user.uid,
-          email: user.email,
-          displayName: user.displayName,
-          photoURL: user.photoURL,
-        },
+        user: safeUserSummary,
       };
     }
 
@@ -62,16 +65,19 @@ export const signInWithGoogleAdmin = async () => {
 
     if (adminData.active !== true) {
       // Inactive administrator account
+      const currentAuthUser = auth.currentUser || user;
+      const safeUserSummary = {
+        uid: currentAuthUser.uid,
+        email: currentAuthUser.email,
+        displayName: currentAuthUser.displayName || null,
+        photoURL: currentAuthUser.photoURL || null,
+        reason: 'inactive',
+      };
       await signOut(auth);
       return {
         success: false,
         reason: 'inactive',
-        user: {
-          uid: user.uid,
-          email: user.email,
-          displayName: user.displayName,
-          photoURL: user.photoURL,
-        },
+        user: safeUserSummary,
       };
     }
 
@@ -191,11 +197,12 @@ export const subscribeToAdminAuth = (onChange) => {
       } else {
         // User is authenticated with Google, but not in /admins or inactive
         const reason = !adminSnap.exists() ? 'not_registered' : 'inactive';
+        const currentAuthUser = auth.currentUser || firebaseUser;
         const unauthorizedPayload = {
-          uid: firebaseUser.uid,
-          email: firebaseUser.email,
-          displayName: firebaseUser.displayName,
-          photoURL: firebaseUser.photoURL,
+          uid: currentAuthUser.uid,
+          email: currentAuthUser.email,
+          displayName: currentAuthUser.displayName || null,
+          photoURL: currentAuthUser.photoURL || null,
           reason,
         };
 

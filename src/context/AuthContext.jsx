@@ -57,7 +57,10 @@ export const AuthProvider = ({ children }) => {
       // Handle unauthorized or cancelled
       setLoading(false);
       if (result.reason === 'not_registered' || result.reason === 'inactive') {
-        setUnauthorizedUser(result.user);
+        setUnauthorizedUser({
+          ...(result.user || {}),
+          reason: result.reason,
+        });
         return {
           success: false,
           reason: result.reason,

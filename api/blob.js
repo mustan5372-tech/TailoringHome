@@ -135,6 +135,13 @@ function extractPathnameFromTarget(target) {
   return target.replace(/^\/+/, '');
 }
 
+const ALLOWED_ADMIN_ROLES = [
+  'super_admin',
+  'operations_admin',
+  'tailoring_admin',
+  'fabric_admin',
+];
+
 async function resolveVerifiedAdminRole(idToken) {
   const decoded = await verifyFirebaseIdToken(idToken);
 
@@ -149,8 +156,8 @@ async function resolveVerifiedAdminRole(idToken) {
     const active = fields.active?.booleanValue === true;
     const role = fields.role?.stringValue || '';
 
-    if (!active) {
-      throw { status: 403, message: 'Forbidden: Administrator account has been deactivated.' };
+    if (!active || !ALLOWED_ADMIN_ROLES.includes(role)) {
+      throw { status: 403, message: 'Forbidden: Active administrator privileges required.' };
     }
     return { uid: decoded.uid, email: decoded.email, role };
   }
@@ -159,7 +166,8 @@ async function resolveVerifiedAdminRole(idToken) {
     return { uid: decoded.uid, email: decoded.email, role: 'super_admin' };
   }
 
-  if (decoded.role && ['super_admin', 'operations_admin', 'tailoring_admin', 'fabric_admin'].includes(decoded.role)) {
+  // Only allow verified custom-claim fallback on transient Firestore 5xx errors; never bypass 404/403 removal
+  if (docResp.status >= 500 && decoded.role && ALLOWED_ADMIN_ROLES.includes(decoded.role)) {
     return { uid: decoded.uid, email: decoded.email, role: decoded.role };
   }
 

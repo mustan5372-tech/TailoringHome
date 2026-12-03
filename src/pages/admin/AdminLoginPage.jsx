@@ -47,11 +47,16 @@ export const AdminLoginPage = () => {
     }
   };
 
-  const copyUidToClipboard = () => {
-    if (unauthorizedUser?.uid) {
-      navigator.clipboard.writeText(unauthorizedUser.uid);
+  const copyUidToClipboard = async () => {
+    if (!unauthorizedUser?.uid) return;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(unauthorizedUser.uid);
+      }
       setCopiedUid(true);
       setTimeout(() => setCopiedUid(false), 2500);
+    } catch {
+      // Fallback: UID code element uses select-all for manual copy
     }
   };
 
@@ -101,9 +106,9 @@ export const AdminLoginPage = () => {
             </div>
           </div>
 
-          {/* Case A: Unauthorized Account Message (Requirements 4 & 5) */}
+          {/* Case A: Unauthorized Account Message */}
           {unauthorizedUser ? (
-            <div className="p-4 rounded-sm bg-red-950/70 border border-red-500/50 space-y-3 text-left animate-fade-in">
+            <div className="p-4 sm:p-5 rounded-sm bg-red-950/70 border border-red-500/50 space-y-4 text-left animate-fade-in">
               <div className="flex items-start gap-2.5 text-red-200">
                 {unauthorizedUser.reason === 'inactive' ? (
                   <UserX className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
@@ -111,7 +116,7 @@ export const AdminLoginPage = () => {
                   <AlertTriangle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
                 )}
                 <div>
-                  <h3 className="font-serif font-bold text-sm text-red-200">
+                  <h3 className="font-serif font-bold text-base text-red-200">
                     {unauthorizedUser.reason === 'inactive'
                       ? 'Administrator Inactive'
                       : 'Access Denied'}
@@ -119,71 +124,71 @@ export const AdminLoginPage = () => {
                   <p className="text-xs text-red-100 font-medium leading-relaxed mt-1">
                     {unauthorizedUser.reason === 'inactive'
                       ? 'Your administrator account is inactive. Please contact the Super Admin.'
-                      : 'Login failed: This Google account is not registered as an administrator. Please contact the Super Admin.'}
-                  </p>
-                  <p className="text-[11px] text-red-300/80 mt-1">
-                    Signed-in account: <span className="font-mono text-ivory">{unauthorizedUser.email}</span>
+                      : 'This Google account is not registered as an administrator. Please contact the Super Admin.'}
                   </p>
                 </div>
               </div>
 
+              {/* Verified Google Identity & Firebase UID Card (for unregistered accounts) */}
+              <div className="bg-black/45 rounded-xs p-3.5 border border-gold/40 space-y-2.5">
+                <div className="text-xs text-cream/85 space-y-0.5">
+                  <span className="text-[11px] uppercase tracking-wider text-gold-light/80 font-semibold block">
+                    Google Account
+                  </span>
+                  <span className="font-mono text-ivory break-all block">
+                    {unauthorizedUser.email}
+                  </span>
+                </div>
+
+                {unauthorizedUser.reason !== 'inactive' && unauthorizedUser.uid && (
+                  <div className="pt-2 border-t border-white/10 space-y-2">
+                    <span className="text-[11px] uppercase tracking-wider text-gold-light/80 font-semibold block">
+                      Firebase UID
+                    </span>
+                    <code className="text-xs font-mono text-gold-light bg-chocolate-950/90 px-2.5 py-2 rounded-xs border border-cream/15 break-all block select-all">
+                      {unauthorizedUser.uid}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={copyUidToClipboard}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs text-xs font-semibold bg-gold hover:bg-gold-light text-chocolate-950 transition-colors cursor-pointer shadow-xs"
+                    >
+                      {copiedUid ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-800" />
+                          <span>UID Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Copy UID</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {/* Super Admin Bootstrap Guidance for mustan5372@gmail.com */}
-              {isSuperAdminEmail ? (
-                <div className="bg-black/50 rounded-xs p-3 border border-gold/40 space-y-2 mt-2">
+              {isSuperAdminEmail && unauthorizedUser.reason !== 'inactive' ? (
+                <div className="bg-black/40 rounded-xs p-3 border border-gold/30 space-y-1.5">
                   <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-gold-light">
                     <span>Super Admin Initial Bootstrap</span>
                     <span className="text-emerald-400 text-[9px] bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-500/40">
                       Authorized Master
                     </span>
                   </div>
-
-                  <p className="text-[11px] text-cream/90 leading-relaxed">
-                    Your Google Authentication succeeded! Complete the one-time Super Admin bootstrap by adding your record to Firestore:
-                  </p>
-
-                  <div className="bg-chocolate-950/80 rounded p-2 border border-cream/10 space-y-1">
-                    <div className="text-[10px] text-cream/60 flex items-center justify-between">
-                      <span>Your Permanent Firebase UID:</span>
-                      <button
-                        type="button"
-                        onClick={copyUidToClipboard}
-                        className="inline-flex items-center gap-1 text-[10px] text-gold hover:text-gold-light cursor-pointer font-mono"
-                        title="Copy UID"
-                      >
-                        {copiedUid ? (
-                          <>
-                            <Check className="h-3 w-3 text-emerald-400" />
-                            <span className="text-emerald-400">Copied!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3 w-3" />
-                            <span>Copy UID</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    <code className="text-xs font-mono text-gold-light break-all block select-all">
-                      {unauthorizedUser.uid}
-                    </code>
-                  </div>
-
-                  <div className="text-[10px] text-cream/80 space-y-1 pt-1">
-                    <p className="font-semibold text-gold">Setup via Firebase Console:</p>
-                    <ol className="list-decimal list-inside space-y-0.5 text-cream/70">
-                      <li>Go to <strong>Firebase Console &rarr; Firestore Database</strong>.</li>
-                      <li>In collection <code>admins</code>, click <strong>Add document</strong>.</li>
-                      <li>Document ID: paste your UID above.</li>
-                      <li>
-                        Add fields: <code>role: "super_admin"</code> (string), <code>active: true</code> (boolean), <code>email: "{SUPER_ADMIN_EMAIL}"</code> (string).
-                      </li>
-                      <li>Click <strong>Save</strong> and log in again.</li>
-                    </ol>
-                  </div>
+                  <ol className="list-decimal list-inside space-y-0.5 text-[11px] text-cream/75">
+                    <li>Open <strong>Firebase Console &rarr; Firestore Database</strong> &rarr; <code>admins</code>.</li>
+                    <li>Click <strong>Add document</strong> using the Firebase UID copied above as Document ID.</li>
+                    <li>
+                      Add <code>role: &quot;super_admin&quot;</code>, <code>active: true</code>, <code>email: &quot;{SUPER_ADMIN_EMAIL}&quot;</code>, and sign in again.
+                    </li>
+                  </ol>
                 </div>
               ) : null}
 
-              <div className="pt-2">
+              <div className="pt-1">
                 <button
                   type="button"
                   onClick={clearUnauthorizedUser}
