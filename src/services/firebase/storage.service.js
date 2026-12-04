@@ -31,7 +31,7 @@ import {
 
 import { storage, db, auth, firebaseConfig, isConfigured } from '../../config/firebase.config.js';
 import { env } from '../../config/env.config.js';
-import { COLLECTIONS } from './firestore.service.js';
+import { COLLECTIONS, stripUndefinedFields } from './firestore.service.js';
 import { recordAuditLog } from './adminManagement.service.js';
 import { validateCatalogueRoleAccess } from './catalogue.service.js';
 import { BUSINESS_TYPES } from '../../constants/catalogue.js';
@@ -108,7 +108,8 @@ export const validateImageFile = (file) => {
  * e.g., 'tailoring' -> 'tailoring', 'fabric' -> 'fabrics'
  */
 export const getStorageBusinessFolder = (business) => {
-  if (business === BUSINESS_TYPES.FABRIC) {
+  const normalized = (business || '').toString().trim().toLowerCase();
+  if (normalized === BUSINESS_TYPES.FABRIC || normalized === 'fabrics') {
     return 'fabrics';
   }
   return 'tailoring';
@@ -318,6 +319,37 @@ export const formatFirebaseStorageError = (error) => {
   return rawMsg.startsWith('Storage upload failed:') ? rawMsg : `Storage upload failed: ${rawMsg}`;
 };
 
+const callBlobApiWithAuth = async (bodyPayload) => {
+  if (!auth?.currentUser) {
+    throw new Error('Unauthorized: Please sign in as an active administrator before uploading photographs.');
+  }
+
+  let idToken = await auth.currentUser.getIdToken();
+  let response = await fetch('/api/blob', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify(bodyPayload),
+  });
+
+  // Refresh Firebase ID token once if a newly promoted/added admin had an older cached token
+  if (response.status === 401 && typeof auth.currentUser.getIdToken === 'function') {
+    idToken = await auth.currentUser.getIdToken(true);
+    response = await fetch('/api/blob', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify(bodyPayload),
+    });
+  }
+
+  return response;
+};
+
 /**
  * Unified resilient upload executor using authenticated direct-to-Vercel-Blob transfer.
  * - Verifies active Firebase Auth user and administrator session token.
@@ -349,21 +381,13 @@ export const executeResumableUpload = async ({
   }
 
   const contentType = resolveSafeImageContentType(file);
-  const idToken = await auth.currentUser.getIdToken();
 
   // 1. Obtain a short-lived, role-validated, path-scoped Vercel Blob upload token
-  const tokenResponse = await fetch('/api/blob', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`,
-    },
-    body: JSON.stringify({
-      action: 'token',
-      pathname: storagePath,
-      contentType,
-      size: file.size || 0,
-    }),
+  const tokenResponse = await callBlobApiWithAuth({
+    action: 'token',
+    pathname: storagePath,
+    contentType,
+    size: file.size || 0,
   });
 
   const tokenData = await tokenResponse.json().catch(() => ({}));
@@ -517,17 +541,9 @@ export const deleteFile = async (pathOrUrl) => {
     }
 
     if (auth?.currentUser) {
-      const idToken = await auth.currentUser.getIdToken();
-      const resp = await fetch('/api/blob', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          action: 'delete',
-          url: pathOrUrl,
-        }),
+      const resp = await callBlobApiWithAuth({
+        action: 'delete',
+        url: pathOrUrl,
       });
       if (!resp.ok) {
         const errData = await resp.json().catch(() => ({}));
@@ -638,14 +654,14 @@ export const replaceCatalogueImage = async ({
       ...filteredImages,
     ];
 
-    await updateDoc(docRef, {
+    await updateDoc(docRef, stripUndefinedFields({
       image: newDownloadUrl,
       imageStoragePath: newStoragePath,
       images: updatedImages,
       isRepresentativeImage: false,
       updatedAt: serverTimestamp(),
       updatedBy: user?.email || 'admin',
-    });
+    }));
   } catch (dbError) {
     // If Firestore update fails, clean up the newly uploaded image to prevent orphan files
     console.error('[Storage] Firestore update failed during image replace. Cleaning new image:', dbError);

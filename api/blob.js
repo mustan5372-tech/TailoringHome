@@ -154,7 +154,7 @@ async function resolveVerifiedAdminRole(idToken) {
     const docJson = await docResp.json();
     const fields = docJson?.fields || {};
     const active = fields.active?.booleanValue === true;
-    const role = fields.role?.stringValue || '';
+    const role = String(fields.role?.stringValue || '').trim().toLowerCase();
 
     if (!active || !ALLOWED_ADMIN_ROLES.includes(role)) {
       throw { status: 403, message: 'Forbidden: Active administrator privileges required.' };

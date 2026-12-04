@@ -30,7 +30,7 @@ import {
 
 import { db, storage, isConfigured } from '../../config/firebase.config.js';
 import { env } from '../../config/env.config.js';
-import { COLLECTIONS } from './firestore.service.js';
+import { COLLECTIONS, stripUndefinedFields } from './firestore.service.js';
 import { ROLES, hasRoleAccess } from '../../constants/roles.js';
 import {
   validateImageFile,
@@ -301,7 +301,8 @@ export const createStudioAssetRecord = async ({ assetData, user, role }) => {
   };
 
   const colRef = collection(db, COLLECTIONS.STUDIO);
-  const docRef = await addDoc(colRef, docPayload);
+  const cleanPayload = stripUndefinedFields(docPayload);
+  const docRef = await addDoc(colRef, cleanPayload);
 
   await recordAuditLog({
     action: 'UPLOAD_STUDIO_IMAGE',
@@ -382,7 +383,7 @@ export const updateStudioAssetStatus = async ({
     updatedBy: user?.email || 'admin',
   };
 
-  await updateDoc(docRef, updates);
+  await updateDoc(docRef, stripUndefinedFields(updates));
   return { id, ...existing, ...updates };
 };
 
@@ -430,7 +431,7 @@ export const replaceStudioAssetImage = async ({
   };
 
   try {
-    await updateDoc(docRef, updates);
+    await updateDoc(docRef, stripUndefinedFields(updates));
   } catch (dbErr) {
     await deleteFile(uploadResult.storagePath).catch(() => {});
     throw new Error(`Failed to update photograph record: ${dbErr.message}`);

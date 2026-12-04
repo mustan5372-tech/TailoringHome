@@ -29,7 +29,7 @@ import {
 
 import { db, storage, isConfigured } from '../../config/firebase.config.js';
 import { env } from '../../config/env.config.js';
-import { COLLECTIONS } from './firestore.service.js';
+import { COLLECTIONS, stripUndefinedFields } from './firestore.service.js';
 import { ROLES, hasRoleAccess, PERMISSIONS, hasPermission } from '../../constants/roles.js';
 import {
   validateImageFile,
@@ -393,9 +393,10 @@ export const createGalleryItem = async ({
   };
 
   const colRef = collection(db, COLLECTIONS.GALLERY);
+  const cleanDocData = stripUndefinedFields(docData);
   let docRef;
   try {
-    docRef = await addDoc(colRef, docData);
+    docRef = await addDoc(colRef, cleanDocData);
   } catch (dbErr) {
     if (imageStoragePath) {
       await deleteFile(imageStoragePath).catch(() => {});
@@ -489,7 +490,8 @@ export const updateGalleryItem = async ({ id, itemData, user, role }) => {
     updatedBy: user?.email || 'admin',
   };
 
-  await updateDoc(docRef, updates);
+  const cleanUpdates = stripUndefinedFields(updates);
+  await updateDoc(docRef, cleanUpdates);
 
   await recordAuditLog({
     action: 'UPDATE_GALLERY_ITEM',

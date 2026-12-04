@@ -23,7 +23,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db, isConfigured } from '../../config/firebase.config.js';
-import { COLLECTIONS } from './firestore.service.js';
+import { COLLECTIONS, stripUndefinedFields } from './firestore.service.js';
 import { recordAuditLog } from './adminManagement.service.js';
 import { deleteFile, isImageReferencedElsewhere } from './storage.service.js';
 import { ROLES, hasRoleAccess } from '../../constants/roles.js';
@@ -130,7 +130,7 @@ export const validateCatalogueItemInput = (business, data) => {
     );
   }
 
-  return {
+  const normalized = {
     title,
     description,
     category: matchedCategory.id,
@@ -150,11 +150,15 @@ export const validateCatalogueItemInput = (business, data) => {
     images: normalizeCatalogueImages(data),
     isRepresentativeImage: Boolean(data.isRepresentativeImage),
     inquirySubject: (data.inquirySubject || title).trim(),
-    // Fabric-specific properties
-    weave: business === BUSINESS_TYPES.FABRIC ? (data.weave || '').trim() : undefined,
-    origin: business === BUSINESS_TYPES.FABRIC ? (data.origin || '').trim() : undefined,
-    idealFor: business === BUSINESS_TYPES.FABRIC ? (data.idealFor || '').trim() : undefined,
   };
+
+  if (business === BUSINESS_TYPES.FABRIC) {
+    normalized.weave = (data.weave || '').trim();
+    normalized.origin = (data.origin || '').trim();
+    normalized.idealFor = (data.idealFor || '').trim();
+  }
+
+  return normalized;
 };
 
 /**
@@ -351,9 +355,9 @@ export const createCatalogueItem = async ({
   // 2. Input Validation
   const validated = validateCatalogueItemInput(business, itemData);
 
-  // 3. Prepare Payload with Timestamps & Status
+  // 3. Prepare Payload with Timestamps & Status (omit any undefined fields for Firestore)
   const isPublished = Boolean(publish);
-  const payload = {
+  const payload = stripUndefinedFields({
     ...validated,
     business,
     published: isPublished,
@@ -364,7 +368,7 @@ export const createCatalogueItem = async ({
     createdBy: user?.email || 'admin',
     updatedBy: user?.email || 'admin',
     creatorUid: user?.uid || null,
-  };
+  });
 
   const collectionName = getCatalogueCollectionName(business);
   const colRef = collection(db, collectionName);
@@ -431,7 +435,8 @@ export const updateCatalogueItem = async ({
 
   const collectionName = getCatalogueCollectionName(business);
   const docRef = doc(db, collectionName, id);
-  await updateDoc(docRef, updatePayload);
+  const cleanUpdatePayload = stripUndefinedFields(updatePayload);
+  await updateDoc(docRef, cleanUpdatePayload);
 
   // Record audit log
   await recordAuditLog({
@@ -487,7 +492,8 @@ export const toggleItemPublishStatus = async ({
 
   const collectionName = getCatalogueCollectionName(business);
   const docRef = doc(db, collectionName, id);
-  await updateDoc(docRef, updatePayload);
+  const cleanUpdatePayload = stripUndefinedFields(updatePayload);
+  await updateDoc(docRef, cleanUpdatePayload);
 
   await recordAuditLog({
     action: nextPublished ? 'PUBLISH_CATALOGUE_ITEM' : 'UNPUBLISH_CATALOGUE_ITEM',

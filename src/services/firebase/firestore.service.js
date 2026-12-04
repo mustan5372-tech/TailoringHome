@@ -63,6 +63,35 @@ export const getDocumentById = async (collectionName, id) => {
 };
 
 /**
+ * Recursively omits keys with `undefined` values from plain objects and arrays
+ * while preserving Firestore sentinels (e.g., serverTimestamp()) and class instances.
+ */
+export const stripUndefinedFields = (value) => {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefinedFields(item));
+  }
+
+  if (value && typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      return value;
+    }
+
+    const cleaned = {};
+    for (const [key, val] of Object.entries(value)) {
+      if (val !== undefined) {
+        cleaned[key] = stripUndefinedFields(val);
+      }
+    }
+    return cleaned;
+  }
+
+  return value;
+};
+
+/**
  * Create a new document with timestamps and environment metadata.
  */
 export const createDocument = async (collectionName, data, isTest = env.isDev) => {
@@ -71,13 +100,13 @@ export const createDocument = async (collectionName, data, isTest = env.isDev) =
     return { id: `mock-${Date.now()}`, ...data, isTest };
   }
 
-  const payload = {
+  const payload = stripUndefinedFields({
     ...data,
     isTest: Boolean(isTest),
     environment: env.mode,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  };
+  });
 
   const colRef = collection(db, collectionName);
   const docRef = await addDoc(colRef, payload);
@@ -90,10 +119,10 @@ export const createDocument = async (collectionName, data, isTest = env.isDev) =
 export const updateDocument = async (collectionName, id, data) => {
   if (!isConfigured || !db) return;
   const docRef = doc(db, collectionName, id);
-  await updateDoc(docRef, {
+  await updateDoc(docRef, stripUndefinedFields({
     ...data,
     updatedAt: serverTimestamp(),
-  });
+  }));
 };
 
 /**

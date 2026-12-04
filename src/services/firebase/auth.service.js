@@ -61,7 +61,9 @@ export const signInWithGoogleAdmin = async () => {
       };
     }
 
-    const adminData = adminSnap.data();
+    const rawData = adminSnap.data();
+    const normalizedRole = typeof rawData.role === 'string' ? rawData.role.trim().toLowerCase() : rawData.role;
+    const adminData = { ...rawData, role: normalizedRole };
 
     if (adminData.active !== true) {
       // Inactive administrator account
@@ -186,11 +188,13 @@ export const subscribeToAdminAuth = (onChange) => {
       }
 
       if (adminSnap.exists() && adminSnap.data().active === true) {
-        const adminData = adminSnap.data();
+        const rawData = adminSnap.data();
+        const normalizedRole = typeof rawData.role === 'string' ? rawData.role.trim().toLowerCase() : rawData.role;
+        const adminData = { ...rawData, role: normalizedRole };
         onChange({
           user: firebaseUser,
           adminProfile: adminData,
-          role: adminData.role,
+          role: normalizedRole,
           isAuthenticated: true,
           loading: false,
         });

@@ -54,6 +54,14 @@ export const AdminImageStudioPage = () => {
     role === ROLES.FABRIC_ADMIN ? 'fabric' : 'tailoring'
   );
 
+  useEffect(() => {
+    if (!canManageTailoring && canManageFabric && selectedBusiness !== 'fabric') {
+      setSelectedBusiness('fabric');
+    } else if (canManageTailoring && !canManageFabric && selectedBusiness !== 'tailoring') {
+      setSelectedBusiness('tailoring');
+    }
+  }, [canManageTailoring, canManageFabric, selectedBusiness]);
+
   // Upload queue (local staged selection before/during upload)
   // Item shape: { id, file, previewUrl, status, progress, error, result }
   const [queue, setQueue] = useState([]);
