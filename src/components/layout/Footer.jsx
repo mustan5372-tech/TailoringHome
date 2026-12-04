@@ -11,9 +11,10 @@ import {
   ExternalLink,
   X,
   User,
+  MessageCircle,
 } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
-import { ROUTES, BRAND_INFO } from '../../constants/navigation';
+import { ROUTES, BRAND_INFO, buildWhatsAppUrl } from '../../constants/navigation';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -97,6 +98,18 @@ export const Footer = () => {
                 <Phone className="h-3.5 w-3.5 text-gold shrink-0" />
                 <span>{BRAND_INFO.tailoringShop.phoneDisplay}</span>
               </a>
+              <a
+                href={buildWhatsAppUrl(
+                  BRAND_INFO.tailoringShop.whatsapp || BRAND_INFO.tailoringShop.phone,
+                  `Hello ${BRAND_INFO.tailoringShop.owner}, I would like to inquire with Tailoring Home.`
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 font-semibold text-emerald-300 hover:text-emerald-200 transition-colors"
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                <span>WhatsApp Tailoring Home</span>
+              </a>
               <p className="flex items-start gap-1.5 text-ivory/75">
                 <MapPin className="h-3.5 w-3.5 text-gold shrink-0 mt-0.5" />
                 <span className="select-all leading-snug">{BRAND_INFO.tailoringShop.location}</span>
@@ -131,6 +144,18 @@ export const Footer = () => {
               >
                 <Phone className="h-3.5 w-3.5 text-gold shrink-0" />
                 <span>{BRAND_INFO.fabricShop.phoneDisplay}</span>
+              </a>
+              <a
+                href={buildWhatsAppUrl(
+                  BRAND_INFO.fabricShop.whatsapp || BRAND_INFO.fabricShop.phone,
+                  `Hello ${BRAND_INFO.fabricShop.owner}, I would like to inquire with Fabric Home.`
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 font-semibold text-emerald-300 hover:text-emerald-200 transition-colors"
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                <span>WhatsApp Fabric Home</span>
               </a>
               <p className="flex items-start gap-1.5 text-ivory/75">
                 <MapPin className="h-3.5 w-3.5 text-gold shrink-0 mt-0.5" />

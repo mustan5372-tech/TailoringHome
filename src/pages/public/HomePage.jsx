@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   ExternalLink,
   User,
+  MessageCircle,
 } from 'lucide-react';
 
 import {
@@ -27,7 +28,7 @@ import {
 } from '../../components/common';
 
 import { homeContent } from '../../data/homeContent';
-import { ROUTES } from '../../constants/navigation';
+import { ROUTES, buildWhatsAppUrl } from '../../constants/navigation';
 
 export const HomePage = () => {
   const {
@@ -832,6 +833,18 @@ export const HomePage = () => {
                   <Phone className="h-3.5 w-3.5" />
                   <span>Call Now</span>
                 </a>
+                <a
+                  href={buildWhatsAppUrl(
+                    contact.tailoringContact.whatsapp || contact.tailoringContact.phone,
+                    `Hello ${contact.tailoringContact.owner}, I would like to inquire with Tailoring Home.`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm text-xs font-semibold bg-emerald-700 hover:bg-emerald-600 text-ivory transition-colors shadow-xs"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  <span>WhatsApp</span>
+                </a>
                 <Button
                   to="/tailoring"
                   variant="outline"
@@ -888,6 +901,18 @@ export const HomePage = () => {
                 >
                   <Phone className="h-3.5 w-3.5" />
                   <span>Call Now</span>
+                </a>
+                <a
+                  href={buildWhatsAppUrl(
+                    contact.fabricContact.whatsapp || contact.fabricContact.phone,
+                    `Hello ${contact.fabricContact.owner}, I would like to inquire with Fabric Home.`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm text-xs font-semibold bg-emerald-700 hover:bg-emerald-600 text-ivory transition-colors shadow-xs"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  <span>WhatsApp</span>
                 </a>
                 <Button
                   to="/fabric"

@@ -38,7 +38,7 @@ export const DEFAULT_SITE_SETTINGS = {
     specialty: BRAND_INFO.tailoringShop.specialty || 'Custom bespoke stitching, suits, traditional wear & alterations',
     phone: BRAND_INFO.tailoringShop.phone || '+918878645253',
     phoneDisplay: BRAND_INFO.tailoringShop.phoneDisplay || '+91 8878645253',
-    whatsapp: '',
+    whatsapp: BRAND_INFO.tailoringShop.whatsapp || '+918878645253',
     location: BRAND_INFO.tailoringShop.location,
   },
   fabricShop: {
@@ -47,7 +47,7 @@ export const DEFAULT_SITE_SETTINGS = {
     specialty: BRAND_INFO.fabricShop.specialty || 'Pure silks, fine linens, cottons, brocades & designer textiles',
     phone: BRAND_INFO.fabricShop.phone || '+919753978052',
     phoneDisplay: BRAND_INFO.fabricShop.phoneDisplay || '+91 9753978052',
-    whatsapp: '',
+    whatsapp: BRAND_INFO.fabricShop.whatsapp || '+919753978052',
     location: BRAND_INFO.fabricShop.location,
   },
   workingHours: BRAND_INFO.workingHours || 'By direct phone inquiry',

@@ -11,10 +11,11 @@ import {
   Check,
   ExternalLink,
   ImageIcon,
+  MessageCircle,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge, ScrollReveal } from '../../components/common';
-import { ROUTES, BRAND_INFO } from '../../constants/navigation';
+import { ROUTES, BRAND_INFO, buildWhatsAppUrl } from '../../constants/navigation';
 import { fetchSiteSettings } from '../../services/firebase/settings.service';
 
 const ContactBusinessCard = ({
@@ -24,6 +25,7 @@ const ContactBusinessCard = ({
   specialty,
   phone,
   phoneDisplay,
+  whatsapp,
   address,
   mapsUrl,
   icon: Icon,
@@ -31,6 +33,10 @@ const ContactBusinessCard = ({
   onCopyAddress,
 }) => {
   const cleanTelHref = `tel:${String(phone || phoneDisplay || '').replace(/[^+\d]/g, '')}`;
+  const whatsappHref = buildWhatsAppUrl(
+    whatsapp || phone || phoneDisplay,
+    `Hello ${owner}, I would like to connect with ${title}.`
+  );
   const isCopied = copiedBusiness === title;
 
   return (
@@ -141,15 +147,28 @@ const ContactBusinessCard = ({
           </div>
         </div>
 
-        {/* Call Now Primary Action */}
-        <div className="pt-4 border-t border-cream-border">
+        {/* Call Now & WhatsApp Actions */}
+        <div className="pt-4 border-t border-cream-border grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <a
             href={cleanTelHref}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-sm bg-forest-900 hover:bg-forest-800 text-ivory font-sans font-semibold text-sm border border-gold/50 shadow-xs transition-all duration-200"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-sm bg-forest-900 hover:bg-forest-800 text-ivory font-sans font-semibold text-sm border border-gold/50 shadow-xs transition-all duration-200"
           >
-            <Phone className="h-4 w-4 text-gold-light" />
+            <Phone className="h-4 w-4 text-gold-light shrink-0" />
             <span>Call Now ({phoneDisplay})</span>
           </a>
+
+          {whatsappHref && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-sm bg-emerald-800 hover:bg-emerald-700 text-ivory font-sans font-semibold text-sm border border-gold/40 shadow-xs transition-all duration-200"
+            >
+              <MessageCircle className="h-4 w-4 text-gold-light shrink-0" />
+              <span>WhatsApp Us</span>
+              <ExternalLink className="h-3.5 w-3.5 text-ivory/80 shrink-0" />
+            </a>
+          )}
         </div>
       </div>
     </div>
@@ -193,6 +212,7 @@ export const ContactPage = () => {
     phone: siteSettings?.tailoringShop?.phone || BRAND_INFO.tailoringShop.phone,
     phoneDisplay:
       siteSettings?.tailoringShop?.phoneDisplay || BRAND_INFO.tailoringShop.phoneDisplay,
+    whatsapp: siteSettings?.tailoringShop?.whatsapp || BRAND_INFO.tailoringShop.whatsapp,
     location: siteSettings?.tailoringShop?.location || BRAND_INFO.sharedAddress,
   };
 
@@ -203,6 +223,7 @@ export const ContactPage = () => {
     phone: siteSettings?.fabricShop?.phone || BRAND_INFO.fabricShop.phone,
     phoneDisplay:
       siteSettings?.fabricShop?.phoneDisplay || BRAND_INFO.fabricShop.phoneDisplay,
+    whatsapp: siteSettings?.fabricShop?.whatsapp || BRAND_INFO.fabricShop.whatsapp,
     location: siteSettings?.fabricShop?.location || BRAND_INFO.sharedAddress,
   };
 
@@ -225,7 +246,7 @@ export const ContactPage = () => {
           </h1>
 
           <p className="text-sm sm:text-base text-cream/85 max-w-2xl mx-auto leading-relaxed animate-hero-subtitle">
-            Tailoring Home &amp; Fabric Home operate side by side at our Saifee Nagar boutique in Indore. Reach each department directly by phone or visit us in person.
+            Tailoring Home &amp; Fabric Home operate side by side at our Saifee Nagar boutique in Indore. Reach each department directly by phone, WhatsApp, or visit us in person.
           </p>
         </div>
       </section>
@@ -241,6 +262,7 @@ export const ContactPage = () => {
               specialty="Bespoke stitching, Dawoodi Bohra attire, school uniforms, formal suiting & precision alterations."
               phone={tailoringInfo.phone}
               phoneDisplay={tailoringInfo.phoneDisplay}
+              whatsapp={tailoringInfo.whatsapp}
               address={tailoringInfo.location}
               mapsUrl={BRAND_INFO.mapsUrl}
               icon={Scissors}
@@ -255,6 +277,7 @@ export const ContactPage = () => {
               specialty="Pure natural silks, Swiss lawns, Rida prints, breathable cottons, linens & school uniform weaves."
               phone={fabricInfo.phone}
               phoneDisplay={fabricInfo.phoneDisplay}
+              whatsapp={fabricInfo.whatsapp}
               address={fabricInfo.location}
               mapsUrl={BRAND_INFO.mapsUrl}
               icon={Layers}

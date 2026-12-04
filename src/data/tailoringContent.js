@@ -581,8 +581,8 @@ export const tailoringContent = {
     owner: BRAND_INFO.tailoringShop.owner,
     phone: BRAND_INFO.tailoringShop.phone,
     phoneDisplay: BRAND_INFO.tailoringShop.phoneDisplay,
-    whatsapp: null,
-    whatsappUrl: null,
+    whatsapp: BRAND_INFO.tailoringShop.whatsapp,
+    whatsappUrl: BRAND_INFO.tailoringShop.whatsappUrl,
     location: BRAND_INFO.tailoringShop.location,
     mapsUrl: BRAND_INFO.mapsUrl,
     companionShop: {

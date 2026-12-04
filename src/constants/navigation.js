@@ -10,6 +10,17 @@ export const SHARED_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=
   SHARED_SHOP_ADDRESS
 )}`;
 
+/**
+ * Builds a clean WhatsApp API click-to-chat URL (`https://wa.me/<digits>`).
+ */
+export const buildWhatsAppUrl = (phone, message = '') => {
+  const digits = String(phone || '').replace(/[^0-9]/g, '');
+  if (!digits) return null;
+  return message
+    ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
+    : `https://wa.me/${digits}`;
+};
+
 export const ROUTES = {
   HOME: '/',
   TAILORING: '/tailoring',
@@ -50,7 +61,11 @@ export const BRAND_INFO = {
     specialty: 'Custom bespoke stitching, suits, traditional wear & alterations',
     phone: '+918878645253',
     phoneDisplay: '+91 8878645253',
-    whatsapp: null,
+    whatsapp: '+918878645253',
+    whatsappUrl: buildWhatsAppUrl(
+      '+918878645253',
+      'Hello Mohammed Taalwala, I would like to inquire about Tailoring Home services.'
+    ),
     location: SHARED_SHOP_ADDRESS,
   },
   fabricShop: {
@@ -59,7 +74,11 @@ export const BRAND_INFO = {
     specialty: 'Pure silks, fine linens, cottons, brocades & designer textiles',
     phone: '+919753978052',
     phoneDisplay: '+91 9753978052',
-    whatsapp: null,
+    whatsapp: '+919753978052',
+    whatsappUrl: buildWhatsAppUrl(
+      '+919753978052',
+      'Hello Maryam Taalwala, I would like to inquire about Fabric Home textiles.'
+    ),
     location: SHARED_SHOP_ADDRESS,
   },
   workingHours: '',

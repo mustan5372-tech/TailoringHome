@@ -547,8 +547,8 @@ export const fabricContent = {
     owner: BRAND_INFO.fabricShop.owner,
     phone: BRAND_INFO.fabricShop.phone,
     phoneDisplay: BRAND_INFO.fabricShop.phoneDisplay,
-    whatsapp: null,
-    whatsappUrl: null,
+    whatsapp: BRAND_INFO.fabricShop.whatsapp,
+    whatsappUrl: BRAND_INFO.fabricShop.whatsappUrl,
     location: BRAND_INFO.fabricShop.location,
     mapsUrl: BRAND_INFO.mapsUrl,
     companionShop: {

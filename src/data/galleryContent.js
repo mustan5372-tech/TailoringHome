@@ -5,6 +5,8 @@
  * containing only genuine uploaded imagery without fake placeholders.
  */
 
+import { BRAND_INFO } from '../constants/navigation.js';
+
 export const galleryContent = {
   // Page Header & Overview
   header: {
@@ -30,7 +32,7 @@ export const galleryContent = {
   consultationBanner: {
     title: 'Interested in Any Creation or Fabric Swatch?',
     desc: 'Speak directly with our boutique proprietors or visit Tailoring Home & Fabric Home in Saifee Nagar, Indore.',
-    whatsappUrl: null,
+    whatsappUrl: BRAND_INFO.tailoringShop.whatsappUrl,
   },
 };
 
