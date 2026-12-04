@@ -40,7 +40,7 @@ const ContactBusinessCard = ({
   const isCopied = copiedBusiness === title;
 
   return (
-    <div className="bg-ivory rounded-sm border border-gold/45 shadow-boutique-sm hover:shadow-boutique-md transition-shadow duration-300 overflow-hidden flex flex-col justify-between">
+    <div className="card-hover-boutique bg-ivory rounded-sm border border-gold/45 shadow-boutique-sm overflow-hidden flex flex-col justify-between">
       {/* Top Deep Forest Accent Header */}
       <div className="bg-forest-900 text-ivory px-6 py-5 border-b border-gold/40 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">

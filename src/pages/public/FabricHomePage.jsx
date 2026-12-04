@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Layers,
   ShieldCheck,
@@ -16,6 +17,7 @@ import {
   AlertTriangle,
   RefreshCw,
   User,
+  Search,
 } from 'lucide-react';
 
 import {
@@ -26,12 +28,18 @@ import {
   Pagination,
   CatalogueItemCard,
   PhotoViewerModal,
+  CatalogueToolbar,
+  MobileDepartmentBar,
 } from '../../components/common';
 
 import { fabricContent } from '../../data/fabricContent';
 import { ROUTES } from '../../constants/navigation';
 import { fetchPublishedCatalogue } from '../../services/firebase/catalogue.service';
 import { BUSINESS_TYPES } from '../../constants/catalogue';
+import {
+  getCatalogueItemPhotos,
+  filterCatalogueItems,
+} from '../../utils/cataloguePhotos';
 
 /**
  * Boutique Skeleton Card for text-first loading states
@@ -87,6 +95,10 @@ export const FabricHomePage = () => {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(null);
   const [viewerItem, setViewerItem] = React.useState(null);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [photosOnly, setPhotosOnly] = React.useState(false);
+  const [searchParams] = useSearchParams();
+  const initialDeepLinkRef = React.useRef(searchParams.get('item'));
 
   // Active filter state for general fabric collections
   const [activeGeneralFilter, setActiveGeneralFilter] = React.useState('all');
@@ -119,6 +131,12 @@ export const FabricHomePage = () => {
         if (isMounted) {
           setItems(data);
           setLoading(false);
+          const requestedId = initialDeepLinkRef.current;
+          if (requestedId) {
+            initialDeepLinkRef.current = null;
+            const match = data.find((it) => it.id === requestedId);
+            if (match) setViewerItem(match);
+          }
         }
       })
       .catch((err) => {
@@ -135,24 +153,47 @@ export const FabricHomePage = () => {
     };
   }, []);
 
-  // Partition items into sections
-  const bohraItems = React.useMemo(
-    () => items.filter((i) => i.category === 'bohra_fabrics'),
+  const withPhotoCount = React.useMemo(
+    () => items.filter((item) => getCatalogueItemPhotos(item).length > 0).length,
     [items]
   );
 
+  const filteredItems = React.useMemo(
+    () => filterCatalogueItems(items, { query: searchQuery, photosOnly }),
+    [items, searchQuery, photosOnly]
+  );
+
+  const isFiltering = Boolean(searchQuery.trim()) || Boolean(photosOnly);
+
+  // Partition filtered items into sections
+  const bohraItems = React.useMemo(
+    () => filteredItems.filter((i) => i.category === 'bohra_fabrics'),
+    [filteredItems]
+  );
+
   const schoolItems = React.useMemo(
-    () => items.filter((i) => i.category === 'school_uniform_fabrics'),
-    [items]
+    () => filteredItems.filter((i) => i.category === 'school_uniform_fabrics'),
+    [filteredItems]
   );
 
   const generalItems = React.useMemo(
     () =>
-      items.filter(
+      filteredItems.filter(
         (i) => i.category !== 'bohra_fabrics' && i.category !== 'school_uniform_fabrics'
       ),
-    [items]
+    [filteredItems]
   );
+
+  const sectionIds = React.useMemo(
+    () => hero.quickNav.map((link) => (link.href?.startsWith('#') ? link.href.slice(1) : '')).filter(Boolean),
+    [hero.quickNav]
+  );
+
+  const handleClearFilters = () => {
+    setSearchQuery('');
+    setPhotosOnly(false);
+    setGeneralPage(1);
+  };
 
   // Filtered general fabrics
   const filteredGeneralFabrics = React.useMemo(() => {
@@ -194,7 +235,7 @@ export const FabricHomePage = () => {
   };
 
   return (
-    <div className="space-y-18 md:space-y-28 pb-20">
+    <div className="space-y-18 md:space-y-28 pb-24 md:pb-20">
       {/* ====================================================================== */}
       {/* 1. HERO SECTION                                                        */}
       {/* ====================================================================== */}
@@ -267,44 +308,49 @@ export const FabricHomePage = () => {
       </section>
 
       {/* ====================================================================== */}
-      {/* QUICK JUMP NAVIGATION BAR                                              */}
+      {/* FABRIC NAVIGATION, SEARCH & PHOTO FILTER TOOLBAR                       */}
       {/* ====================================================================== */}
       <ScrollReveal>
-        <nav
-          aria-label="Fabric catalogue navigation"
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-14 relative z-20"
-        >
-          <div className="bg-white/95 backdrop-blur-md rounded-sm p-3 sm:p-4 border border-cream-border shadow-md">
-            <div className="flex items-center justify-between gap-3 mb-2 px-2 border-b border-cream-border pb-2">
-              <span className="text-xs uppercase tracking-wider font-semibold text-chocolate-700 font-sans flex items-center gap-1.5">
-                <Layers className="h-3.5 w-3.5 text-chocolate-800" />
-                Fabric Catalogue Navigation
-              </span>
-              <span className="text-[11px] text-chocolate-500 font-sans">
-                Click to jump to section
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {hero.quickNav.map((link, idx) => (
-                <a
-                  key={idx}
-                  href={link.href}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xs text-xs font-medium font-sans bg-cream/70 hover:bg-chocolate-800 hover:text-ivory text-chocolate-800 border border-cream-border transition-colors duration-200"
-                >
-                  {link.label.includes('Bohra') && (
-                    <Sparkles className="h-3 w-3 text-gold-dark" />
-                  )}
-                  {link.label.includes('School') && (
-                    <GraduationCap className="h-3 w-3 text-maroon-700" />
-                  )}
-                  <span>{link.label}</span>
-                </a>
-              ))}
-            </div>
-          </div>
-        </nav>
+        <CatalogueToolbar
+          title="Fabric Catalogue Navigation"
+          icon={Layers}
+          quickNav={hero.quickNav}
+          sectionIds={sectionIds}
+          searchQuery={searchQuery}
+          onSearchChange={(val) => {
+            setSearchQuery(val);
+            setGeneralPage(1);
+          }}
+          photosOnly={photosOnly}
+          onTogglePhotosOnly={() => {
+            setPhotosOnly((prev) => !prev);
+            setGeneralPage(1);
+          }}
+          totalCount={items.length}
+          filteredCount={filteredItems.length}
+          withPhotoCount={withPhotoCount}
+          accentVariant="chocolate"
+          searchPlaceholder="Search Swiss lawn, Silk, Linen, Rida, Uniform weaves..."
+          onClearFilters={handleClearFilters}
+        />
       </ScrollReveal>
+
+      {isFiltering && !loading && filteredItems.length === 0 && (
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 animate-tab-fade">
+          <div className="bg-white border border-dashed border-gold/60 rounded-sm p-8 text-center space-y-3 shadow-xs">
+            <Search className="h-7 w-7 text-gold-dark mx-auto opacity-80" />
+            <h3 className="font-serif font-bold text-lg text-chocolate-900">
+              No Matching Fabric Collections
+            </h3>
+            <p className="text-xs sm:text-sm text-chocolate-600 font-sans">
+              No textiles matched your current search or photo filter. Reset filters to view all published showroom collections.
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={handleClearFilters}>
+              Show All Fabrics
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Error Banner when Firebase fetch fails */}
       {error && (
@@ -518,7 +564,10 @@ export const FabricHomePage = () => {
         ) : filteredGeneralFabrics.length === 0 ? (
           <EmptyCategoryNotice categoryTitle="Selected Fabric Group" />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div
+            key={`${activeGeneralFilter}-${generalPage}`}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-tab-fade"
+          >
             {paginatedGeneralFabrics.map((item, idx) => (
               <ScrollReveal key={item.id} delay={(idx % 4) * 60} className="h-full">
                 <CatalogueItemCard
@@ -699,6 +748,15 @@ export const FabricHomePage = () => {
           </div>
         </ScrollReveal>
       </section>
+
+      {/* Mobile Quick Call & WhatsApp Sticky Bar */}
+      <MobileDepartmentBar
+        shopName="Fabric Home"
+        ownerName={contact.owner}
+        phone={contact.phone}
+        whatsapp={contact.whatsapp}
+        whatsappMessage={`Hello ${contact.owner}, I would like to inquire about Fabric Home textiles.`}
+      />
 
       {/* On-Demand Photograph Viewer Modal */}
       <PhotoViewerModal

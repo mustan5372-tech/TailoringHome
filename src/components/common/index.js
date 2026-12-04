@@ -15,4 +15,6 @@ export * from './Pagination';
 export * from './QuickNavWidget';
 export * from './PhotoViewerModal';
 export * from './CatalogueItemCard';
+export * from './CatalogueToolbar';
+export * from './MobileDepartmentBar';
 

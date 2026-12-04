@@ -32,3 +32,46 @@ export const getCatalogueItemPhotos = (item) => {
   return photos;
 };
 
+/**
+ * Filters catalogue items by free-text keyword and optional photographed-only flag.
+ *
+ * @param {Array<object>} items
+ * @param {{ query?: string, photosOnly?: boolean }} options
+ * @returns {Array<object>}
+ */
+export const filterCatalogueItems = (
+  items,
+  { query = '', photosOnly = false } = {}
+) => {
+  if (!Array.isArray(items)) return [];
+  const normalizedQuery = String(query || '').trim().toLowerCase();
+
+  return items.filter((item) => {
+    if (photosOnly && getCatalogueItemPhotos(item).length === 0) {
+      return false;
+    }
+
+    if (!normalizedQuery) {
+      return true;
+    }
+
+    const haystack = [
+      item.title,
+      item.name,
+      item.description,
+      item.subcategory,
+      item.categoryLabel,
+      item.badge,
+      item.weave,
+      item.origin,
+      item.idealFor,
+      ...(Array.isArray(item.tags) ? item.tags : []),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    return haystack.includes(normalizedQuery);
+  });
+};
+

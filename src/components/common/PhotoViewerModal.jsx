@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   X,
   ChevronLeft,
@@ -11,6 +11,8 @@ import {
   MessageCircle,
   Sparkles,
   Image as ImageIcon,
+  Share2,
+  Check,
 } from 'lucide-react';
 import { Badge } from './Badge';
 import { Button } from './Button';
@@ -28,9 +30,16 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
   const photos = useMemo(() => getCatalogueItemPhotos(item), [item]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [zoomLevel, setZoomLevel] = useState(1);
+  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [loadedTick, setLoadedTick] = useState(0);
   const [erroredKey, setErroredKey] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
+
+  const touchSwipeStartRef = useRef(null);
+  const panStartRef = useRef(null);
+  const didDragRef = useRef(false);
 
   const activePhoto = photos[currentIndex] || null;
   const activeKey = activePhoto ? `${activePhoto.url}_${retryCount}` : '';
@@ -51,12 +60,14 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
   const handlePrev = useCallback(() => {
     if (photos.length <= 1) return;
     setZoomLevel(1);
+    setPanOffset({ x: 0, y: 0 });
     setCurrentIndex((prev) => (prev === 0 ? photos.length - 1 : prev - 1));
   }, [photos.length]);
 
   const handleNext = useCallback(() => {
     if (photos.length <= 1) return;
     setZoomLevel(1);
+    setPanOffset({ x: 0, y: 0 });
     setCurrentIndex((prev) => (prev === photos.length - 1 ? 0 : prev + 1));
   }, [photos.length]);
 
@@ -81,15 +92,123 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
   };
 
   const handleZoomOut = () => {
-    setZoomLevel((prev) => Math.max(1, Number((prev - 0.5).toFixed(2))));
+    setZoomLevel((prev) => {
+      const next = Math.max(1, Number((prev - 0.5).toFixed(2)));
+      if (next <= 1) {
+        setPanOffset({ x: 0, y: 0 });
+      }
+      return next;
+    });
   };
 
   const handleResetZoom = () => {
     setZoomLevel(1);
+    setPanOffset({ x: 0, y: 0 });
   };
 
   const handleImageToggleZoom = () => {
-    setZoomLevel((prev) => (prev > 1 ? 1 : 1.75));
+    if (didDragRef.current) {
+      didDragRef.current = false;
+      return;
+    }
+    setZoomLevel((prev) => {
+      if (prev > 1) {
+        setPanOffset({ x: 0, y: 0 });
+        return 1;
+      }
+      return 1.75;
+    });
+  };
+
+  const handleStageMouseDown = (e) => {
+    if (zoomLevel <= 1) return;
+    e.preventDefault();
+    didDragRef.current = false;
+    setIsDragging(true);
+    panStartRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: panOffset.x,
+      originY: panOffset.y,
+    };
+  };
+
+  const handleStageMouseMove = (e) => {
+    if (!panStartRef.current || zoomLevel <= 1) return;
+    const dx = e.clientX - panStartRef.current.startX;
+    const dy = e.clientY - panStartRef.current.startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+      didDragRef.current = true;
+    }
+    setPanOffset({
+      x: panStartRef.current.originX + dx,
+      y: panStartRef.current.originY + dy,
+    });
+  };
+
+  const handleStageMouseUp = () => {
+    panStartRef.current = null;
+    setIsDragging(false);
+  };
+
+  const handleStageTouchStart = (e) => {
+    const touch = e.touches?.[0];
+    if (!touch) return;
+    if (zoomLevel > 1) {
+      didDragRef.current = false;
+      panStartRef.current = {
+        startX: touch.clientX,
+        startY: touch.clientY,
+        originX: panOffset.x,
+        originY: panOffset.y,
+      };
+    } else if (photos.length > 1) {
+      touchSwipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+    }
+  };
+
+  const handleStageTouchMove = (e) => {
+    const touch = e.touches?.[0];
+    if (!touch || !panStartRef.current || zoomLevel <= 1) return;
+    const dx = touch.clientX - panStartRef.current.startX;
+    const dy = touch.clientY - panStartRef.current.startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+      didDragRef.current = true;
+    }
+    setPanOffset({
+      x: panStartRef.current.originX + dx,
+      y: panStartRef.current.originY + dy,
+    });
+  };
+
+  const handleStageTouchEnd = (e) => {
+    panStartRef.current = null;
+    if (zoomLevel <= 1 && touchSwipeStartRef.current && photos.length > 1) {
+      const touch = e.changedTouches?.[0];
+      if (touch) {
+        const dx = touch.clientX - touchSwipeStartRef.current.x;
+        const dy = touch.clientY - touchSwipeStartRef.current.y;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) handleNext();
+          else handlePrev();
+        }
+      }
+    }
+    touchSwipeStartRef.current = null;
+  };
+
+  const handleCopyItemLink = async () => {
+    if (typeof window === 'undefined' || !item?.id) return;
+    const shareUrl = `${window.location.origin}${window.location.pathname}?item=${encodeURIComponent(item.id)}`;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      }
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failures cleanly
+    }
   };
 
   const displayTitle = item.title || item.name || 'Boutique Item';
@@ -100,12 +219,12 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
       role="dialog"
       aria-modal="true"
       aria-label={`Photograph viewer for ${displayTitle}`}
-      className="fixed inset-0 z-50 bg-forest-950/92 backdrop-blur-md flex items-center justify-center p-0 sm:p-4 lg:p-8 animate-fade-in"
+      className="fixed inset-0 z-50 bg-forest-950/92 backdrop-blur-md flex items-center justify-center p-0 sm:p-4 lg:p-8 animate-modal-backdrop"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-5xl bg-ivory rounded-none sm:rounded-sm border-0 sm:border sm:border-gold/40 shadow-2xl flex flex-col overflow-hidden"
+        className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-5xl bg-ivory rounded-none sm:rounded-sm border-0 sm:border sm:border-gold/40 shadow-2xl flex flex-col overflow-hidden animate-modal-panel"
       >
         {/* Top Control Bar */}
         <div className="bg-forest-900 text-ivory px-4 sm:px-6 py-3.5 border-b border-gold/30 flex items-center justify-between gap-3 shrink-0">
@@ -240,8 +359,15 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
             </div>
           ) : (
             <div
-              className={`flex-1 w-full h-full overflow-auto p-3 sm:p-6 ${
-                zoomLevel === 1 ? 'flex items-center justify-center' : 'block text-center'
+              onMouseDown={handleStageMouseDown}
+              onMouseMove={handleStageMouseMove}
+              onMouseUp={handleStageMouseUp}
+              onMouseLeave={handleStageMouseUp}
+              onTouchStart={handleStageTouchStart}
+              onTouchMove={handleStageTouchMove}
+              onTouchEnd={handleStageTouchEnd}
+              className={`flex-1 w-full h-full overflow-hidden p-3 sm:p-6 flex items-center justify-center ${
+                zoomLevel > 1 ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
               }`}
             >
               {isLoading && (
@@ -258,6 +384,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                 src={activePhoto.url}
                 alt={`${displayTitle} — authentic boutique photograph ${currentIndex + 1}`}
                 onClick={handleImageToggleZoom}
+                draggable={false}
                 onLoad={() => {
                   loadedPhotoCache.add(activePhoto.url);
                   setLoadedTick((t) => t + 1);
@@ -265,18 +392,14 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                 onError={() => {
                   setErroredKey(activeKey);
                 }}
-                style={
-                  zoomLevel === 1
-                    ? { maxHeight: '68vh', maxWidth: '100%' }
-                    : {
-                        height: `${Math.round(zoomLevel * 65)}vh`,
-                        width: 'auto',
-                        maxWidth: 'none',
-                        maxHeight: 'none',
-                      }
-                }
-                className={`object-contain rounded-xs shadow-2xl mx-auto select-none transition-all duration-200 ${
-                  zoomLevel > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
+                style={{
+                  maxHeight: '68vh',
+                  maxWidth: '100%',
+                  transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomLevel})`,
+                  transition: isDragging ? 'none' : 'transform 200ms ease-out, opacity 220ms ease-out',
+                }}
+                className={`object-contain rounded-xs shadow-2xl mx-auto select-none animate-photo-fade ${
+                  zoomLevel === 1 ? 'cursor-zoom-in' : ''
                 } ${isLoading ? 'opacity-0' : 'opacity-100'}`}
               />
             </div>
@@ -323,19 +446,22 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
               )}
             </div>
             <p className="text-[11px] text-chocolate-500 font-sans">
-              Unaltered original photograph • Tap or use + / - to zoom
+              {zoomLevel > 1
+                ? 'Drag to inspect details • Click Reset or tap to fit'
+                : 'Unaltered original photograph • Tap image to zoom or swipe'}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {photos.length > 1 && (
-              <div className="flex items-center gap-1 mr-2">
+              <div className="flex items-center gap-1 mr-1">
                 {photos.map((_, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => {
                       setZoomLevel(1);
+                      setPanOffset({ x: 0, y: 0 });
                       setCurrentIndex(idx);
                     }}
                     aria-label={`View photo ${idx + 1}`}
@@ -347,6 +473,27 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                   />
                 ))}
               </div>
+            )}
+
+            {item?.id && (
+              <button
+                type="button"
+                onClick={handleCopyItemLink}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-cream hover:bg-cream-muted text-chocolate-800 border border-cream-border text-xs font-medium font-sans transition-colors cursor-pointer"
+                title="Copy direct link to this item"
+              >
+                {linkCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-700" />
+                    <span className="text-emerald-800">Link Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="h-3.5 w-3.5 text-forest-800" />
+                    <span>Share Link</span>
+                  </>
+                )}
+              </button>
             )}
 
             {inquiryHref && (

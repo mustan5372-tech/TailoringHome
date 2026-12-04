@@ -82,10 +82,15 @@ export const QuickNavWidget = () => {
     scrollToFooter();
   };
 
+  const hasMobileActionBar =
+    location.pathname === ROUTES.TAILORING || location.pathname === ROUTES.FABRIC;
+
   return (
     <div
       ref={widgetRef}
-      className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end gap-2.5 print:hidden select-none"
+      className={`fixed right-4 sm:right-6 z-40 flex flex-col items-end gap-2.5 print:hidden select-none ${
+        hasMobileActionBar ? 'bottom-16 md:bottom-6' : 'bottom-5 sm:bottom-6'
+      }`}
     >
       {/* Quick Navigation Popover Menu */}
       {isOpen && (

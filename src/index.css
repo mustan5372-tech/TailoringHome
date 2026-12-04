@@ -152,6 +152,48 @@
   }
 }
 
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes photoFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tabPanelFade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Hero Section Subtle Staggered Entrance */
 .animate-hero-bg {
   animation: heroBgZoom 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -181,6 +223,47 @@
 /* Mobile Navigation Drawer Entrance */
 .animate-drawer-in {
   animation: slideDownFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Modal, Lightbox & Tab Transition Utilities */
+.animate-modal-backdrop {
+  animation: modalFadeIn 0.2s ease-out both;
+}
+
+.animate-modal-panel {
+  animation: modalPanelIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-photo-fade {
+  animation: photoFadeIn 0.22s ease-out both;
+}
+
+.animate-tab-fade {
+  animation: tabPanelFade 0.2s ease-out both;
+}
+
+/* Editorial Gold Thread Underline on Hover */
+.gold-underline-hover {
+  position: relative;
+  display: inline-block;
+}
+
+.gold-underline-hover::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: var(--color-gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.gold-underline-hover:hover::after {
+  transform: scaleX(1);
 }
 
 /* Scroll Reveal Elements Base Styles */
@@ -243,8 +326,9 @@
 
 @media (hover: hover) and (pointer: fine) {
   .card-hover-boutique:hover {
-    transform: translateY(-4px);
+    transform: translateY(-3px);
     box-shadow: var(--shadow-boutique-md);
+    border-color: rgba(197, 160, 89, 0.65);
   }
 }
 
@@ -269,10 +353,18 @@
   .animate-hero-subtitle,
   .animate-hero-cta,
   .animate-hero-highlights,
-  .animate-drawer-in {
+  .animate-drawer-in,
+  .animate-modal-backdrop,
+  .animate-modal-panel,
+  .animate-photo-fade,
+  .animate-tab-fade {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .gold-underline-hover::after {
+    transition: none !important;
   }
 
   .card-hover-boutique:hover {

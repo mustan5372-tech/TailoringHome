@@ -43,12 +43,12 @@ export const CatalogueItemCard = ({
     <Card
       variant="default"
       padding="none"
-      className={`flex flex-col justify-between transition-all duration-300 h-full bg-ivory-50 ${
+      className={`card-hover-boutique flex flex-col justify-between h-full bg-ivory-50 group ${
         isHighlighted
-          ? 'border-2 border-gold/60 shadow-xs hover:border-gold hover:shadow-boutique-md ring-1 ring-gold/20'
+          ? 'border-2 border-gold/60 shadow-xs hover:border-gold ring-1 ring-gold/20'
           : isSchool
-          ? 'border-2 border-forest-200 hover:border-forest-600 shadow-xs hover:shadow-boutique-md'
-          : 'border border-cream-border hover:border-forest-600/60 hover:shadow-boutique-md'
+          ? 'border-2 border-forest-200 hover:border-forest-600 shadow-xs'
+          : 'border border-cream-border hover:border-gold/70'
       }`}
     >
       {/* Top Heritage Accent Bar (Deep Forest Green + Champagne Gold) */}
@@ -152,8 +152,23 @@ export const CatalogueItemCard = ({
         </div>
       </div>
 
-      {/* Action Controls: Prominent "View Photo" + Inquiry */}
+      {/* Action Controls: Photo Indicator + Prominent "View Photo" + Inquiry */}
       <div className={`${isSchool ? 'p-6 sm:p-7 pt-0' : 'p-5 sm:p-6 pt-0'} space-y-2.5 mt-auto`}>
+        <div className="flex items-center justify-between text-[11px] font-sans px-0.5">
+          {photoCount > 0 ? (
+            <span className="inline-flex items-center gap-1.5 text-forest-800 font-medium">
+              <span className="h-2 w-2 rounded-full bg-gold ring-2 ring-gold/25 shrink-0" />
+              <span>
+                {photoCount === 1
+                  ? 'Original Photo Available'
+                  : `${photoCount} Original Photos`}
+              </span>
+            </span>
+          ) : (
+            <span className="text-chocolate-400 italic">Workshop photo pending</span>
+          )}
+        </div>
+
         <Button
           type="button"
           variant="forest"

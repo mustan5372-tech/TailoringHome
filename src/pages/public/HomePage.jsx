@@ -385,16 +385,19 @@ export const HomePage = () => {
           )}
 
           {/* Tailoring Category Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div
+            key={`${activeTailoringFilter}-${tailoringPage}`}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-tab-fade"
+          >
             {paginatedTailoring.map((item, idx) => (
               <ScrollReveal key={item.id} delay={((idx % 4) + 1) * 70} className="h-full">
                 <Card
                   variant="default"
                   padding="none"
-                  className={`overflow-hidden flex flex-col justify-between transition-all duration-300 h-full ${
+                  className={`card-hover-boutique overflow-hidden flex flex-col justify-between h-full ${
                     item.isCommunitySpecial
-                      ? 'border-2 border-gold/50 shadow-xs hover:border-gold hover:shadow-md ring-1 ring-gold/20'
-                      : 'border border-cream-border hover:border-chocolate-300 hover:shadow-xs'
+                      ? 'border-2 border-gold/50 shadow-xs hover:border-gold ring-1 ring-gold/20'
+                      : 'border border-cream-border hover:border-gold/60'
                   }`}
                 >
                 <div>
@@ -544,16 +547,19 @@ export const HomePage = () => {
         )}
 
         {/* Fabric Category Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div
+          key={`${activeFabricFilter}-${fabricPage}`}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-tab-fade"
+        >
           {paginatedFabric.map((fabric, idx) => (
             <ScrollReveal key={fabric.id} delay={((idx % 4) + 1) * 70} className="h-full">
               <Card
                 variant="default"
                 padding="none"
-                className={`overflow-hidden flex flex-col justify-between transition-all duration-300 h-full ${
+                className={`card-hover-boutique overflow-hidden flex flex-col justify-between h-full ${
                   fabric.isCommunitySpecial
-                    ? 'border-2 border-gold/50 shadow-xs hover:border-gold hover:shadow-md ring-1 ring-gold/20'
-                    : 'border border-cream-border hover:border-chocolate-300 hover:shadow-xs'
+                    ? 'border-2 border-gold/50 shadow-xs hover:border-gold ring-1 ring-gold/20'
+                    : 'border border-cream-border hover:border-gold/60'
                 }`}
               >
               <div>

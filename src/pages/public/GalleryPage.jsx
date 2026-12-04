@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Eye,
   X,
@@ -14,6 +14,8 @@ import {
   Filter,
   ArrowRight,
   Camera,
+  Share2,
+  Check,
 } from 'lucide-react';
 
 import {
@@ -39,6 +41,10 @@ export const GalleryPage = () => {
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [searchParams] = useSearchParams();
+  const initialDeepLinkRef = useRef(searchParams.get('item'));
+  const lightboxTouchStartRef = useRef(null);
   const ITEMS_PER_PAGE = 6;
 
   // Load published original uploads from Firebase (zero fake fallback items)
@@ -51,9 +57,19 @@ export const GalleryPage = () => {
           fetchSiteSettings(),
         ]);
         if (isMounted) {
-          setItems(Array.isArray(galleryRes?.items) ? galleryRes.items : []);
+          const fetchedItems = Array.isArray(galleryRes?.items) ? galleryRes.items : [];
+          setItems(fetchedItems);
           if (settingsRes) {
             setSiteSettings(settingsRes);
+          }
+          const requestedId = initialDeepLinkRef.current;
+          if (requestedId) {
+            initialDeepLinkRef.current = null;
+            const idx = fetchedItems.findIndex((it) => it.id === requestedId);
+            if (idx >= 0) {
+              setActiveFilter('all');
+              setSelectedItemIndex(idx);
+            }
           }
           setLoading(false);
         }
@@ -312,7 +328,10 @@ export const GalleryPage = () => {
             </div>
           </div>
         ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+        <div
+          key={`${activeFilter}-${currentPage}`}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 animate-tab-fade"
+        >
           {paginatedItems.map((item, idx) => {
             const globalIndex = (currentPage - 1) * ITEMS_PER_PAGE + idx;
             const itemDetails = Array.isArray(item.details) ? item.details : [];
@@ -322,10 +341,10 @@ export const GalleryPage = () => {
                 <Card
                   variant="default"
                   padding="none"
-                  className={`overflow-hidden flex flex-col justify-between transition-all duration-300 group h-full ${
+                  className={`card-hover-boutique overflow-hidden flex flex-col justify-between group h-full ${
                     item.isCommunitySpecial
-                      ? 'border-2 border-gold/50 shadow-xs hover:border-gold hover:shadow-boutique-md ring-1 ring-gold/20'
-                      : 'border border-cream-border hover:border-chocolate-300 hover:shadow-boutique-md'
+                      ? 'border-2 border-gold/50 shadow-xs hover:border-gold ring-1 ring-gold/20'
+                      : 'border border-cream-border hover:border-gold/60'
                   }`}
                 >
                   <div>
@@ -467,12 +486,12 @@ export const GalleryPage = () => {
           role="dialog"
           aria-modal="true"
           aria-label={selectedItem.title}
-          className="fixed inset-0 z-50 bg-chocolate-950/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 lg:p-10 animate-fade-in"
+          className="fixed inset-0 z-50 bg-chocolate-950/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 lg:p-10 animate-modal-backdrop"
           onClick={handleCloseModal}
         >
           {/* Modal Container */}
           <div
-            className="bg-white rounded-sm border border-gold/40 shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto relative z-10 flex flex-col lg:flex-row"
+            className="bg-white rounded-sm border border-gold/40 shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto relative z-10 flex flex-col lg:flex-row animate-modal-panel"
             onClick={(e) => e.stopPropagation()} // Prevent backdrop click when clicking inside modal
           >
             {/* Top Close Button (Visible on all viewports) */}
@@ -485,13 +504,35 @@ export const GalleryPage = () => {
               <X className="h-5 w-5" />
             </button>
 
-            {/* Left Column: High-Resolution Image Presentation */}
-            <div className="lg:w-3/5 bg-chocolate-950 relative flex items-center justify-center min-h-[300px] lg:min-h-[500px]">
+            {/* Left Column: High-Resolution Image Presentation (Supports Touch Swipe) */}
+            <div
+              onTouchStart={(e) => {
+                const t = e.touches?.[0];
+                if (t && filteredItems.length > 1) {
+                  lightboxTouchStartRef.current = { x: t.clientX, y: t.clientY };
+                }
+              }}
+              onTouchEnd={(e) => {
+                if (!lightboxTouchStartRef.current || filteredItems.length <= 1) return;
+                const t = e.changedTouches?.[0];
+                if (t) {
+                  const dx = t.clientX - lightboxTouchStartRef.current.x;
+                  const dy = t.clientY - lightboxTouchStartRef.current.y;
+                  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+                    if (dx < 0) handleNextItem();
+                    else handlePrevItem();
+                  }
+                }
+                lightboxTouchStartRef.current = null;
+              }}
+              className="lg:w-3/5 bg-chocolate-950 relative flex items-center justify-center min-h-[300px] lg:min-h-[500px]"
+            >
               {selectedItem.image ? (
                 <img
+                  key={selectedItem.id || selectedItem.image}
                   src={selectedItem.image}
                   alt={selectedItem.title}
-                  className="w-full h-full object-cover max-h-[550px]"
+                  className="w-full h-full object-cover max-h-[550px] animate-photo-fade"
                 />
               ) : (
                 <div className="w-full h-full min-h-[300px] lg:min-h-[500px] flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-chocolate-900 via-chocolate-950 to-maroon-950">
@@ -606,6 +647,38 @@ export const GalleryPage = () => {
 
               {/* Bottom Actions */}
               <div className="pt-4 border-t border-cream-border space-y-2.5">
+                {selectedItem?.id && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (typeof window === 'undefined') return;
+                      const url = `${window.location.origin}${window.location.pathname}?item=${encodeURIComponent(selectedItem.id)}`;
+                      try {
+                        if (navigator?.clipboard?.writeText) {
+                          await navigator.clipboard.writeText(url);
+                        }
+                        setLinkCopied(true);
+                        setTimeout(() => setLinkCopied(false), 2000);
+                      } catch {
+                        // Clipboard blocked cleanly
+                      }
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-sm bg-cream hover:bg-cream-muted text-chocolate-800 border border-cream-border text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    {linkCopied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-700" />
+                        <span className="text-emerald-800">Direct Link Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="h-3.5 w-3.5 text-forest-800" />
+                        <span>Copy Link to Share</span>
+                      </>
+                    )}
+                  </button>
+                )}
+
                 <Button
                   to={getWhatsAppInquiryUrl(selectedItem.inquirySubject) ? undefined : ROUTES.CONTACT}
                   href={getWhatsAppInquiryUrl(selectedItem.inquirySubject) || undefined}
