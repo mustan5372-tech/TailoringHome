@@ -167,15 +167,15 @@ export const Navbar = () => {
           </div>
         </div>
 
-        {/* Mobile Drawer Navigation with Liquid Glass Card */}
+        {/* Mobile Drawer Navigation (Solid Crisp Ivory Card) */}
         {mobileMenuOpen && (
-          <div className="lg:hidden mt-2 liquid-glass rounded-3xl shadow-2xl px-4 pt-3.5 pb-5 space-y-1.5 max-h-[calc(100vh-6rem)] overflow-y-auto animate-drawer-in">
+          <div className="lg:hidden mt-2 bg-ivory border border-gold/40 rounded-3xl shadow-2xl px-4 pt-3.5 pb-5 space-y-1.5 max-h-[calc(100vh-6rem)] overflow-y-auto animate-drawer-in">
             {/* Quick Dual-Shop Highlight Pills */}
-            <div className="grid grid-cols-2 gap-2 pb-3 mb-2 border-b border-chocolate-200/40">
+            <div className="grid grid-cols-2 gap-2 pb-3 mb-2 border-b border-cream-border">
               <Link
                 to={ROUTES.TAILORING}
                 onClick={closeMenu}
-                className="flex items-center justify-center gap-2 p-2.5 rounded-full bg-maroon-50/80 backdrop-blur-md border border-maroon-200/60 text-maroon-800 text-xs font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
+                className="flex items-center justify-center gap-2 p-2.5 rounded-full bg-maroon-50 border border-maroon-200 text-maroon-800 text-xs font-semibold shadow-2xs"
               >
                 <Scissors className="h-4 w-4" />
                 <span>Tailoring Home</span>
@@ -183,7 +183,7 @@ export const Navbar = () => {
               <Link
                 to={ROUTES.FABRIC}
                 onClick={closeMenu}
-                className="flex items-center justify-center gap-2 p-2.5 rounded-full bg-chocolate-50/80 backdrop-blur-md border border-chocolate-200/60 text-chocolate-800 text-xs font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
+                className="flex items-center justify-center gap-2 p-2.5 rounded-full bg-chocolate-50 border border-chocolate-200 text-chocolate-800 text-xs font-semibold shadow-2xs"
               >
                 <Layers className="h-4 w-4" />
                 <span>Fabric Home</span>
@@ -199,8 +199,8 @@ export const Navbar = () => {
                 className={({ isActive }) =>
                   `block px-4 py-2.5 text-base font-medium rounded-full transition-all ${
                     isActive
-                      ? 'bg-maroon-800/10 text-maroon-800 font-semibold border border-maroon-200/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
-                      : 'text-chocolate-800 hover:bg-ivory/75'
+                      ? 'bg-maroon-50 text-maroon-800 font-semibold border border-maroon-200 shadow-2xs'
+                      : 'text-chocolate-800 hover:bg-cream-soft'
                   }`
                 }
               >
@@ -208,14 +208,14 @@ export const Navbar = () => {
               </NavLink>
             ))}
 
-            <div className="pt-3 pb-1 border-t border-chocolate-200/40 space-y-2">
+            <div className="pt-3 pb-1 border-t border-cream-border space-y-2">
               <button
                 type="button"
                 onClick={() => {
                   closeMenu();
                   scrollToFooter();
                 }}
-                className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-medium text-chocolate-700 hover:text-maroon-800 rounded-full bg-ivory/60 hover:bg-ivory/90 border border-white/75"
+                className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-medium text-chocolate-700 hover:text-maroon-800 rounded-full bg-cream hover:bg-cream-soft border border-cream-border"
               >
                 <span className="flex items-center gap-2">
                   <ArrowDown className="h-4 w-4 text-gold" />
@@ -227,7 +227,7 @@ export const Navbar = () => {
               <Link
                 to={ROUTES.ADMIN.DASHBOARD}
                 onClick={closeMenu}
-                className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-medium text-chocolate-700 hover:text-chocolate-900 rounded-full bg-ivory/60 hover:bg-ivory/90 border border-white/75"
+                className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-medium text-chocolate-700 hover:text-chocolate-900 rounded-full bg-cream hover:bg-cream-soft border border-cream-border"
               >
                 <span className="flex items-center gap-2">
                   <Shield className="h-4 w-4 text-chocolate-500" />
@@ -239,7 +239,7 @@ export const Navbar = () => {
               <Link
                 to="/contact#enquiry-form"
                 onClick={closeMenu}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-ivory bg-maroon-800/92 hover:bg-maroon-700 rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] uppercase tracking-wider"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-ivory bg-maroon-800 hover:bg-maroon-700 rounded-full shadow-xs uppercase tracking-wider"
               >
                 <PhoneCall className="h-4 w-4 text-gold-light" />
                 <span>Book a Consultation</span>

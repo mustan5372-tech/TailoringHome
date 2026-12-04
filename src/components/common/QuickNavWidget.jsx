@@ -9,6 +9,8 @@ import {
   Sparkles,
   ArrowDown,
   X,
+  Info,
+  Phone,
 } from 'lucide-react';
 import { scrollToTop, scrollToFooter, scrollToTarget } from '../../utils/scrollUtils';
 import { ROUTES } from '../../constants/navigation';
@@ -92,14 +94,14 @@ export const QuickNavWidget = () => {
         hasMobileActionBar ? 'bottom-16 md:bottom-6' : 'bottom-5 sm:bottom-6'
       }`}
     >
-      {/* Quick Navigation Popover Menu */}
+      {/* Quick Navigation Popover Menu (Solid Crisp Ivory Card) */}
       {isOpen && (
         <div
           role="dialog"
           aria-label="Quick section navigation"
-          className="w-64 liquid-glass rounded-3xl border border-white/80 p-3.5 text-chocolate-900 animate-in fade-in zoom-in-95 duration-150 mb-1"
+          className="w-68 sm:w-72 bg-ivory rounded-3xl border-2 border-gold/45 shadow-2xl p-3.5 text-chocolate-900 animate-in fade-in zoom-in-95 duration-150 mb-1"
         >
-          <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-chocolate-200/40">
+          <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-cream-border">
             <div className="flex items-center gap-1.5 text-xs font-serif font-bold text-maroon-800 tracking-wide uppercase">
               <Compass className="h-3.5 w-3.5 text-gold" />
               <span>Quick Navigation</span>
@@ -107,21 +109,21 @@ export const QuickNavWidget = () => {
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="p-1 rounded-full text-chocolate-500 hover:text-chocolate-800 hover:bg-ivory/80"
+              className="p-1 rounded-full text-chocolate-500 hover:text-chocolate-800 hover:bg-cream cursor-pointer"
               aria-label="Close navigation menu"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="space-y-1 text-xs font-sans">
+          <div className="space-y-1 text-xs font-sans max-h-[65vh] overflow-y-auto pr-0.5">
             <button
               type="button"
               onClick={() => handleNavigate(ROUTES.HOME)}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors cursor-pointer ${
                 location.pathname === ROUTES.HOME
-                  ? 'bg-maroon-800/10 text-maroon-800 font-semibold border border-maroon-200/70'
-                  : 'text-chocolate-800 hover:bg-ivory/75 hover:text-maroon-800'
+                  ? 'bg-maroon-50 text-maroon-800 font-semibold border border-maroon-200'
+                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
               }`}
             >
               <Home className="h-4 w-4 text-chocolate-500 shrink-0" />
@@ -134,10 +136,10 @@ export const QuickNavWidget = () => {
             <button
               type="button"
               onClick={() => handleNavigate(ROUTES.TAILORING, 'tailoring-hero')}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors cursor-pointer ${
                 location.pathname === ROUTES.TAILORING
-                  ? 'bg-maroon-800/10 text-maroon-800 font-semibold border border-maroon-200/70'
-                  : 'text-chocolate-800 hover:bg-ivory/75 hover:text-maroon-800'
+                  ? 'bg-maroon-50 text-maroon-800 font-semibold border border-maroon-200'
+                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
               }`}
             >
               <Scissors className="h-4 w-4 text-maroon-700 shrink-0" />
@@ -150,10 +152,10 @@ export const QuickNavWidget = () => {
             <button
               type="button"
               onClick={() => handleNavigate(ROUTES.FABRIC, 'fabric-hero')}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors cursor-pointer ${
                 location.pathname === ROUTES.FABRIC
-                  ? 'bg-maroon-800/10 text-maroon-800 font-semibold border border-maroon-200/70'
-                  : 'text-chocolate-800 hover:bg-ivory/75 hover:text-maroon-800'
+                  ? 'bg-maroon-50 text-maroon-800 font-semibold border border-maroon-200'
+                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
               }`}
             >
               <Layers className="h-4 w-4 text-chocolate-600 shrink-0" />
@@ -166,10 +168,10 @@ export const QuickNavWidget = () => {
             <button
               type="button"
               onClick={() => handleNavigate(ROUTES.GALLERY, 'gallery-hero')}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors cursor-pointer ${
                 location.pathname === ROUTES.GALLERY
-                  ? 'bg-maroon-800/10 text-maroon-800 font-semibold border border-maroon-200/70'
-                  : 'text-chocolate-800 hover:bg-ivory/75 hover:text-maroon-800'
+                  ? 'bg-maroon-50 text-maroon-800 font-semibold border border-maroon-200'
+                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
               }`}
             >
               <Sparkles className="h-4 w-4 text-gold shrink-0" />
@@ -179,17 +181,49 @@ export const QuickNavWidget = () => {
               </div>
             </button>
 
+            <button
+              type="button"
+              onClick={() => handleNavigate(ROUTES.ABOUT, 'about-hero')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors cursor-pointer ${
+                location.pathname === ROUTES.ABOUT
+                  ? 'bg-maroon-50 text-maroon-800 font-semibold border border-maroon-200'
+                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
+              }`}
+            >
+              <Info className="h-4 w-4 text-forest-800 shrink-0" />
+              <div className="flex-1">
+                <span className="block font-medium">About Us</span>
+                <span className="text-[10px] text-chocolate-500">Twin-Atelier Heritage</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleNavigate(ROUTES.CONTACT, 'contact-hero')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors cursor-pointer ${
+                location.pathname === ROUTES.CONTACT
+                  ? 'bg-maroon-50 text-maroon-800 font-semibold border border-maroon-200'
+                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
+              }`}
+            >
+              <Phone className="h-4 w-4 text-emerald-700 shrink-0" />
+              <div className="flex-1">
+                <span className="block font-medium">Contact Page</span>
+                <span className="text-[10px] text-chocolate-500">Phones, WhatsApp &amp; Directions</span>
+              </div>
+            </button>
+
             {/* Direct Footer Access */}
-            <div className="pt-2 mt-1 border-t border-chocolate-200/40">
+            <div className="pt-2 mt-1 border-t border-cream-border">
               <button
                 type="button"
                 onClick={handleGoToFooter}
-                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-left bg-chocolate-900/90 text-ivory hover:bg-chocolate-800 transition-colors shadow-[inset_0_1px_0_rgba(223,199,143,0.3)] font-semibold"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-left bg-chocolate-900 text-ivory hover:bg-chocolate-800 transition-colors shadow-xs font-semibold cursor-pointer"
               >
                 <ArrowDown className="h-4 w-4 text-gold shrink-0" />
                 <div className="flex-1">
                   <span className="block">Go to Footer</span>
-                  <span className="text-[10px] text-ivory/70">Contact, Hours & Info</span>
+                  <span className="text-[10px] text-ivory/75">Address, Contacts &amp; Info</span>
                 </div>
               </button>
             </div>
