@@ -13,6 +13,7 @@ import {
   Scissors,
   Filter,
   ArrowRight,
+  Camera,
 } from 'lucide-react';
 
 import {
@@ -32,14 +33,15 @@ import { fetchSiteSettings } from '../../services/firebase/settings.service';
 export const GalleryPage = () => {
   const { header, filterTabs, consultationBanner } = galleryContent;
 
-  const [items, setItems] = useState(galleryContent.items);
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [siteSettings, setSiteSettings] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 6;
 
-  // Load published items from Firebase (with graceful fallback to baseline content)
+  // Load published original uploads from Firebase (zero fake fallback items)
   useEffect(() => {
     let isMounted = true;
     const loadPublicData = async () => {
@@ -49,15 +51,18 @@ export const GalleryPage = () => {
           fetchSiteSettings(),
         ]);
         if (isMounted) {
-          if (galleryRes?.items && galleryRes.items.length > 0) {
-            setItems(galleryRes.items);
-          }
+          setItems(Array.isArray(galleryRes?.items) ? galleryRes.items : []);
           if (settingsRes) {
             setSiteSettings(settingsRes);
           }
+          setLoading(false);
         }
       } catch (err) {
-        console.warn('[GalleryPage] Live fetch error, keeping baseline:', err);
+        console.warn('[GalleryPage] Live fetch error:', err);
+        if (isMounted) {
+          setItems([]);
+          setLoading(false);
+        }
       }
     };
 
@@ -267,9 +272,51 @@ export const GalleryPage = () => {
         </ScrollReveal>
 
         {/* Gallery Image Grid with Consistent Spacing & Aspect Ratios */}
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            {[1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="bg-white rounded-sm border border-cream-border overflow-hidden shadow-xs animate-pulse"
+              >
+                <div className="aspect-video bg-cream/80" />
+                <div className="p-6 space-y-3">
+                  <div className="h-4 bg-cream rounded w-1/3" />
+                  <div className="h-5 bg-cream/90 rounded w-3/4" />
+                  <div className="h-3 bg-cream/70 rounded w-full" />
+                  <div className="h-3 bg-cream/70 rounded w-2/3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="bg-white/90 border border-dashed border-cream-border rounded-sm py-14 px-6 text-center max-w-2xl mx-auto space-y-4">
+            <div className="h-14 w-14 rounded-full bg-cream border border-gold/40 flex items-center justify-center mx-auto text-forest-800">
+              <Camera className="h-7 w-7" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="font-serif text-xl font-bold text-chocolate-900">
+                Gallery Showcase Being Curated
+              </h3>
+              <p className="text-xs sm:text-sm text-chocolate-600 font-sans leading-relaxed">
+                Only original workshop photographs are displayed here. Fresh uploads from Tailoring Home and Fabric Home will appear automatically as they are published.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Button to={ROUTES.TAILORING} variant="forest" size="sm">
+                Explore Tailoring Home
+              </Button>
+              <Button to={ROUTES.FABRIC} variant="outline" size="sm">
+                Explore Fabric Home
+              </Button>
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
           {paginatedItems.map((item, idx) => {
             const globalIndex = (currentPage - 1) * ITEMS_PER_PAGE + idx;
+            const itemDetails = Array.isArray(item.details) ? item.details : [];
+            const itemTags = Array.isArray(item.tags) ? item.tags : [];
             return (
               <ScrollReveal key={item.id} delay={(idx % 3) * 80}>
                 <Card
@@ -321,15 +368,9 @@ export const GalleryPage = () => {
                       {item.badge}
                     </Badge>
 
-                    {item.image ? (
-                      <span className="text-[10px] text-maroon-700 font-sans font-semibold tracking-wide">
-                        Boutique Photo
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-chocolate-400 font-sans tracking-wide">
-                        Archive Placeholder
-                      </span>
-                    )}
+                    <span className="text-[10px] text-maroon-700 font-sans font-semibold tracking-wide">
+                      Original Photo
+                    </span>
                   </div>
 
                   <h3 className="font-serif font-bold text-lg text-chocolate-900 mb-2 group-hover:text-maroon-900 transition-colors">
@@ -341,26 +382,30 @@ export const GalleryPage = () => {
                   </p>
 
                   {/* Highlights Checklist */}
-                  <div className="space-y-1.5 pt-3 border-t border-cream-border text-[11px] text-chocolate-700 font-sans">
-                    {item.details.slice(0, 3).map((detail, dIdx) => (
-                      <div key={dIdx} className="flex items-start gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-gold-dark shrink-0 mt-0.5" />
-                        <span>{detail}</span>
-                      </div>
-                    ))}
-                  </div>
+                  {itemDetails.length > 0 && (
+                    <div className="space-y-1.5 pt-3 border-t border-cream-border text-[11px] text-chocolate-700 font-sans">
+                      {itemDetails.slice(0, 3).map((detail, dIdx) => (
+                        <div key={dIdx} className="flex items-start gap-2">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-gold-dark shrink-0 mt-0.5" />
+                          <span>{detail}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Tags */}
-                  <div className="flex flex-wrap gap-1.5 pt-4 mt-3 border-t border-cream-border">
-                    {item.tags.map((tag, tIdx) => (
-                      <span
-                        key={tIdx}
-                        className="text-[10px] font-medium px-2 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+                  {itemTags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-4 mt-3 border-t border-cream-border">
+                      {itemTags.map((tag, tIdx) => (
+                        <span
+                          key={tIdx}
+                          className="text-[10px] font-medium px-2 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -368,7 +413,7 @@ export const GalleryPage = () => {
               <div className="p-5 sm:p-6 pt-0 flex items-center justify-between gap-3 border-t border-cream-border/60 mt-2">
                 <button
                   type="button"
-                  onClick={() => handleOpenModal(idx)}
+                  onClick={() => handleOpenModal(globalIndex)}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-chocolate-800 hover:text-maroon-900 transition-colors cursor-pointer py-1"
                 >
                   <Eye className="h-3.5 w-3.5" />
@@ -400,6 +445,7 @@ export const GalleryPage = () => {
         );
       })}
         </div>
+        )}
 
         {/* Pagination Controls */}
         <Pagination
@@ -467,15 +513,9 @@ export const GalleryPage = () => {
 
               {/* Watermark Tag */}
               <div className="absolute bottom-3 left-3 z-10">
-                {selectedItem.image ? (
-                  <Badge variant="gold" size="xs">
-                    Actual Boutique Creation
-                  </Badge>
-                ) : (
-                  <Badge variant="dark" size="xs">
-                    Archive Placeholder
-                  </Badge>
-                )}
+                <Badge variant="gold" size="xs">
+                  Actual Boutique Creation
+                </Badge>
               </div>
 
               {/* Prev / Next Navigation Arrows within Image Frame */}
@@ -535,29 +575,33 @@ export const GalleryPage = () => {
                 </p>
 
                 {/* Craftsmanship Specifications Checklist */}
-                <div className="space-y-2 pt-3 border-t border-cream-border text-xs text-chocolate-700 font-sans">
-                  <div className="text-[11px] uppercase tracking-wider font-semibold text-chocolate-900">
-                    Craftsmanship Highlights:
-                  </div>
-                  {selectedItem.details.map((detail, dIdx) => (
-                    <div key={dIdx} className="flex items-start gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-gold-dark shrink-0 mt-0.5" />
-                      <span>{detail}</span>
+                {Array.isArray(selectedItem.details) && selectedItem.details.length > 0 && (
+                  <div className="space-y-2 pt-3 border-t border-cream-border text-xs text-chocolate-700 font-sans">
+                    <div className="text-[11px] uppercase tracking-wider font-semibold text-chocolate-900">
+                      Craftsmanship Highlights:
                     </div>
-                  ))}
-                </div>
+                    {selectedItem.details.map((detail, dIdx) => (
+                      <div key={dIdx} className="flex items-start gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-gold-dark shrink-0 mt-0.5" />
+                        <span>{detail}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {/* Tags */}
-                <div className="flex flex-wrap gap-1.5 pt-3 border-t border-cream-border">
-                  {selectedItem.tags.map((tag, tIdx) => (
-                    <span
-                      key={tIdx}
-                      className="text-[10px] font-medium px-2 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                {Array.isArray(selectedItem.tags) && selectedItem.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-3 border-t border-cream-border">
+                    {selectedItem.tags.map((tag, tIdx) => (
+                      <span
+                        key={tIdx}
+                        className="text-[10px] font-medium px-2 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Bottom Actions */}

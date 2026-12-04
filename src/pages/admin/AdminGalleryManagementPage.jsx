@@ -31,7 +31,6 @@ import {
   toggleGalleryPublishStatus,
   replaceGalleryImage,
   removeGalleryImage,
-  seedBaselineGallery,
 } from '../../services/firebase/gallery.service';
 
 import { Card } from '../../components/common/Card';
@@ -115,9 +114,6 @@ export const AdminGalleryManagementPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
   const uploadCancelRef = useRef(null);
-
-  // Seed state
-  const [isSeeding, setIsSeeding] = useState(false);
 
   // Load items from Firestore
   const loadGalleryItems = useCallback(async () => {
@@ -480,33 +476,6 @@ export const AdminGalleryManagementPage = () => {
     }
   };
 
-  // Handle Seed Baseline
-  const handleSeedBaseline = async () => {
-    if (!isSuperOrOps) {
-      setError('Only Super Administrators or Operations Administrators can seed gallery items.');
-      return;
-    }
-
-    if (!window.confirm('Seed showcase gallery with default boutique collections (16 items)?')) {
-      return;
-    }
-
-    setIsSeeding(true);
-    try {
-      const res = await seedBaselineGallery({ user, role });
-      if (res.success) {
-        triggerSuccess(res.message);
-        await loadGalleryItems();
-      } else {
-        setError(res.message);
-      }
-    } catch (err) {
-      setError(err.message || 'Failed to seed baseline gallery.');
-    } finally {
-      setIsSeeding(false);
-    }
-  };
-
   return (
     <div className="space-y-6 max-w-7xl mx-auto font-sans">
       {/* Standardized Header */}
@@ -741,8 +710,8 @@ export const AdminGalleryManagementPage = () => {
           <div className="max-w-md mx-auto space-y-1">
             <h3 className="font-serif font-bold text-lg text-chocolate-900">Showcase Gallery is Empty</h3>
             <p className="text-xs text-chocolate-600 leading-relaxed">
-              No gallery items currently exist in the database. You can start by uploading your first boutique
-              photograph or seed the gallery with baseline collections.
+              No gallery items currently exist in the database. Upload your first authentic boutique photograph
+              from Tailoring Home or Fabric Home to display it on the public Showcase Gallery.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -755,17 +724,6 @@ export const AdminGalleryManagementPage = () => {
             >
               Upload First Image
             </Button>
-            {isSuperOrOps && (
-              <Button
-                variant="outline"
-                size="sm"
-                icon={Sparkles}
-                onClick={handleSeedBaseline}
-                disabled={isSeeding}
-              >
-                {isSeeding ? 'Seeding Baseline...' : 'Seed Baseline Collections (16 items)'}
-              </Button>
-            )}
           </div>
         </Card>
       )}

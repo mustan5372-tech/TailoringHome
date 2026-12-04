@@ -39,7 +39,6 @@ import {
   executeResumableUpload,
 } from './storage.service.js';
 import { recordAuditLog } from './adminManagement.service.js';
-import { galleryContent } from '../../data/galleryContent.js';
 
 // =============================================================================
 // 1. ROLE PERMISSION VALIDATOR
@@ -188,6 +187,12 @@ export const uploadGalleryImage = async ({
 // 3. FETCH & QUERY OPERATIONS
 // =============================================================================
 
+export const isOriginalUploadedGalleryItem = (item) => {
+  if (!item || typeof item !== 'object') return false;
+  if (item.isRepresentativeImage === true) return false;
+  return typeof item.image === 'string' && item.image.trim().length > 0;
+};
+
 /**
  * Fetches gallery items for admin management with optional filters.
  *
@@ -198,12 +203,7 @@ export const uploadGalleryImage = async ({
  */
 export const fetchGalleryItems = async ({ category = 'all', status = 'all' } = {}) => {
   if (!isConfigured || !db) {
-    console.warn('[Gallery] Firebase not configured. Returning decoupled data.');
-    let localItems = [...galleryContent.items];
-    if (category && category !== 'all') {
-      localItems = localItems.filter((i) => i.category === category);
-    }
-    return localItems.map((item) => ({ ...item, published: true }));
+    return [];
   }
 
   try {
@@ -242,7 +242,8 @@ export const fetchGalleryItems = async ({ category = 'all', status = 'all' } = {
 
 /**
  * Fetches published gallery items for the public website.
- * Falls back to baseline content if the collection is empty.
+ * Strictly returns only genuine published records that have an original uploaded photograph
+ * (zero hardcoded placeholders or unphotographed records).
  *
  * @param {object} [params]
  * @param {string} [params.category] - 'all', 'tailoring', or 'fabric'
@@ -250,11 +251,7 @@ export const fetchGalleryItems = async ({ category = 'all', status = 'all' } = {
  */
 export const fetchPublishedGallery = async ({ category = 'all' } = {}) => {
   if (!isConfigured || !db) {
-    let items = galleryContent.items;
-    if (category && category !== 'all') {
-      items = items.filter((i) => i.category === category);
-    }
-    return { items, isFromDatabase: false };
+    return { items: [], isFromDatabase: true };
   }
 
   try {
@@ -268,18 +265,15 @@ export const fetchPublishedGallery = async ({ category = 'all' } = {}) => {
     const snapshot = await getDocs(q);
 
     if (snapshot.empty) {
-      // Fallback to baseline content so public page is never blank
-      let baseline = galleryContent.items;
-      if (category && category !== 'all') {
-        baseline = baseline.filter((i) => i.category === category);
-      }
-      return { items: baseline, isFromDatabase: false };
+      return { items: [], isFromDatabase: true };
     }
 
-    const items = snapshot.docs.map((docSnap) => ({
-      id: docSnap.id,
-      ...docSnap.data(),
-    }));
+    const items = snapshot.docs
+      .map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
+      }))
+      .filter(isOriginalUploadedGalleryItem);
 
     items.sort((a, b) => {
       const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.createdAt || 0);
@@ -289,12 +283,8 @@ export const fetchPublishedGallery = async ({ category = 'all' } = {}) => {
 
     return { items, isFromDatabase: true };
   } catch (error) {
-    console.warn('[Gallery] Public query failed, falling back to baseline:', error);
-    let items = galleryContent.items;
-    if (category && category !== 'all') {
-      items = items.filter((i) => i.category === category);
-    }
-    return { items, isFromDatabase: false };
+    console.warn('[Gallery] Public query failed:', error);
+    return { items: [], isFromDatabase: false };
   }
 };
 
@@ -774,60 +764,14 @@ export const seedBaselineGallery = async ({ user, role }) => {
     throw new Error('Firebase is not configured.');
   }
 
-  // Only Super Admin or Operations Admin can seed baseline showcase
   if (!hasRoleAccess(role, ROLES.OPERATIONS_ADMIN)) {
-    throw new Error('Unauthorized: Only Super Administrators or Operations Administrators can seed showcase data.');
+    throw new Error('Unauthorized: Only Super Administrators or Operations Administrators can manage showcase data.');
   }
 
-  const colRef = collection(db, COLLECTIONS.GALLERY);
-  const currentSnap = await getDocs(colRef);
-
-  if (!currentSnap.empty) {
-    return {
-      success: false,
-      message: `Showcase gallery already contains ${currentSnap.size} records. Skipping seed.`,
-      seededCount: 0,
-    };
-  }
-
-  let count = 0;
-  for (const item of galleryContent.items) {
-    await addDoc(colRef, {
-      title: item.title,
-      description: item.description,
-      category: item.category,
-      subCategory: item.subCategory || 'showcase',
-      shop: item.shop,
-      badge: item.badge,
-      badgeVariant: item.badgeVariant || (item.category === 'tailoring' ? 'maroon' : 'chocolate'),
-      isCommunitySpecial: Boolean(item.isCommunitySpecial),
-      details: item.details || [],
-      tags: item.tags || [],
-      image: item.image || null,
-      imageStoragePath: null,
-      isRepresentativeImage: Boolean(item.isRepresentativeImage),
-      inquirySubject: item.inquirySubject || item.title,
-      published: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-      createdBy: user?.email || 'system_seed',
-      updatedBy: user?.email || 'system_seed',
-    });
-    count += 1;
-  }
-
-  await recordAuditLog({
-    action: 'SEED_GALLERY_BASELINE',
-    actorUid: user?.uid,
-    actorEmail: user?.email,
-    targetUid: 'gallery_showcase',
-    targetEmail: 'system',
-    details: { seededCount: count },
-  });
-
+  void user;
   return {
-    success: true,
-    message: `Successfully seeded ${count} showcase items into the database.`,
-    seededCount: count,
+    success: false,
+    message: 'Baseline placeholder seeding is disabled. Upload original photographs to showcase in the gallery.',
+    seededCount: 0,
   };
 };
