@@ -88,12 +88,12 @@ export const ShortlistDrawer = () => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-ivory h-full shadow-2xl border-l border-gold/40 flex flex-col animate-modal-panel"
+        className="w-full max-w-md bg-ivory/86 backdrop-blur-2xl h-full shadow-2xl border-l border-white/65 flex flex-col animate-modal-panel"
       >
         {/* Header */}
-        <div className="bg-forest-900 text-ivory px-5 py-4 border-b border-gold/40 flex items-center justify-between gap-3 shrink-0">
+        <div className="bg-forest-900/92 backdrop-blur-xl text-ivory px-5 py-4 border-b border-gold/35 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-sm bg-forest-800 border border-gold/50 flex items-center justify-center text-gold-light">
+            <div className="h-9 w-9 rounded-full bg-forest-800/80 border border-gold/50 flex items-center justify-center text-gold-light shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
               <Bookmark className="h-4 w-4" />
             </div>
             <div>
@@ -150,14 +150,14 @@ export const ShortlistDrawer = () => {
                 return (
                   <div
                     key={entry.key}
-                    className="bg-white rounded-sm border border-cream-border p-3.5 shadow-2xs flex items-start justify-between gap-3"
+                    className="liquid-glass rounded-2xl p-3.5 flex items-start justify-between gap-3"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <span
-                        className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-xs ${
+                        className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full backdrop-blur-md ${
                           entry.business === 'fabric'
-                            ? 'bg-cream text-chocolate-800 border border-chocolate-200'
-                            : 'bg-maroon-50 text-maroon-800 border border-maroon-200'
+                            ? 'bg-cream/85 text-chocolate-800 border border-chocolate-200/75'
+                            : 'bg-maroon-50/85 text-maroon-800 border border-maroon-200/75'
                         }`}
                       >
                         {entry.business === 'fabric' ? (
@@ -189,7 +189,7 @@ export const ShortlistDrawer = () => {
                         onClick={closeDrawer}
                         aria-label={`View ${entry.title}`}
                         title="Open item"
-                        className="p-1.5 rounded-xs text-forest-800 hover:bg-cream transition-colors"
+                        className="p-2 rounded-full text-forest-800 hover:bg-ivory/90 transition-colors"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Link>
@@ -198,7 +198,7 @@ export const ShortlistDrawer = () => {
                         onClick={() => removeFromShortlist(entry.key)}
                         aria-label={`Remove ${entry.title} from shortlist`}
                         title="Remove"
-                        className="p-1.5 rounded-xs text-chocolate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                        className="p-2 rounded-full text-chocolate-400 hover:text-rose-700 hover:bg-rose-50/80 transition-colors cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -212,13 +212,13 @@ export const ShortlistDrawer = () => {
 
         {/* Footer Actions */}
         {shortlistedItems.length > 0 && (
-          <div className="p-4 sm:p-5 border-t border-cream-border bg-cream/70 space-y-2.5 shrink-0">
+          <div className="p-4 sm:p-5 border-t border-white/60 bg-cream/75 backdrop-blur-xl space-y-2.5 shrink-0">
             {tailoringWhatsappHref && (
               <a
                 href={tailoringWhatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-sm bg-forest-900 hover:bg-forest-800 text-ivory text-xs font-semibold font-sans border border-gold/40 shadow-xs transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-forest-900/92 hover:bg-forest-800 text-ivory text-xs font-semibold font-sans border border-gold/40 shadow-[inset_0_1px_0_rgba(223,199,143,0.28)] transition-colors"
               >
                 <MessageCircle className="h-4 w-4 text-gold-light" />
                 <span>
@@ -232,7 +232,7 @@ export const ShortlistDrawer = () => {
                 href={fabricWhatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-sm bg-emerald-800 hover:bg-emerald-700 text-ivory text-xs font-semibold font-sans border border-gold/40 shadow-xs transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-emerald-800/92 hover:bg-emerald-700 text-ivory text-xs font-semibold font-sans border border-gold/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors"
               >
                 <MessageCircle className="h-4 w-4 text-gold-light" />
                 <span>
@@ -244,7 +244,7 @@ export const ShortlistDrawer = () => {
             <button
               type="button"
               onClick={clearShortlist}
-              className="w-full py-1.5 text-[11px] font-medium text-chocolate-500 hover:text-rose-700 transition-colors cursor-pointer"
+              className="w-full py-1.5 rounded-full text-[11px] font-medium text-chocolate-500 hover:text-rose-700 hover:bg-rose-50/50 transition-colors cursor-pointer"
             >
               Clear Shortlist
             </button>

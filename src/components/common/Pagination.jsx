@@ -92,10 +92,10 @@ export const Pagination = ({
           onClick={() => handlePageClick(currentPage - 1)}
           disabled={currentPage <= 1}
           aria-label="Previous page"
-          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-sm text-xs sm:text-sm font-sans font-medium transition-colors ${
+          className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-sans font-medium backdrop-blur-md transition-all ${
             currentPage <= 1
               ? 'text-chocolate-300 bg-cream/40 cursor-not-allowed border border-cream-border/50'
-              : 'text-chocolate-800 bg-white hover:bg-cream-soft border border-cream-border hover:border-chocolate-300 shadow-2xs'
+              : 'text-chocolate-800 bg-ivory/75 hover:bg-cream-soft border border-white/75 hover:border-gold/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
           }`}
         >
           <ChevronLeft className="h-4 w-4" />
@@ -125,10 +125,10 @@ export const Pagination = ({
                 onClick={() => handlePageClick(page)}
                 aria-label={`Go to page ${page}`}
                 aria-current={isCurrent ? 'page' : undefined}
-                className={`min-w-8 h-8 px-2.5 rounded-sm text-xs sm:text-sm font-sans font-medium transition-all duration-150 ${
+                className={`min-w-8 h-8 px-3 rounded-full text-xs sm:text-sm font-sans font-medium backdrop-blur-md transition-all duration-150 ${
                   isCurrent
-                    ? 'bg-maroon-800 text-ivory font-bold shadow-xs ring-1 ring-maroon-900/30'
-                    : 'text-chocolate-800 bg-white hover:bg-cream hover:text-maroon-800 border border-cream-border hover:border-chocolate-300'
+                    ? 'bg-maroon-800/92 text-ivory font-bold shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_12px_-4px_rgba(94,31,39,0.4)] ring-1 ring-maroon-900/30'
+                    : 'text-chocolate-800 bg-ivory/70 hover:bg-cream hover:text-maroon-800 border border-white/70 hover:border-gold/50'
                 }`}
               >
                 {page}
@@ -143,10 +143,10 @@ export const Pagination = ({
           onClick={() => handlePageClick(currentPage + 1)}
           disabled={currentPage >= totalPages}
           aria-label="Next page"
-          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-sm text-xs sm:text-sm font-sans font-medium transition-colors ${
+          className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-sans font-medium backdrop-blur-md transition-all ${
             currentPage >= totalPages
               ? 'text-chocolate-300 bg-cream/40 cursor-not-allowed border border-cream-border/50'
-              : 'text-chocolate-800 bg-white hover:bg-cream-soft border border-cream-border hover:border-chocolate-300 shadow-2xs'
+              : 'text-chocolate-800 bg-ivory/75 hover:bg-cream-soft border border-white/75 hover:border-gold/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
           }`}
         >
           <span className="hidden xs:inline">Next</span>

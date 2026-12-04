@@ -202,12 +202,13 @@ export const GalleryPage = () => {
         {/* Background Gradient & Geometric Texture */}
         <div className="absolute inset-0 z-0">
           <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/95 via-chocolate-900/90 to-chocolate-950/98" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(94,31,39,0.25)_0,transparent_70%)]" />
+          <div className="absolute -top-16 left-1/4 h-72 w-72 rounded-full bg-gold/25 blur-[95px]" />
+          <div className="absolute -bottom-16 right-1/4 h-72 w-72 rounded-full bg-maroon-600/28 blur-[100px]" />
           <div className="absolute inset-0 bg-[radial-gradient(var(--color-gold)_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24 text-center">
-          <div className="max-w-3xl mx-auto">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-22 text-center">
+          <div className="max-w-3xl mx-auto liquid-glass-dark glass-sheen rounded-[2rem] border border-white/25 p-7 sm:p-10">
             {/* Boutique Eyebrow Badge */}
             <div className="inline-flex items-center gap-2 mb-4 animate-hero-badge">
               <span className="h-px w-8 bg-gold-light" />
@@ -218,7 +219,7 @@ export const GalleryPage = () => {
             </div>
 
             {/* Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-ivory tracking-tight leading-[1.15] animate-hero-headline">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-ivory tracking-tight leading-[1.15] animate-hero-headline headline-masked">
               {header.headline}
             </h1>
 
@@ -256,10 +257,10 @@ export const GalleryPage = () => {
                     setSelectedItemIndex(null);
                   }}
                   type="button"
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm text-xs sm:text-sm font-sans transition-all duration-200 cursor-pointer ${
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-sans backdrop-blur-md transition-all duration-200 cursor-pointer ${
                     isActive
-                      ? 'bg-maroon-800 text-ivory font-semibold shadow-xs ring-2 ring-maroon-800/30'
-                      : 'bg-white/90 hover:bg-cream text-chocolate-700 hover:text-chocolate-900 border border-cream-border font-medium'
+                      ? 'bg-maroon-800/92 text-ivory font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] ring-2 ring-maroon-800/30'
+                      : 'bg-ivory/75 hover:bg-ivory text-chocolate-700 hover:text-chocolate-900 border border-white/80 font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
                   }`}
                 >
                   {tab.id === 'tailoring' && (
@@ -293,7 +294,7 @@ export const GalleryPage = () => {
             {[1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="bg-white rounded-sm border border-cream-border overflow-hidden shadow-xs animate-pulse"
+                className="liquid-glass rounded-3xl overflow-hidden animate-pulse"
               >
                 <div className="aspect-video bg-cream/80" />
                 <div className="p-6 space-y-3">
@@ -306,8 +307,8 @@ export const GalleryPage = () => {
             ))}
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="bg-white/90 border border-dashed border-cream-border rounded-sm py-14 px-6 text-center max-w-2xl mx-auto space-y-4">
-            <div className="h-14 w-14 rounded-full bg-cream border border-gold/40 flex items-center justify-center mx-auto text-forest-800">
+          <div className="liquid-glass rounded-3xl py-14 px-6 text-center max-w-2xl mx-auto space-y-4">
+            <div className="h-14 w-14 rounded-full bg-cream/85 border border-gold/40 flex items-center justify-center mx-auto text-forest-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
               <Camera className="h-7 w-7" />
             </div>
             <div className="space-y-1.5">
@@ -418,7 +419,7 @@ export const GalleryPage = () => {
                       {itemTags.map((tag, tIdx) => (
                         <span
                           key={tIdx}
-                          className="text-[10px] font-medium px-2 py-0.5 rounded bg-cream text-chocolate-700 border border-cream-border"
+                          className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-ivory/75 backdrop-blur-sm text-chocolate-700 border border-white/80"
                         >
                           {tag}
                         </span>

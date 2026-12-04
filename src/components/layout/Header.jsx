@@ -5,7 +5,7 @@ import { BRAND_INFO, ROUTES } from '../../constants/navigation';
 
 export const Header = () => {
   return (
-    <div className="bg-chocolate-900 text-ivory/80 text-xs py-2 px-4 border-b border-chocolate-800">
+    <div className="bg-chocolate-900/92 backdrop-blur-md text-ivory/85 text-xs py-2 px-4 border-b border-gold/20">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2">
         {/* Boutique Tagline / Announcement */}
         <div className="flex items-center gap-2 text-center md:text-left">

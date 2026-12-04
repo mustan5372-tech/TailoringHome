@@ -251,12 +251,13 @@ export const FabricHomePage = () => {
               className="w-full h-full object-cover object-center opacity-30 scale-105 animate-hero-bg will-change-transform"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/92 via-chocolate-900/88 to-chocolate-950/95" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(94,31,39,0.25)_0,transparent_70%)]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/88 via-chocolate-900/78 to-chocolate-950/92" />
+          <div className="absolute -top-20 right-1/4 h-80 w-80 rounded-full bg-gold/22 blur-[100px]" />
+          <div className="absolute bottom-0 left-1/5 h-80 w-80 rounded-full bg-forest-600/24 blur-[105px]" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32">
-          <div className="max-w-3xl">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-18 sm:py-24 lg:py-28">
+          <div className="max-w-3xl liquid-glass-dark glass-sheen rounded-[2rem] border border-white/25 p-7 sm:p-10">
             <div className="inline-flex items-center gap-2 mb-6 animate-hero-badge">
               <span className="h-px w-8 bg-gold-light" />
               <Badge variant="gold" size="sm" icon={Sparkles}>
@@ -264,7 +265,7 @@ export const FabricHomePage = () => {
               </Badge>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-ivory tracking-tight leading-[1.15] animate-hero-headline">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-ivory tracking-tight leading-[1.15] animate-hero-headline headline-masked">
               {hero.headline}
             </h1>
 
@@ -272,7 +273,7 @@ export const FabricHomePage = () => {
               {hero.subheadline}
             </p>
 
-            <div className="mt-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 animate-hero-cta">
+            <div className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 animate-hero-cta">
               <Button
                 to={contact.whatsappUrl ? undefined : ROUTES.CONTACT}
                 href={contact.whatsappUrl || undefined}
@@ -286,19 +287,21 @@ export const FabricHomePage = () => {
               </Button>
               <Button
                 to="#bohra-fabrics"
-                variant="outline"
+                variant="darkOutline"
                 size="lg"
                 icon={Layers}
-                className="text-ivory border-gold/50 hover:bg-gold/10"
               >
                 Browse Fabric Collections
               </Button>
             </div>
 
-            <div className="mt-12 pt-8 border-t border-gold/20 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-sans text-cream/80 animate-hero-highlights">
+            <div className="mt-10 pt-7 border-t border-white/15 flex flex-wrap gap-2.5 text-xs font-sans text-cream/90 animate-hero-highlights">
               {hero.highlights.map((highlight, idx) => (
-                <div key={idx} className="flex items-start gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-gold-light shrink-0 mt-0.5" />
+                <div
+                  key={idx}
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 text-gold-light shrink-0" />
                   <span>{highlight}</span>
                 </div>
               ))}
@@ -644,7 +647,7 @@ export const FabricHomePage = () => {
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
       >
         <ScrollReveal>
-          <div className="bg-forest-950 text-ivory rounded-sm p-8 sm:p-12 border border-gold/40 shadow-md">
+          <div className="liquid-glass-dark bg-forest-950/88 text-ivory rounded-3xl p-8 sm:p-12 border border-gold/40">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
                 <Badge variant="gold" size="sm" icon={Sparkles}>
@@ -701,7 +704,7 @@ export const FabricHomePage = () => {
               </div>
 
               <div className="lg:col-span-5 flex flex-col gap-4">
-                <div className="bg-forest-900/90 border border-gold/30 p-6 rounded-sm space-y-4">
+                <div className="bg-forest-900/75 backdrop-blur-xl border border-gold/30 p-6 rounded-3xl space-y-4 shadow-[inset_0_1px_0_rgba(223,199,143,0.25)]">
                   <div className="flex items-center gap-2 text-gold">
                     <Layers className="h-5 w-5" />
                     <h4 className="font-serif font-bold text-lg text-ivory">
@@ -735,10 +738,9 @@ export const FabricHomePage = () => {
                   </Button>
                   <Button
                     to={ROUTES.CONTACT}
-                    variant="outline"
+                    variant="darkOutline"
                     size="md"
                     fullWidth
-                    className="text-ivory border-gold/40 hover:bg-gold/10"
                   >
                     Contact Page
                   </Button>

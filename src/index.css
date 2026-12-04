@@ -96,6 +96,11 @@
 
   body {
     background-color: var(--color-ivory);
+    background-image:
+      radial-gradient(at 15% 10%, rgba(197, 160, 89, 0.085) 0px, transparent 52%),
+      radial-gradient(at 88% 22%, rgba(21, 61, 43, 0.045) 0px, transparent 48%),
+      radial-gradient(at 48% 78%, rgba(94, 31, 39, 0.04) 0px, transparent 55%);
+    background-attachment: fixed;
     color: var(--color-chocolate-900);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -106,6 +111,7 @@
     font-family: var(--font-serif);
     letter-spacing: -0.015em;
     color: var(--color-chocolate-900);
+    text-wrap: balance;
   }
 
   /* Consistent text selection matching boutique maroon & gold */
@@ -192,6 +198,85 @@
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+@keyframes glassOrbDrift {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -18px, 0) scale(1.06);
+  }
+}
+
+.glass-orb-slow {
+  animation: glassOrbDrift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.glass-orb-reverse {
+  animation: glassOrbDrift 22s ease-in-out infinite reverse;
+  will-change: transform;
+}
+
+@keyframes pageEnterBlur {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.996);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnterBlur 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes silkSweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0%);
+  }
+}
+
+.animate-silk-sweep {
+  animation: silkSweep 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes headlineClipReveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0% 0);
+    transform: translateY(0);
+  }
+}
+
+.headline-masked {
+  animation: headlineClipReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+}
+
+.text-gold-shimmer {
+  background: linear-gradient(
+    110deg,
+    var(--color-gold-light) 0%,
+    #F7E8B5 42%,
+    var(--color-gold) 72%,
+    var(--color-gold-light) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Hero Section Subtle Staggered Entrance */
@@ -332,6 +417,100 @@
   }
 }
 
+/* ========================================================================= */
+/* APPLE-INSPIRED LIQUID GLASS SURFACES (CURRENT BRAND PALETTE)              */
+/* ========================================================================= */
+
+.liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(253, 251, 247, 0.30) 52%,
+    rgba(248, 245, 238, 0.44) 100%
+  );
+  backdrop-filter: blur(28px) saturate(195%);
+  -webkit-backdrop-filter: blur(28px) saturate(195%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.96),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 0 rgba(197, 160, 89, 0.22),
+    0 18px 42px -12px rgba(46, 28, 20, 0.14);
+}
+
+.liquid-glass-cream {
+  background: linear-gradient(
+    145deg,
+    rgba(248, 245, 238, 0.54) 0%,
+    rgba(243, 239, 230, 0.30) 55%,
+    rgba(255, 255, 255, 0.40) 100%
+  );
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.74);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 0 rgba(197, 160, 89, 0.20),
+    0 16px 38px -12px rgba(46, 28, 20, 0.12);
+}
+
+.liquid-glass-dark {
+  background: linear-gradient(
+    145deg,
+    rgba(15, 43, 30, 0.88) 0%,
+    rgba(21, 61, 43, 0.84) 55%,
+    rgba(29, 17, 12, 0.92) 100%
+  );
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(223, 199, 143, 0.28),
+    0 22px 48px -12px rgba(18, 10, 7, 0.48);
+}
+
+.liquid-glass-pill {
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(253, 251, 247, 0.30) 100%
+  );
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.94),
+    0 6px 16px -6px rgba(46, 28, 20, 0.12);
+}
+
+/* Specular Diagonal Light Sheen on Hover */
+.glass-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-sheen::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 65%
+  );
+  transform: translateX(-110%);
+  pointer-events: none;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass-sheen:hover::after {
+    transform: translateX(110%);
+  }
+}
+
 /* Accessibility: Strictly Respect Reduced Motion Preference */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
@@ -357,10 +536,19 @@
   .animate-modal-backdrop,
   .animate-modal-panel,
   .animate-photo-fade,
-  .animate-tab-fade {
+  .animate-tab-fade,
+  .animate-page-enter,
+  .animate-silk-sweep,
+  .headline-masked {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+  }
+
+  .glass-sheen::after {
+    display: none !important;
   }
 
   .gold-underline-hover::after {
@@ -369,5 +557,10 @@
 
   .card-hover-boutique:hover {
     transform: none !important;
+  }
+
+  .glass-orb-slow,
+  .glass-orb-reverse {
+    animation: none !important;
   }
 }

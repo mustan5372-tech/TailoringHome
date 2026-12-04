@@ -63,17 +63,21 @@ export const CatalogueToolbar = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-14 relative z-20">
       <nav
         aria-label={title}
-        className="bg-white/95 backdrop-blur-md rounded-sm p-3.5 sm:p-4 border border-cream-border shadow-md space-y-3"
+        className="liquid-glass rounded-3xl p-4 sm:p-5 space-y-3"
       >
         {/* Top Row: Section Heading + Live Search & With-Photos Toggle */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-cream-border">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-chocolate-200/35">
           <div className="flex items-center gap-2 shrink-0">
-            {Icon && <Icon className="h-4 w-4 text-forest-800" />}
+            {Icon && (
+              <span className="h-7 w-7 rounded-full bg-forest-50/80 border border-forest-200/70 flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+                <Icon className="h-3.5 w-3.5 text-forest-800" />
+              </span>
+            )}
             <span className="text-xs uppercase tracking-wider font-semibold text-chocolate-800 font-sans">
               {title}
             </span>
             {totalCount > 0 && (
-              <span className="text-[11px] font-mono bg-cream px-2 py-0.5 rounded-sm text-chocolate-700 border border-cream-border">
+              <span className="text-[11px] font-mono tabular-nums bg-ivory/75 backdrop-blur-md px-2.5 py-0.5 rounded-full text-chocolate-700 border border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
                 {isFiltered ? `${filteredCount} / ${totalCount}` : `${totalCount} Items`}
               </span>
             )}
@@ -82,21 +86,21 @@ export const CatalogueToolbar = ({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 lg:max-w-xl lg:justify-end">
             {/* Search Input */}
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="h-3.5 w-3.5 text-chocolate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="h-3.5 w-3.5 text-chocolate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="w-full pl-8 pr-8 py-1.5 text-xs bg-ivory border border-cream-border rounded-xs text-chocolate-900 placeholder:text-chocolate-400 focus:outline-hidden focus:border-gold focus:ring-1 focus:ring-gold/40 font-sans"
+                className="w-full pl-9 pr-8 py-2 text-xs bg-ivory/75 backdrop-blur-md border border-white/80 rounded-full text-chocolate-900 placeholder:text-chocolate-400 focus:outline-hidden focus:border-gold focus:ring-2 focus:ring-gold/30 font-sans shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => onSearchChange('')}
                   aria-label="Clear search query"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-chocolate-400 hover:text-chocolate-800 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-chocolate-400 hover:text-chocolate-800 cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -108,17 +112,17 @@ export const CatalogueToolbar = ({
               type="button"
               onClick={onTogglePhotosOnly}
               aria-pressed={photosOnly}
-              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xs text-xs font-medium font-sans border transition-all duration-200 cursor-pointer shrink-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium font-sans border backdrop-blur-md transition-all duration-200 cursor-pointer shrink-0 ${
                 photosOnly
-                  ? 'bg-forest-900 text-ivory border-gold/60 shadow-2xs'
-                  : 'bg-cream/70 hover:bg-cream text-chocolate-800 border-cream-border'
+                  ? 'bg-forest-900/92 text-ivory border-gold/60 shadow-[inset_0_1px_0_rgba(223,199,143,0.3)]'
+                  : 'bg-ivory/70 hover:bg-ivory text-chocolate-800 border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
               }`}
             >
               <Camera className={`h-3.5 w-3.5 ${photosOnly ? 'text-gold-light' : 'text-forest-800'}`} />
               <span>With Photos</span>
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                  photosOnly ? 'bg-forest-950 text-gold-light' : 'bg-white text-chocolate-600'
+                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono tabular-nums ${
+                  photosOnly ? 'bg-forest-950 text-gold-light' : 'bg-white/90 text-chocolate-600'
                 }`}
               >
                 {withPhotoCount}
@@ -129,7 +133,7 @@ export const CatalogueToolbar = ({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xs text-xs font-medium text-maroon-800 hover:bg-maroon-50 border border-maroon-200 transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-full text-xs font-medium text-maroon-800 bg-maroon-50/75 hover:bg-maroon-50 border border-maroon-200/75 backdrop-blur-md transition-colors cursor-pointer shrink-0"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>Reset</span>
@@ -148,10 +152,10 @@ export const CatalogueToolbar = ({
                 key={idx}
                 href={link.href}
                 onClick={() => targetId && setActiveSectionId(targetId)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs text-xs font-medium font-sans border transition-all duration-200 ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium font-sans border backdrop-blur-md transition-all duration-200 ${
                   isSectionActive
                     ? activePillClasses
-                    : 'bg-cream/70 hover:bg-cream text-chocolate-800 border-cream-border hover:border-gold/60'
+                    : 'bg-ivory/65 hover:bg-ivory/95 text-chocolate-800 border-white/75 hover:border-gold/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
                 }`}
               >
                 {link.label.includes('Bohra') && (

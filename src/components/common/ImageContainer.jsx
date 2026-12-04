@@ -42,7 +42,7 @@ export const ImageContainer = ({
 
   return (
     <div
-      className={`group relative overflow-hidden rounded-sm border border-cream-border bg-stone-100 ${aspectStyles} ${className}`.trim()}
+      className={`group relative overflow-hidden rounded-2xl border border-white/70 bg-cream-soft/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] ${aspectStyles} ${className}`.trim()}
     >
       {/* 1. Real Image Render (when provided and loaded without error) */}
       {src && !hasError ? (
@@ -89,7 +89,7 @@ export const ImageContainer = ({
           {/* Top Badge Slot */}
           <div className="relative z-10 flex items-center justify-between">
             {badge && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-ivory/90 text-chocolate-900 text-[10px] font-semibold tracking-wider uppercase shadow-xs">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-ivory/80 backdrop-blur-md text-chocolate-900 text-[10px] font-semibold tracking-wider uppercase border border-white/75 shadow-xs">
                 {badge}
               </span>
             )}

@@ -19,4 +19,5 @@ export * from './CatalogueToolbar';
 export * from './MobileDepartmentBar';
 export * from './ShortlistDrawer';
 export * from './EnsemblePairingShowcase';
+export * from './SilkPageLoader';
 

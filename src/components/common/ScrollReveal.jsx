@@ -37,15 +37,15 @@ export const ScrollReveal = ({
   });
 
   const getTransform = () => {
-    if (isRevealed) return 'translateY(0)';
-    if (direction === 'up') return 'translateY(22px)';
+    if (isRevealed) return 'translateY(0) scale(1)';
+    if (direction === 'up') return 'translateY(22px) scale(0.975)';
     return 'none';
   };
 
   const style = {
     opacity: isRevealed ? 1 : 0,
     transform: getTransform(),
-    transition: 'opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1)',
+    transition: 'opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)',
     transitionDelay: delay > 0 ? `${delay}ms` : undefined,
     willChange: isRevealed ? 'auto' : 'opacity, transform',
   };

@@ -37,10 +37,10 @@ export const SectionHeading = ({
           : 'text-left max-w-2xl'
       } ${className}`}
     >
-      {/* Eyebrow Label with Dual Gold Flourish Rules */}
+      {/* Eyebrow Label inside Liquid Glass Pill with Dual Gold Rules */}
       {eyebrow && (
         <div
-          className={`flex items-center gap-2 mb-3 ${
+          className={`flex items-center gap-2.5 mb-3.5 ${
             isCenter
               ? 'justify-center'
               : isRight
@@ -48,21 +48,23 @@ export const SectionHeading = ({
               : 'justify-start'
           }`}
         >
-          <span className="h-px w-6 bg-gold/80 shrink-0"></span>
+          <span className="h-px w-6 bg-gold/75 shrink-0"></span>
           <span
-            className={`text-xs font-semibold tracking-widest uppercase font-sans ${
-              isDark ? 'text-gold-light' : 'text-maroon-700'
+            className={`inline-flex items-center px-4 py-1 rounded-full text-[11px] font-semibold tracking-widest uppercase font-sans ${
+              isDark
+                ? 'bg-white/10 backdrop-blur-md border border-white/25 text-gold-light shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
+                : 'liquid-glass-pill text-maroon-800'
             }`}
           >
             {eyebrow}
           </span>
-          <span className="h-px w-6 bg-gold/80 shrink-0"></span>
+          <span className="h-px w-6 bg-gold/75 shrink-0"></span>
         </div>
       )}
 
       {/* Main Serif Title */}
       <h2
-        className={`font-serif font-bold tracking-tight leading-tight ${titleSizes} ${
+        className={`font-serif font-bold tracking-tight leading-tight text-balance ${titleSizes} ${
           isDark ? 'text-ivory' : 'text-chocolate-900'
         }`}
       >

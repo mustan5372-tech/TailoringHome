@@ -37,10 +37,10 @@ export const BrandLogo = ({
     >
       {/* Official Emblem Badge */}
       <div
-        className={`relative shrink-0 rounded-md overflow-hidden transition-transform duration-300 group-hover:scale-105 shadow-xs border ${
+        className={`relative shrink-0 rounded-full overflow-hidden transition-transform duration-300 group-hover:scale-105 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_4px_12px_-4px_rgba(46,28,20,0.16)] border ${
           isInverse
             ? 'border-gold/40 shadow-chocolate-950/40 bg-chocolate-900'
-            : 'border-gold/50 shadow-gold/10 bg-ivory'
+            : 'border-gold/50 shadow-gold/10 bg-ivory/90'
         } ${emblemSizeClasses}`}
       >
         <img

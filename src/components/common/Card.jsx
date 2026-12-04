@@ -23,16 +23,16 @@ export const Card = ({
 }) => {
   const variantStyles = {
     default:
-      'bg-white border border-cream-border text-chocolate shadow-xs hover:border-cream-dark/80',
+      'bg-ivory-50/42 backdrop-blur-2xl border border-white/80 text-chocolate shadow-[inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(197,160,89,0.16),0_16px_38px_-12px_rgba(46,28,20,0.12)] hover:border-gold/55',
     cream:
-      'bg-cream text-chocolate border border-cream-border/80 shadow-xs hover:border-cream-dark',
+      'bg-cream/38 backdrop-blur-2xl text-chocolate border border-white/75 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(197,160,89,0.16),0_16px_38px_-12px_rgba(46,28,20,0.11)] hover:border-gold/50',
     chocolate:
-      'bg-chocolate-900 text-ivory border border-chocolate-800 shadow-md',
+      'bg-chocolate-900/76 backdrop-blur-2xl text-ivory border border-gold/30 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.28),0_20px_42px_-12px_rgba(18,10,7,0.5)]',
     maroon:
-      'bg-maroon-900 text-ivory border border-maroon-800/80 shadow-md',
+      'bg-maroon-900/76 backdrop-blur-2xl text-ivory border border-gold/30 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.28),0_20px_42px_-12px_rgba(42,10,15,0.5)]',
     outlined:
-      'bg-transparent border border-chocolate-200/80 text-chocolate',
-  }[variant] || 'bg-white border border-cream-border text-chocolate shadow-xs';
+      'bg-ivory/30 backdrop-blur-xl border border-white/70 text-chocolate shadow-[inset_0_1.5px_0_rgba(255,255,255,0.88),0_12px_28px_-10px_rgba(46,28,20,0.08)]',
+  }[variant] || 'bg-ivory-50/42 backdrop-blur-2xl border border-white/80 text-chocolate shadow-xs';
 
   const paddingStyles = {
     none: 'p-0',
@@ -52,7 +52,7 @@ export const Card = ({
   return (
     <div
       onClick={onClick}
-      className={`rounded-sm ${variantStyles} ${paddingStyles} ${hoverClasses} ${interactiveClasses} ${className}`.trim()}
+      className={`rounded-3xl ${variantStyles} ${paddingStyles} ${hoverClasses} ${interactiveClasses} ${className}`.trim()}
       {...props}
     >
       {children}

@@ -29,34 +29,36 @@ export const Button = ({
 }) => {
   // Base button ergonomics and accessible focus rings
   const baseStyles =
-    'inline-flex items-center justify-center font-medium transition-all duration-200 ease-out will-change-transform ' +
+    'glass-sheen inline-flex items-center justify-center font-medium transition-all duration-200 ease-out will-change-transform ' +
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon-700/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ivory ' +
     'disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed tracking-wide select-none active:scale-[0.98] active:translate-y-0';
 
   const sizeStyles = {
-    sm: 'text-xs px-3.5 py-1.5 rounded-sm gap-1.5 min-h-[34px]',
-    md: 'text-sm px-5 py-2.5 rounded-sm gap-2 min-h-[42px]',
-    lg: 'text-base px-7 py-3.5 rounded-sm gap-2.5 min-h-[48px]',
-  }[size] || 'text-sm px-5 py-2.5 rounded-sm gap-2 min-h-[42px]';
+    sm: 'text-xs px-4 py-1.5 rounded-full gap-1.5 min-h-[34px]',
+    md: 'text-sm px-5 py-2.5 rounded-full gap-2 min-h-[42px]',
+    lg: 'text-base px-7 py-3.5 rounded-full gap-2.5 min-h-[48px]',
+  }[size] || 'text-sm px-5 py-2.5 rounded-full gap-2 min-h-[42px]';
 
   const variantStyles = {
     primary:
-      'bg-maroon-800 text-ivory hover:bg-maroon-700 hover:shadow-boutique-sm hover:-translate-y-0.5 active:bg-maroon-900 shadow-xs border border-maroon-700/90',
+      'bg-maroon-800/92 backdrop-blur-md text-ivory hover:bg-maroon-700 hover:shadow-boutique-sm hover:-translate-y-0.5 active:bg-maroon-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_-4px_rgba(94,31,39,0.35)] border border-maroon-700/80',
     secondary:
-      'bg-chocolate-800 text-ivory hover:bg-chocolate-700 hover:shadow-boutique-sm hover:-translate-y-0.5 active:bg-chocolate-900 shadow-xs border border-chocolate-700/90',
+      'bg-chocolate-800/92 backdrop-blur-md text-ivory hover:bg-chocolate-700 hover:shadow-boutique-sm hover:-translate-y-0.5 active:bg-chocolate-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-4px_rgba(46,28,20,0.32)] border border-chocolate-700/80',
     gold:
-      'bg-gold text-chocolate-900 font-semibold hover:bg-gold-light hover:shadow-boutique-sm hover:-translate-y-0.5 active:bg-gold-dark shadow-xs border border-gold-dark/40 focus-visible:ring-gold-dark/60 focus-visible:ring-offset-chocolate-900',
+      'bg-gold/92 backdrop-blur-md text-chocolate-900 font-semibold hover:bg-gold-light hover:shadow-boutique-sm hover:-translate-y-0.5 active:bg-gold-dark shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_6px_16px_-4px_rgba(197,160,89,0.42)] border border-gold-light/60 focus-visible:ring-gold-dark/60 focus-visible:ring-offset-chocolate-900',
     outline:
-      'bg-transparent text-chocolate-800 border border-chocolate-300 hover:bg-cream-soft hover:border-chocolate-500 hover:-translate-y-0.5 active:bg-cream-muted',
+      'bg-ivory/65 backdrop-blur-md text-chocolate-800 border border-chocolate-300/75 hover:bg-cream-soft/85 hover:border-gold/60 hover:-translate-y-0.5 active:bg-cream-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]',
+    darkOutline:
+      'bg-white/12 backdrop-blur-md text-ivory border border-white/35 hover:bg-white/22 hover:border-gold-light/75 hover:-translate-y-0.5 active:bg-white/28 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] focus-visible:ring-gold-light/70 focus-visible:ring-offset-forest-950',
     maroonOutline:
-      'bg-transparent text-maroon-800 border border-maroon-300 hover:bg-maroon-50 hover:border-maroon-600 hover:-translate-y-0.5 active:bg-maroon-100',
+      'bg-maroon-50/55 backdrop-blur-md text-maroon-800 border border-maroon-300/75 hover:bg-maroon-50/85 hover:border-maroon-600 hover:-translate-y-0.5 active:bg-maroon-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]',
     forest:
-      'bg-forest-800 text-ivory hover:bg-forest-700 hover:shadow-boutique-sm hover:-translate-y-0.5 active:bg-forest-900 shadow-xs border border-gold/40 focus-visible:ring-forest-700/60',
+      'bg-forest-800/92 backdrop-blur-md text-ivory hover:bg-forest-700 hover:shadow-boutique-sm hover:-translate-y-0.5 active:bg-forest-900 shadow-[inset_0_1px_0_rgba(223,199,143,0.28),0_4px_14px_-4px_rgba(21,61,43,0.38)] border border-gold/40 focus-visible:ring-forest-700/60',
     forestOutline:
-      'bg-forest-50 text-forest-800 border border-forest-200 hover:bg-forest-800 hover:text-ivory hover:border-gold/50 hover:-translate-y-0.5',
+      'bg-forest-50/65 backdrop-blur-md text-forest-800 border border-forest-200/80 hover:bg-forest-800 hover:text-ivory hover:border-gold/50 hover:-translate-y-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]',
     ghost:
-      'bg-transparent text-chocolate-700 hover:bg-cream-soft hover:text-chocolate-900 active:bg-cream-muted border border-transparent',
-  }[variant] || 'bg-maroon-800 text-ivory hover:bg-maroon-700 border border-maroon-700';
+      'bg-ivory/35 backdrop-blur-sm text-chocolate-700 hover:bg-cream-soft/80 hover:text-chocolate-900 active:bg-cream-muted border border-transparent hover:border-white/50',
+  }[variant] || 'bg-maroon-800/92 text-ivory hover:bg-maroon-700 border border-maroon-700';
 
   const widthStyle = fullWidth ? 'w-full' : '';
 

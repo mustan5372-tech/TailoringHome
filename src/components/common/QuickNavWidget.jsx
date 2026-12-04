@@ -97,9 +97,9 @@ export const QuickNavWidget = () => {
         <div
           role="dialog"
           aria-label="Quick section navigation"
-          className="w-64 bg-ivory/98 backdrop-blur-md rounded-md border-2 border-gold/40 shadow-boutique-lg p-3 text-chocolate-900 animate-in fade-in zoom-in-95 duration-150 mb-1"
+          className="w-64 liquid-glass rounded-3xl border border-white/80 p-3.5 text-chocolate-900 animate-in fade-in zoom-in-95 duration-150 mb-1"
         >
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-cream-border">
+          <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-chocolate-200/40">
             <div className="flex items-center gap-1.5 text-xs font-serif font-bold text-maroon-800 tracking-wide uppercase">
               <Compass className="h-3.5 w-3.5 text-gold" />
               <span>Quick Navigation</span>
@@ -107,7 +107,7 @@ export const QuickNavWidget = () => {
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="p-1 rounded text-chocolate-500 hover:text-chocolate-800 hover:bg-cream"
+              className="p-1 rounded-full text-chocolate-500 hover:text-chocolate-800 hover:bg-ivory/80"
               aria-label="Close navigation menu"
             >
               <X className="h-3.5 w-3.5" />
@@ -118,10 +118,10 @@ export const QuickNavWidget = () => {
             <button
               type="button"
               onClick={() => handleNavigate(ROUTES.HOME)}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-sm text-left transition-colors ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors ${
                 location.pathname === ROUTES.HOME
-                  ? 'bg-maroon-50 text-maroon-800 font-semibold'
-                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
+                  ? 'bg-maroon-800/10 text-maroon-800 font-semibold border border-maroon-200/70'
+                  : 'text-chocolate-800 hover:bg-ivory/75 hover:text-maroon-800'
               }`}
             >
               <Home className="h-4 w-4 text-chocolate-500 shrink-0" />
@@ -134,10 +134,10 @@ export const QuickNavWidget = () => {
             <button
               type="button"
               onClick={() => handleNavigate(ROUTES.TAILORING, 'tailoring-hero')}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-sm text-left transition-colors ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors ${
                 location.pathname === ROUTES.TAILORING
-                  ? 'bg-maroon-50 text-maroon-800 font-semibold'
-                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
+                  ? 'bg-maroon-800/10 text-maroon-800 font-semibold border border-maroon-200/70'
+                  : 'text-chocolate-800 hover:bg-ivory/75 hover:text-maroon-800'
               }`}
             >
               <Scissors className="h-4 w-4 text-maroon-700 shrink-0" />
@@ -150,10 +150,10 @@ export const QuickNavWidget = () => {
             <button
               type="button"
               onClick={() => handleNavigate(ROUTES.FABRIC, 'fabric-hero')}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-sm text-left transition-colors ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors ${
                 location.pathname === ROUTES.FABRIC
-                  ? 'bg-maroon-50 text-maroon-800 font-semibold'
-                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
+                  ? 'bg-maroon-800/10 text-maroon-800 font-semibold border border-maroon-200/70'
+                  : 'text-chocolate-800 hover:bg-ivory/75 hover:text-maroon-800'
               }`}
             >
               <Layers className="h-4 w-4 text-chocolate-600 shrink-0" />
@@ -166,10 +166,10 @@ export const QuickNavWidget = () => {
             <button
               type="button"
               onClick={() => handleNavigate(ROUTES.GALLERY, 'gallery-hero')}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-sm text-left transition-colors ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-left transition-colors ${
                 location.pathname === ROUTES.GALLERY
-                  ? 'bg-maroon-50 text-maroon-800 font-semibold'
-                  : 'text-chocolate-800 hover:bg-cream-soft hover:text-maroon-800'
+                  ? 'bg-maroon-800/10 text-maroon-800 font-semibold border border-maroon-200/70'
+                  : 'text-chocolate-800 hover:bg-ivory/75 hover:text-maroon-800'
               }`}
             >
               <Sparkles className="h-4 w-4 text-gold shrink-0" />
@@ -180,11 +180,11 @@ export const QuickNavWidget = () => {
             </button>
 
             {/* Direct Footer Access */}
-            <div className="pt-1.5 mt-1 border-t border-cream-border">
+            <div className="pt-2 mt-1 border-t border-chocolate-200/40">
               <button
                 type="button"
                 onClick={handleGoToFooter}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-sm text-left bg-chocolate-900 text-ivory hover:bg-chocolate-800 transition-colors shadow-2xs font-semibold"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-full text-left bg-chocolate-900/90 text-ivory hover:bg-chocolate-800 transition-colors shadow-[inset_0_1px_0_rgba(223,199,143,0.3)] font-semibold"
               >
                 <ArrowDown className="h-4 w-4 text-gold shrink-0" />
                 <div className="flex-1">
@@ -206,10 +206,10 @@ export const QuickNavWidget = () => {
           aria-expanded={isOpen}
           aria-label="Quick section navigation menu"
           title="Jump to sections or footer"
-          className={`flex items-center gap-1.5 px-3 py-2.5 rounded-full shadow-boutique-md border transition-all duration-200 text-xs font-sans font-semibold cursor-pointer ${
+          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-full backdrop-blur-xl shadow-boutique-lg border transition-all duration-200 text-xs font-sans font-semibold cursor-pointer ${
             isOpen
-              ? 'bg-maroon-800 text-ivory border-gold/50 ring-2 ring-gold/30'
-              : 'bg-ivory/95 hover:bg-white text-chocolate-900 border-gold/40 hover:border-gold hover:shadow-boutique-lg'
+              ? 'bg-maroon-800/92 text-ivory border-gold/50 ring-2 ring-gold/30'
+              : 'bg-ivory/78 hover:bg-ivory text-chocolate-900 border-white/80 hover:border-gold shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
           }`}
         >
           <Compass className="h-4 w-4 text-gold shrink-0" />
@@ -223,7 +223,7 @@ export const QuickNavWidget = () => {
             onClick={() => scrollToTop()}
             aria-label="Scroll back to top"
             title="Back to Top"
-            className="p-2.5 sm:p-3 rounded-full bg-chocolate-900 hover:bg-chocolate-800 text-ivory border border-gold/50 shadow-boutique-md hover:shadow-boutique-lg transition-all duration-200 cursor-pointer animate-in fade-in zoom-in-75 focus:outline-hidden focus:ring-2 focus:ring-gold"
+            className="p-2.5 sm:p-3 rounded-full bg-chocolate-900/86 hover:bg-chocolate-800 backdrop-blur-xl text-ivory border border-gold/50 shadow-[inset_0_1px_0_rgba(223,199,143,0.32),0_10px_28px_rgba(18,10,7,0.35)] transition-all duration-200 cursor-pointer animate-in fade-in zoom-in-75 focus:outline-hidden focus:ring-2 focus:ring-gold"
           >
             <ArrowUp className="h-4 w-4 text-gold" />
           </button>
