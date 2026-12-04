@@ -28,19 +28,19 @@ export const Navbar = () => {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 px-2.5 sm:px-5 pt-2.5 pb-1.5 pointer-events-none">
+    <header className="sticky top-0 z-40 px-2 sm:px-5 pt-2.5 pb-1.5 pointer-events-none">
       <div className="max-w-7xl mx-auto pointer-events-auto relative">
         <div
-          className={`liquid-glass rounded-full px-4 sm:px-6 transition-all duration-300 ease-out relative overflow-hidden ${
+          className={`liquid-glass rounded-full px-3 sm:px-6 transition-all duration-300 ease-out relative overflow-hidden ${
             isScrolled
               ? 'shadow-boutique-lg border-gold/40'
               : 'shadow-boutique-md border-white/75'
           }`}
         >
-          <div className="flex items-center justify-between h-16 sm:h-[4.25rem]">
+          <div className="flex items-center justify-between gap-2 h-15 sm:h-[4.25rem]">
             {/* Logo */}
-            <div className="shrink-0">
-              <BrandLogo onClick={closeMenu} />
+            <div className="min-w-0 flex-1 lg:flex-none lg:shrink-0">
+              <BrandLogo onClick={closeMenu} className="w-full lg:w-auto" />
             </div>
 
             {/* Desktop Navigation Links */}
@@ -123,38 +123,31 @@ export const Navbar = () => {
               </Link>
             </div>
 
-            {/* Mobile Hamburger Button */}
-            <div className="flex items-center gap-1.5 lg:hidden">
+            {/* Mobile Action Cluster (Always pinned inside right edge) */}
+            <div className="flex items-center gap-1.5 shrink-0 lg:hidden">
               <button
                 type="button"
                 onClick={openDrawer}
                 aria-label="Open Atelier Shortlist"
                 title="Atelier Inquiry Shortlist"
-                className="relative sm:hidden p-2 rounded-full bg-ivory/60 border border-white/70 text-chocolate-700 hover:text-maroon-800 cursor-pointer backdrop-blur-md"
+                className="relative sm:hidden p-2 rounded-full bg-ivory/75 border border-white/80 text-chocolate-700 hover:text-maroon-800 cursor-pointer backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
               >
                 <Bookmark
                   className={`h-4 w-4 ${
-                    shortlistCount > 0 ? 'text-maroon-700 fill-maroon-700/15' : 'text-chocolate-600'
+                    shortlistCount > 0 ? 'text-maroon-700 fill-maroon-700/15' : 'text-chocolate-700'
                   }`}
                 />
                 {shortlistCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-maroon-800 text-ivory text-[9px] font-bold font-sans">
+                  <span className="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-maroon-800 text-ivory text-[9px] font-bold font-sans tabular-nums">
                     {shortlistCount}
                   </span>
                 )}
               </button>
-              <Link
-                to={ROUTES.ADMIN.DASHBOARD}
-                className="p-2 rounded-full bg-ivory/60 border border-white/70 text-chocolate-500 hover:text-chocolate-800 backdrop-blur-md"
-                title="Admin Portal"
-              >
-                <Shield className="h-4 w-4" />
-              </Link>
 
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2.5 rounded-full bg-ivory/75 border border-white/75 text-chocolate-800 hover:bg-cream-soft focus:outline-hidden backdrop-blur-md cursor-pointer"
+                className="p-2 sm:p-2.5 rounded-full bg-ivory/80 border border-white/80 text-chocolate-800 hover:bg-cream-soft focus:outline-hidden backdrop-blur-md cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
                 aria-label="Toggle navigation menu"
               >
                 {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -230,6 +223,18 @@ export const Navbar = () => {
                 </span>
                 <span className="text-[10px] text-chocolate-500 uppercase font-sans tracking-wide">Direct Access</span>
               </button>
+
+              <Link
+                to={ROUTES.ADMIN.DASHBOARD}
+                onClick={closeMenu}
+                className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-medium text-chocolate-700 hover:text-chocolate-900 rounded-full bg-ivory/60 hover:bg-ivory/90 border border-white/75"
+              >
+                <span className="flex items-center gap-2">
+                  <Shield className="h-4 w-4 text-chocolate-500" />
+                  <span>Admin Portal</span>
+                </span>
+                <span className="text-[10px] text-chocolate-500 uppercase font-sans tracking-wide">Staff Login</span>
+              </Link>
 
               <Link
                 to="/contact#enquiry-form"

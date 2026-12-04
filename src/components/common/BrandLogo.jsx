@@ -26,14 +26,14 @@ export const BrandLogo = ({
     ? 'h-14 w-14 sm:h-16 sm:w-16'
     : isSmall
     ? 'h-9 w-9'
-    : 'h-11 w-11 sm:h-12 sm:w-12';
+    : 'h-9 w-9 sm:h-11 sm:w-11';
 
   return (
     <Link
       to="/"
       onClick={onClick}
       aria-label="Tailoring Home & Fabric Home - Return to homepage"
-      className={`group inline-flex items-center gap-3 transition-opacity hover:opacity-95 ${className}`}
+      className={`group inline-flex items-center gap-2 sm:gap-3 min-w-0 max-w-full transition-opacity hover:opacity-95 ${className}`}
     >
       {/* Official Emblem Badge */}
       <div
@@ -54,35 +54,35 @@ export const BrandLogo = ({
 
       {/* Brand Typographic Lockup */}
       {showText && (
-        <div className="flex flex-col">
+        <div className="flex flex-col min-w-0">
           <div
-            className={`flex items-center gap-1.5 font-serif font-bold tracking-wider leading-tight ${
+            className={`flex items-center gap-1 sm:gap-1.5 font-serif font-bold tracking-wide leading-tight whitespace-nowrap ${
               isInverse ? 'text-ivory' : 'text-chocolate-900'
             }`}
           >
             <span
-              className={`text-sm sm:text-base tracking-wide ${
+              className={`text-xs sm:text-base tracking-wide ${
                 isInverse ? 'text-gold-light' : 'text-maroon-800'
               }`}
             >
               TAILORING
             </span>
             <span
-              className={`font-sans text-xs font-semibold ${
+              className={`font-sans text-[11px] sm:text-xs font-semibold ${
                 isInverse ? 'text-gold' : 'text-gold-dark'
               }`}
             >
-              &
+              &amp;
             </span>
             <span
-              className={`text-sm sm:text-base tracking-wide ${
+              className={`text-xs sm:text-base tracking-wide ${
                 isInverse ? 'text-ivory' : 'text-chocolate-800'
               }`}
             >
               FABRIC
             </span>
             <span
-              className={`text-[11px] sm:text-xs uppercase tracking-widest font-sans font-medium ${
+              className={`text-[10px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-sans font-medium ${
                 isInverse ? 'text-gold-light/90' : 'text-chocolate-500'
               }`}
             >
@@ -91,11 +91,11 @@ export const BrandLogo = ({
           </div>
 
           <span
-            className={`font-sans text-[9px] sm:text-[10px] tracking-widest uppercase mt-0.5 ${
+            className={`font-sans text-[8.5px] sm:text-[10px] tracking-wider sm:tracking-widest uppercase mt-0.5 truncate ${
               isInverse ? 'text-ivory/70' : 'text-chocolate-400'
             }`}
           >
-            Bespoke Atelier & Fine Textiles
+            Bespoke Atelier &amp; Fine Textiles
           </span>
         </div>
       )}
