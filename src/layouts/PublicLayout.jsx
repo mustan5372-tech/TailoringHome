@@ -4,6 +4,7 @@ import Header from '../components/layout/Header';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import { QuickNavWidget } from '../components/common/QuickNavWidget';
+import { ShortlistDrawer } from '../components/common/ShortlistDrawer';
 
 export const PublicLayout = () => {
   return (
@@ -24,6 +25,9 @@ export const PublicLayout = () => {
 
       {/* Floating Quick Navigation & Back-to-Top Widget */}
       <QuickNavWidget />
+
+      {/* Atelier Inquiry Shortlist Slide-over */}
+      <ShortlistDrawer />
     </div>
   );
 };

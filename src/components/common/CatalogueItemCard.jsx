@@ -5,11 +5,13 @@ import {
   MessageCircle,
   Sparkles,
   GraduationCap,
+  Bookmark,
 } from 'lucide-react';
 import { Card } from './Card';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { getCatalogueItemPhotos } from '../../utils/cataloguePhotos';
+import { useShortlist } from '../../context/useShortlist';
 
 /**
  * CatalogueItemCard
@@ -30,6 +32,8 @@ export const CatalogueItemCard = ({
 }) => {
   const photos = getCatalogueItemPhotos(item);
   const photoCount = photos.length;
+  const { isShortlisted, toggleShortlist } = useShortlist();
+  const saved = item?.id ? isShortlisted(item.id, business) : false;
   const displayCategory =
     item.categoryLabel || item.subcategory || item.badge || (business === 'fabric' ? 'Fabric' : 'Tailoring');
 
@@ -166,6 +170,32 @@ export const CatalogueItemCard = ({
             </span>
           ) : (
             <span className="text-chocolate-400 italic">Workshop photo pending</span>
+          )}
+
+          {item?.id && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleShortlist(item, business);
+              }}
+              aria-label={
+                saved
+                  ? `Remove ${item.title || item.name || 'item'} from shortlist`
+                  : `Save ${item.title || item.name || 'item'} to shortlist`
+              }
+              title={saved ? 'Remove from Atelier Shortlist' : 'Save to Atelier Shortlist'}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border text-[11px] font-medium transition-colors cursor-pointer ${
+                saved
+                  ? 'bg-maroon-50 text-maroon-800 border-maroon-300'
+                  : 'bg-cream text-chocolate-700 border-cream-border hover:border-gold hover:text-maroon-800'
+              }`}
+            >
+              <Bookmark
+                className={`h-3 w-3 ${saved ? 'fill-maroon-700 text-maroon-700' : 'text-gold-dark'}`}
+              />
+              <span>{saved ? 'Saved' : 'Save'}</span>
+            </button>
           )}
         </div>
 

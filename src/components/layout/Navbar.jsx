@@ -1,19 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import { Menu, X, Scissors, Layers, Shield, PhoneCall, ArrowDown } from 'lucide-react';
+import { Menu, X, Scissors, Layers, Shield, PhoneCall, ArrowDown, Bookmark } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 import { NAV_LINKS, ROUTES } from '../../constants/navigation';
 import { scrollToFooter } from '../../utils/scrollUtils';
+import { useShortlist } from '../../context/useShortlist';
 
 export const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const { shortlistCount, openDrawer } = useShortlist();
 
   const closeMenu = () => setMobileMenuOpen(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 12);
+      const y = window.scrollY;
+      setIsScrolled(y > 12);
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (y / docHeight) * 100)) : 0;
+      setScrollProgress(pct);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -64,6 +71,27 @@ export const Navbar = () => {
 
           {/* Right Action Buttons */}
           <div className="hidden sm:flex items-center gap-2.5">
+            {/* Atelier Shortlist Tray Button */}
+            <button
+              type="button"
+              onClick={openDrawer}
+              aria-label="Open Atelier Shortlist"
+              title="Atelier Inquiry Shortlist"
+              className="relative inline-flex items-center gap-1.5 px-3 py-2 text-xs text-chocolate-800 hover:text-maroon-800 hover:bg-cream-soft rounded-sm transition-colors border border-cream-border font-medium cursor-pointer"
+            >
+              <Bookmark
+                className={`h-3.5 w-3.5 ${
+                  shortlistCount > 0 ? 'text-maroon-700 fill-maroon-700/15' : 'text-gold-dark'
+                }`}
+              />
+              <span className="hidden xl:inline">Shortlist</span>
+              {shortlistCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-maroon-800 text-ivory text-[10px] font-bold font-sans">
+                  {shortlistCount}
+                </span>
+              )}
+            </button>
+
             {/* Quick Consultation Button */}
             <Link
               to="/contact#enquiry-form"
@@ -95,7 +123,25 @@ export const Navbar = () => {
           </div>
 
           {/* Mobile Hamburger Button */}
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-1.5 lg:hidden">
+            <button
+              type="button"
+              onClick={openDrawer}
+              aria-label="Open Atelier Shortlist"
+              title="Atelier Inquiry Shortlist"
+              className="relative sm:hidden p-2 text-chocolate-700 hover:text-maroon-800 cursor-pointer"
+            >
+              <Bookmark
+                className={`h-4 w-4 ${
+                  shortlistCount > 0 ? 'text-maroon-700 fill-maroon-700/15' : 'text-chocolate-600'
+                }`}
+              />
+              {shortlistCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-maroon-800 text-ivory text-[9px] font-bold font-sans">
+                  {shortlistCount}
+                </span>
+              )}
+            </button>
             <Link
               to={ROUTES.ADMIN.DASHBOARD}
               className="p-2 text-chocolate-500 hover:text-chocolate-800"
@@ -184,6 +230,16 @@ export const Navbar = () => {
           </div>
         </div>
       )}
+      {/* Hairline Gold Scroll Progress Indicator */}
+      <div
+        aria-hidden="true"
+        className="absolute bottom-0 left-0 right-0 h-[2px] bg-transparent pointer-events-none overflow-hidden"
+      >
+        <div
+          className="h-full bg-gradient-to-r from-gold-dark via-gold to-gold-light transition-[width] duration-150 ease-out"
+          style={{ width: `${scrollProgress}%` }}
+        />
+      </div>
     </header>
   );
 };

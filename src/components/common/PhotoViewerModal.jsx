@@ -13,10 +13,13 @@ import {
   Image as ImageIcon,
   Share2,
   Check,
+  Search,
+  Bookmark,
 } from 'lucide-react';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { getCatalogueItemPhotos } from '../../utils/cataloguePhotos';
+import { useShortlist } from '../../context/useShortlist';
 
 // Session cache tracking successfully loaded Firebase Storage URLs
 // Avoids showing unnecessary reload spinners when revisiting cached images
@@ -33,13 +36,26 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [loupeActive, setLoupeActive] = useState(false);
+  const [loupePos, setLoupePos] = useState(null);
   const [loadedTick, setLoadedTick] = useState(0);
   const [erroredKey, setErroredKey] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
 
+  const { isShortlisted, toggleShortlist } = useShortlist();
+  const inferredBusiness =
+    item?.business === 'fabric' ||
+    Boolean(item?.weave) ||
+    Boolean(item?.origin) ||
+    String(inquiryHref || '').includes('9753978052')
+      ? 'fabric'
+      : 'tailoring';
+  const isSaved = item?.id ? isShortlisted(item.id, inferredBusiness) : false;
+
   const touchSwipeStartRef = useRef(null);
   const panStartRef = useRef(null);
   const didDragRef = useRef(false);
+  const imgRef = useRef(null);
 
   const activePhoto = photos[currentIndex] || null;
   const activeKey = activePhoto ? `${activePhoto.url}_${retryCount}` : '';
@@ -61,6 +77,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
     if (photos.length <= 1) return;
     setZoomLevel(1);
     setPanOffset({ x: 0, y: 0 });
+    setLoupePos(null);
     setCurrentIndex((prev) => (prev === 0 ? photos.length - 1 : prev - 1));
   }, [photos.length]);
 
@@ -68,6 +85,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
     if (photos.length <= 1) return;
     setZoomLevel(1);
     setPanOffset({ x: 0, y: 0 });
+    setLoupePos(null);
     setCurrentIndex((prev) => (prev === photos.length - 1 ? 0 : prev + 1));
   }, [photos.length]);
 
@@ -88,6 +106,8 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
   }, [onClose, handlePrev, handleNext]);
 
   const handleZoomIn = () => {
+    setLoupeActive(false);
+    setLoupePos(null);
     setZoomLevel((prev) => Math.min(2.5, Number((prev + 0.5).toFixed(2))));
   };
 
@@ -106,7 +126,32 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
     setPanOffset({ x: 0, y: 0 });
   };
 
+  const handleToggleLoupe = () => {
+    setLoupeActive((prev) => {
+      const next = !prev;
+      if (next) {
+        setZoomLevel(1);
+        setPanOffset({ x: 0, y: 0 });
+      }
+      setLoupePos(null);
+      return next;
+    });
+  };
+
+  const updateLoupePosition = (clientX, clientY) => {
+    const rect = imgRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
+      setLoupePos(null);
+      return;
+    }
+    setLoupePos({ x, y, width: rect.width, height: rect.height });
+  };
+
   const handleImageToggleZoom = () => {
+    if (loupeActive) return;
     if (didDragRef.current) {
       didDragRef.current = false;
       return;
@@ -121,7 +166,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
   };
 
   const handleStageMouseDown = (e) => {
-    if (zoomLevel <= 1) return;
+    if (loupeActive || zoomLevel <= 1) return;
     e.preventDefault();
     didDragRef.current = false;
     setIsDragging(true);
@@ -134,6 +179,10 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
   };
 
   const handleStageMouseMove = (e) => {
+    if (loupeActive) {
+      updateLoupePosition(e.clientX, e.clientY);
+      return;
+    }
     if (!panStartRef.current || zoomLevel <= 1) return;
     const dx = e.clientX - panStartRef.current.startX;
     const dy = e.clientY - panStartRef.current.startY;
@@ -154,6 +203,10 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
   const handleStageTouchStart = (e) => {
     const touch = e.touches?.[0];
     if (!touch) return;
+    if (loupeActive) {
+      updateLoupePosition(touch.clientX, touch.clientY);
+      return;
+    }
     if (zoomLevel > 1) {
       didDragRef.current = false;
       panStartRef.current = {
@@ -169,7 +222,12 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
 
   const handleStageTouchMove = (e) => {
     const touch = e.touches?.[0];
-    if (!touch || !panStartRef.current || zoomLevel <= 1) return;
+    if (!touch) return;
+    if (loupeActive) {
+      updateLoupePosition(touch.clientX, touch.clientY);
+      return;
+    }
+    if (!panStartRef.current || zoomLevel <= 1) return;
     const dx = touch.clientX - panStartRef.current.startX;
     const dy = touch.clientY - panStartRef.current.startY;
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
@@ -183,6 +241,10 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
 
   const handleStageTouchEnd = (e) => {
     panStartRef.current = null;
+    if (loupeActive) {
+      setLoupePos(null);
+      return;
+    }
     if (zoomLevel <= 1 && touchSwipeStartRef.current && photos.length > 1) {
       const touch = e.changedTouches?.[0];
       if (touch) {
@@ -247,7 +309,24 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
           {/* Zoom + Prominent Close Controls */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {activePhoto && !hasError && (
-              <div className="flex items-center gap-1 bg-forest-950/60 border border-gold/30 rounded-sm p-1">
+              <>
+                <button
+                  type="button"
+                  onClick={handleToggleLoupe}
+                  aria-pressed={loupeActive}
+                  aria-label="Toggle Tailor Loupe Magnifier"
+                  title="Inspect weave & stitching detail (2.2x Loupe)"
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border text-xs font-medium transition-colors cursor-pointer ${
+                    loupeActive
+                      ? 'bg-gold text-chocolate-950 border-gold-light font-semibold'
+                      : 'bg-forest-950/60 text-ivory/90 border-gold/30 hover:text-gold-light hover:bg-forest-800'
+                  }`}
+                >
+                  <Search className="h-3.5 w-3.5" />
+                  <span>{loupeActive ? 'Loupe On' : 'Loupe'}</span>
+                </button>
+
+                <div className="flex items-center gap-1 bg-forest-950/60 border border-gold/30 rounded-sm p-1">
                 <button
                   type="button"
                   onClick={handleZoomOut}
@@ -283,6 +362,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                   </button>
                 )}
               </div>
+              </>
             )}
 
             <button
@@ -362,12 +442,21 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
               onMouseDown={handleStageMouseDown}
               onMouseMove={handleStageMouseMove}
               onMouseUp={handleStageMouseUp}
-              onMouseLeave={handleStageMouseUp}
+              onMouseLeave={() => {
+                handleStageMouseUp();
+                setLoupePos(null);
+              }}
               onTouchStart={handleStageTouchStart}
               onTouchMove={handleStageTouchMove}
               onTouchEnd={handleStageTouchEnd}
               className={`flex-1 w-full h-full overflow-hidden p-3 sm:p-6 flex items-center justify-center ${
-                zoomLevel > 1 ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
+                loupeActive
+                  ? 'cursor-crosshair'
+                  : zoomLevel > 1
+                  ? isDragging
+                    ? 'cursor-grabbing'
+                    : 'cursor-grab'
+                  : ''
               }`}
             >
               {isLoading && (
@@ -379,29 +468,52 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                 </div>
               )}
 
-              <img
-                key={activeKey}
-                src={activePhoto.url}
-                alt={`${displayTitle} — authentic boutique photograph ${currentIndex + 1}`}
-                onClick={handleImageToggleZoom}
-                draggable={false}
-                onLoad={() => {
-                  loadedPhotoCache.add(activePhoto.url);
-                  setLoadedTick((t) => t + 1);
-                }}
-                onError={() => {
-                  setErroredKey(activeKey);
-                }}
-                style={{
-                  maxHeight: '68vh',
-                  maxWidth: '100%',
-                  transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomLevel})`,
-                  transition: isDragging ? 'none' : 'transform 200ms ease-out, opacity 220ms ease-out',
-                }}
-                className={`object-contain rounded-xs shadow-2xl mx-auto select-none animate-photo-fade ${
-                  zoomLevel === 1 ? 'cursor-zoom-in' : ''
-                } ${isLoading ? 'opacity-0' : 'opacity-100'}`}
-              />
+              <div className="relative inline-flex items-center justify-center max-w-full max-h-[68vh]">
+                <img
+                  ref={imgRef}
+                  key={activeKey}
+                  src={activePhoto.url}
+                  alt={`${displayTitle} — authentic boutique photograph ${currentIndex + 1}`}
+                  onClick={handleImageToggleZoom}
+                  draggable={false}
+                  onLoad={() => {
+                    loadedPhotoCache.add(activePhoto.url);
+                    setLoadedTick((t) => t + 1);
+                  }}
+                  onError={() => {
+                    setErroredKey(activeKey);
+                  }}
+                  style={{
+                    maxHeight: '68vh',
+                    maxWidth: '100%',
+                    transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomLevel})`,
+                    transition: isDragging ? 'none' : 'transform 200ms ease-out, opacity 220ms ease-out',
+                  }}
+                  className={`object-contain rounded-xs shadow-2xl mx-auto select-none animate-photo-fade ${
+                    !loupeActive && zoomLevel === 1 ? 'cursor-zoom-in' : ''
+                  } ${isLoading ? 'opacity-0' : 'opacity-100'}`}
+                />
+
+                {loupeActive && loupePos && !isLoading && (
+                  <div
+                    aria-hidden="true"
+                    data-testid="tailor-loupe-lens"
+                    className="pointer-events-none absolute rounded-full border-2 border-gold shadow-2xl ring-2 ring-forest-950/70 z-30 flex items-center justify-center"
+                    style={{
+                      width: '148px',
+                      height: '148px',
+                      left: `${loupePos.x - 74}px`,
+                      top: `${loupePos.y - 74}px`,
+                      backgroundImage: `url("${activePhoto.url}")`,
+                      backgroundRepeat: 'no-repeat',
+                      backgroundSize: `${loupePos.width * 2.2}px ${loupePos.height * 2.2}px`,
+                      backgroundPosition: `${74 - loupePos.x * 2.2}px ${74 - loupePos.y * 2.2}px`,
+                    }}
+                  >
+                    <span className="h-2 w-2 rounded-full border border-gold/80 bg-transparent" />
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -473,6 +585,26 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                   />
                 ))}
               </div>
+            )}
+
+            {item?.id && (
+              <button
+                type="button"
+                onClick={() => toggleShortlist(item, inferredBusiness)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border text-xs font-medium font-sans transition-colors cursor-pointer ${
+                  isSaved
+                    ? 'bg-maroon-50 border-maroon-300 text-maroon-800'
+                    : 'bg-cream hover:bg-cream-muted text-chocolate-800 border-cream-border'
+                }`}
+                title={isSaved ? 'Remove from Atelier Shortlist' : 'Save to Atelier Shortlist'}
+              >
+                <Bookmark
+                  className={`h-3.5 w-3.5 ${
+                    isSaved ? 'fill-maroon-700 text-maroon-700' : 'text-gold-dark'
+                  }`}
+                />
+                <span>{isSaved ? 'Saved' : 'Save'}</span>
+              </button>
             )}
 
             {item?.id && (

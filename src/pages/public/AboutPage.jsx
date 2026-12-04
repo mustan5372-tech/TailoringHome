@@ -4,15 +4,23 @@ import {
   Layers,
   Sparkles,
   ArrowRight,
-  Clock,
+  MapPin,
   ShieldCheck,
   ImageIcon,
+  Ruler,
+  User,
+  ExternalLink,
+  MessageCircle,
+  Code2,
+  ChevronDown,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Badge, ScrollReveal } from '../../components/common';
-import { ROUTES } from '../../constants/navigation';
+import { Badge, ScrollReveal, Button, Card } from '../../components/common';
+import { ROUTES, BRAND_INFO } from '../../constants/navigation';
 
 export const AboutPage = () => {
+  const [showDeveloperInfo, setShowDeveloperInfo] = React.useState(false);
+
   return (
     <div className="space-y-16 pb-20 font-sans">
       {/* Hero Banner */}
@@ -37,36 +45,150 @@ export const AboutPage = () => {
         </div>
       </section>
 
-      {/* Main Status & Postponed Notice Container */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Twin-Atelier Heritage & Philosophy */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <ScrollReveal>
-          <div className="bg-white rounded-sm border-2 border-gold/40 p-6 sm:p-10 shadow-xs hover:shadow-boutique-md transition-shadow duration-300 space-y-6 text-center">
-            <div className="h-14 w-14 rounded-full bg-cream text-maroon-800 border border-gold/40 flex items-center justify-center mx-auto shadow-xs">
-              <Clock className="h-7 w-7 text-maroon-800" />
-            </div>
-
-            <div className="space-y-2 max-w-2xl mx-auto">
-              <span className="text-xs uppercase font-semibold tracking-wider text-gold-dark font-sans block">
-                Section Status Notice
+          <div className="bg-ivory rounded-sm border border-gold/40 p-6 sm:p-10 shadow-boutique-sm space-y-8">
+            <div className="text-center max-w-3xl mx-auto space-y-3">
+              <span className="text-xs uppercase font-semibold tracking-widest text-gold-dark font-sans block">
+                Twin-Atelier Heritage Manifesto
               </span>
-              <h2 className="font-serif font-bold text-2xl sm:text-3xl text-chocolate-900">
-                Genuine Information Being Prepared
+              <h2 className="font-serif font-bold text-2xl sm:text-4xl text-chocolate-900">
+                Fine Textiles &amp; Master Stitching Under One Saifee Nagar Roof
               </h2>
-              <p className="text-xs sm:text-sm text-chocolate-600 leading-relaxed font-sans pt-2">
-                To preserve authentic business representations without inventing unverified claims, founding dates, or artisan biographies, our comprehensive <strong>About Us</strong> heritage section is currently postponed. Verified boutique history, craftsmanship principles, and master tailor profiles will be published here upon official release.
+              <p className="text-sm sm:text-base text-chocolate-700 leading-relaxed font-sans">
+                {BRAND_INFO.name} brings together curated fabric selection and hand-measured tailoring inside a single family-run destination in Indore. Customers choose cloth beside the cutting table so weave, drape, and tailoring alignment work in harmony from the very first measurement.
               </p>
             </div>
 
-            <div className="p-4 bg-cream/50 rounded-sm border border-cream-border text-xs text-chocolate-700 max-w-xl mx-auto text-left flex items-start gap-3">
-              <ShieldCheck className="h-5 w-5 text-emerald-700 shrink-0 mt-0.5" />
-              <p>
-                <strong>Catalogue Access Active:</strong> While background history is being formalized, the full customer-facing catalogue of bespoke tailoring services and handpicked fabrics is active and ready to browse.
-              </p>
+            {/* Dual Proprietors & Disciplines */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+              <Card variant="outlined" padding="lg" className="bg-cream/55 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-maroon-800">
+                    <Scissors className="h-4 w-4 text-maroon-700" />
+                    <span>{BRAND_INFO.tailoringShop.name}</span>
+                  </div>
+                  <Badge variant="maroon" size="xs">
+                    Bespoke Atelier
+                  </Badge>
+                </div>
+                <p className="text-sm text-chocolate-700 leading-relaxed font-sans">
+                  Dedicated to individual pattern drafting and hand-finished garments—covering Dawoodi Bohra Ridas, Kurta-Saya sets, Topi embroidery coordination, regulation school uniforms, formal suits, and thoughtful alterations.
+                </p>
+                <div className="pt-3 border-t border-cream-border flex flex-wrap items-center justify-between gap-2 text-xs text-chocolate-700">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <User className="h-3.5 w-3.5 text-gold-dark" />
+                    Proprietor: <strong>{BRAND_INFO.tailoringShop.owner}</strong>
+                  </span>
+                  <a
+                    href={BRAND_INFO.tailoringShop.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-emerald-800 font-semibold hover:underline"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
+              </Card>
+
+              <Card variant="outlined" padding="lg" className="bg-cream/55 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-chocolate-800">
+                    <Layers className="h-4 w-4 text-gold-dark" />
+                    <span>{BRAND_INFO.fabricShop.name}</span>
+                  </div>
+                  <Badge variant="gold" size="xs">
+                    Curated Textiles
+                  </Badge>
+                </div>
+                <p className="text-sm text-chocolate-700 leading-relaxed font-sans">
+                  Offers genuine, tactile yardage chosen for comfort and lasting structure—including breathable Swiss lawns, Rida panel prints, pure silks, linen blends, crisp shirtings, and durable school uniform weaves.
+                </p>
+                <div className="pt-3 border-t border-cream-border flex flex-wrap items-center justify-between gap-2 text-xs text-chocolate-700">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <User className="h-3.5 w-3.5 text-gold-dark" />
+                    Proprietor: <strong>{BRAND_INFO.fabricShop.owner}</strong>
+                  </span>
+                  <a
+                    href={BRAND_INFO.fabricShop.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-emerald-800 font-semibold hover:underline"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
+              </Card>
+            </div>
+
+            {/* Craftsmanship Pillars */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-4 rounded-sm bg-cream border border-cream-border space-y-1.5">
+                <div className="flex items-center gap-2 text-maroon-800 font-serif font-bold text-sm">
+                  <Ruler className="h-4 w-4 text-gold-dark shrink-0" />
+                  <span>Personal Patterning</span>
+                </div>
+                <p className="text-xs text-chocolate-600 leading-relaxed">
+                  Every garment starts with posture-aware measurements and allowance planning for long-term comfort.
+                </p>
+              </div>
+              <div className="p-4 rounded-sm bg-cream border border-cream-border space-y-1.5">
+                <div className="flex items-center gap-2 text-maroon-800 font-serif font-bold text-sm">
+                  <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" />
+                  <span>Zero Artificial Showcase</span>
+                </div>
+                <p className="text-xs text-chocolate-600 leading-relaxed">
+                  We display unedited workshop photographs and honest descriptions—zero stock imagery or inflated claims.
+                </p>
+              </div>
+              <div className="p-4 rounded-sm bg-cream border border-cream-border space-y-1.5">
+                <div className="flex items-center gap-2 text-maroon-800 font-serif font-bold text-sm">
+                  <MapPin className="h-4 w-4 text-maroon-700 shrink-0" />
+                  <span>One Shared Address</span>
+                </div>
+                <p className="text-xs text-chocolate-600 leading-relaxed">
+                  {BRAND_INFO.sharedAddress}
+                </p>
+              </div>
+            </div>
+
+            {/* Shared Location Bar */}
+            <div className="p-4 sm:p-5 bg-forest-950 text-ivory rounded-sm border border-gold/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <MapPin className="h-5 w-5 text-gold shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-[11px] uppercase tracking-wider text-gold-light font-semibold block">
+                    Visit the Twin Showroom
+                  </span>
+                  <p className="text-xs sm:text-sm text-cream/90">
+                    {BRAND_INFO.sharedAddress}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <Button
+                  href={BRAND_INFO.mapsUrl}
+                  variant="gold"
+                  size="sm"
+                  icon={ExternalLink}
+                  iconPosition="right"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open Maps
+                </Button>
+                <Button to={ROUTES.CONTACT} variant="outline" size="sm" className="text-ivory border-ivory/40 hover:bg-ivory/10">
+                  Contact Desk
+                </Button>
+              </div>
             </div>
 
             {/* Quick Catalogue Access Options */}
             <div className="pt-6 border-t border-cream-border">
-              <h3 className="font-serif font-bold text-base text-chocolate-900 mb-4">
+              <h3 className="font-serif font-bold text-base text-chocolate-900 mb-4 text-center">
                 Explore Active Boutique Collections
               </h3>
 
@@ -119,6 +241,73 @@ export const AboutPage = () => {
                   </p>
                 </Link>
               </div>
+            </div>
+
+            {/* Click-to-Reveal About the Developer Section */}
+            <div className="pt-6 border-t border-cream-border">
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setShowDeveloperInfo((prev) => !prev)}
+                  aria-expanded={showDeveloperInfo}
+                  aria-controls="about-developer-panel"
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-sm border text-xs font-semibold font-sans transition-all cursor-pointer ${
+                    showDeveloperInfo
+                      ? 'bg-forest-900 text-gold-light border-gold/50 shadow-xs'
+                      : 'bg-cream hover:bg-cream-muted text-chocolate-800 border-cream-border hover:border-gold'
+                  }`}
+                >
+                  <Code2 className="h-3.5 w-3.5 text-gold-dark shrink-0" />
+                  <span>About the Developer</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                      showDeveloperInfo ? 'rotate-180 text-gold-light' : 'text-chocolate-500'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {showDeveloperInfo && (
+                <div
+                  id="about-developer-panel"
+                  className="mt-4 max-w-2xl mx-auto bg-chocolate-950 text-ivory rounded-sm border border-gold/35 p-5 sm:p-6 shadow-boutique-md animate-tab-fade"
+                >
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                      <img
+                        src="/images/developer/mustansir.jpg"
+                        alt="Mustansir Sanawadwala"
+                        className="h-14 w-14 rounded-full object-cover border-2 border-gold/50 shrink-0 shadow-xs"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = '/20261031_102346(1).jpg';
+                        }}
+                      />
+                      <div className="space-y-1">
+                        <span className="text-[10px] uppercase tracking-widest text-gold-light/85 font-semibold block">
+                          Website Architecture &amp; Engineering
+                        </span>
+                        <h4 className="font-serif font-bold text-base sm:text-lg text-ivory">
+                          Mustansir Sanawadwala
+                        </h4>
+                        <p className="text-xs text-cream/80 font-sans">
+                          Designed and developed by Mustansir Sanawadwala.
+                        </p>
+                      </div>
+                    </div>
+
+                    <a
+                      href="https://mustansir.vercel.app"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm text-xs font-semibold text-chocolate-950 bg-gold hover:bg-gold-light border border-gold-light/60 transition-colors shrink-0 shadow-xs"
+                    >
+                      <span>Visit Portfolio Website</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </ScrollReveal>

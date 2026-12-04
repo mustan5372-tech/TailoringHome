@@ -5,15 +5,18 @@ import ScrollToTop from './components/common/ScrollToTop';
 import AnalyticsTracker from './components/common/AnalyticsTracker';
 import CookieConsentBanner from './components/common/CookieConsentBanner';
 import { AuthProvider } from './context/AuthContext';
+import { ShortlistProvider } from './context/ShortlistContext';
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <ScrollToTop />
-        <AnalyticsTracker />
-        <AppRoutes />
-        <CookieConsentBanner />
+        <ShortlistProvider>
+          <ScrollToTop />
+          <AnalyticsTracker />
+          <AppRoutes />
+          <CookieConsentBanner />
+        </ShortlistProvider>
       </AuthProvider>
     </BrowserRouter>
   );

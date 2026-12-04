@@ -15,6 +15,7 @@ import {
   ExternalLink,
   User,
   MessageCircle,
+  Camera,
 } from 'lucide-react';
 
 import {
@@ -25,10 +26,15 @@ import {
   ImageContainer,
   ScrollReveal,
   Pagination,
+  EnsemblePairingShowcase,
 } from '../../components/common';
 
 import { homeContent } from '../../data/homeContent';
 import { ROUTES, buildWhatsAppUrl } from '../../constants/navigation';
+import { fetchPublishedGallery } from '../../services/firebase/gallery.service';
+import { fetchPublishedCatalogue } from '../../services/firebase/catalogue.service';
+import { BUSINESS_TYPES } from '../../constants/catalogue';
+import { getCatalogueItemPhotos } from '../../utils/cataloguePhotos';
 
 export const HomePage = () => {
   const {
@@ -38,10 +44,82 @@ export const HomePage = () => {
     tailoringFilterTabs = [],
     fabricHighlights,
     fabricFilterTabs = [],
-    galleryPreview,
     whyChooseUs,
     contact,
   } = homeContent;
+
+  const [liveGalleryPhotos, setLiveGalleryPhotos] = React.useState([]);
+  const [liveGalleryLoaded, setLiveGalleryLoaded] = React.useState(false);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    Promise.allSettled([
+      fetchPublishedGallery(),
+      fetchPublishedCatalogue({ business: BUSINESS_TYPES.TAILORING }),
+      fetchPublishedCatalogue({ business: BUSINESS_TYPES.FABRIC }),
+    ]).then(([galleryRes, tailoringRes, fabricRes]) => {
+      if (!isMounted) return;
+      const seenUrls = new Set();
+      const collected = [];
+
+      const galleryItems =
+        galleryRes.status === 'fulfilled' && Array.isArray(galleryRes.value?.items)
+          ? galleryRes.value.items
+          : [];
+
+      galleryItems.forEach((it) => {
+        if (collected.length >= 4) return;
+        const url = it.image || it.url;
+        if (!url || seenUrls.has(url)) return;
+        seenUrls.add(url);
+        collected.push({
+          id: it.id || `gal-${collected.length}`,
+          image: url,
+          title: it.title || 'Atelier Creation',
+          shop: it.shop || 'Gallery Archive',
+          tag: it.tag || it.category || 'Published Photo',
+          category: it.category || 'Gallery',
+          description: it.description || 'Original photograph from Saifee Nagar atelier.',
+          to: `${ROUTES.GALLERY}${it.id ? `?item=${encodeURIComponent(it.id)}` : ''}`,
+        });
+      });
+
+      const addCataloguePhotos = (res, businessLabel, baseRoute) => {
+        const list = res.status === 'fulfilled' && Array.isArray(res.value) ? res.value : [];
+        list.forEach((it) => {
+          if (collected.length >= 4) return;
+          const photos = getCatalogueItemPhotos(it);
+          const url = photos[0]?.url;
+          if (!url || seenUrls.has(url)) return;
+          seenUrls.add(url);
+          collected.push({
+            id: `${baseRoute}-${it.id || collected.length}`,
+            image: url,
+            title: it.title || it.name || 'Catalogue Piece',
+            shop: businessLabel,
+            tag: it.categoryLabel || it.subcategory || businessLabel,
+            category: it.category || businessLabel,
+            description: it.description || it.craftNote || 'Published boutique catalogue photograph.',
+            to: `${baseRoute}${it.id ? `?item=${encodeURIComponent(it.id)}` : ''}`,
+          });
+        });
+      };
+
+      if (collected.length < 4) {
+        addCataloguePhotos(tailoringRes, 'Tailoring Home', ROUTES.TAILORING);
+      }
+      if (collected.length < 4) {
+        addCataloguePhotos(fabricRes, 'Fabric Home', ROUTES.FABRIC);
+      }
+
+      setLiveGalleryPhotos(collected.slice(0, 4));
+      setLiveGalleryLoaded(true);
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Active filter state for category tabs
   const [activeTailoringFilter, setActiveTailoringFilter] = React.useState('all');
@@ -329,6 +407,11 @@ export const HomePage = () => {
       </section>
 
       {/* ====================================================================== */}
+      {/* 2B. TWIN-ATELIER ENSEMBLE PAIRING SHOWCASE                             */}
+      {/* ====================================================================== */}
+      <EnsemblePairingShowcase />
+
+      {/* ====================================================================== */}
       {/* 3. TAILORING HIGHLIGHTS (Stitching & Tailoring Service Categories)      */}
       {/* ====================================================================== */}
       <section
@@ -490,6 +573,11 @@ export const HomePage = () => {
           </ScrollReveal>
         </div>
       </section>
+
+      {/* ====================================================================== */}
+      {/* 2B. TWIN-ATELIER ENSEMBLE PAIRING SHOWCASE                             */}
+      {/* ====================================================================== */}
+      <EnsemblePairingShowcase />
 
       {/* ====================================================================== */}
       {/* 4. FABRIC HIGHLIGHTS (Curated Fabric Varieties Preview)                */}
@@ -670,39 +758,82 @@ export const HomePage = () => {
             />
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
-            {galleryPreview.map((item, idx) => (
-              <ScrollReveal key={item.id} delay={((idx % 4) + 1) * 70} className="h-full">
-                <Card
-                  variant="default"
-                  padding="none"
-                  className="overflow-hidden flex flex-col justify-between h-full"
+          {!liveGalleryLoaded ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
+              {[0, 1, 2, 3].map((slot) => (
+                <div
+                  key={slot}
+                  className="bg-ivory border border-cream-border rounded-sm overflow-hidden animate-pulse"
                 >
-                <ImageContainer
-                  src={item.image}
-                  alt={item.title}
-                  aspectRatio="portrait"
-                  category={item.category}
-                  gradient={item.gradient}
-                  badge={item.shop}
-                  title={item.title}
-                />
-
-                <div className="p-5">
-                  <span className="text-[10px] uppercase tracking-wider text-gold-dark font-semibold block mb-1">
-                    {item.tag}
-                  </span>
-                  <h4 className="font-serif font-bold text-base text-chocolate-900 mb-1">
-                    {item.title}
-                  </h4>
-                  <p className="text-xs text-chocolate-600 leading-relaxed font-sans line-clamp-2">
-                    {item.description}
-                  </p>
+                  <div className="aspect-[3/4] bg-cream-muted/70" />
+                  <div className="p-5 space-y-2">
+                    <div className="h-3 w-20 bg-cream-muted rounded" />
+                    <div className="h-4 w-3/4 bg-cream-muted rounded" />
+                  </div>
                 </div>
-              </Card>
-            </ScrollReveal>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : liveGalleryPhotos.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
+              {liveGalleryPhotos.map((item, idx) => (
+                <ScrollReveal key={item.id} delay={((idx % 4) + 1) * 70} className="h-full">
+                  <Link to={item.to} className="block h-full group">
+                    <Card
+                      variant="default"
+                      padding="none"
+                      className="overflow-hidden flex flex-col justify-between h-full group-hover:border-gold transition-colors"
+                    >
+                      <ImageContainer
+                        src={item.image}
+                        alt={item.title}
+                        aspectRatio="portrait"
+                        category={item.category}
+                        badge={item.shop}
+                        title={item.title}
+                      />
+
+                      <div className="p-5">
+                        <span className="text-[10px] uppercase tracking-wider text-gold-dark font-semibold block mb-1">
+                          {item.tag}
+                        </span>
+                        <h4 className="font-serif font-bold text-base text-chocolate-900 mb-1 group-hover:text-maroon-800 transition-colors">
+                          {item.title}
+                        </h4>
+                        <p className="text-xs text-chocolate-600 leading-relaxed font-sans line-clamp-2">
+                          {item.description}
+                        </p>
+                      </div>
+                    </Card>
+                  </Link>
+                </ScrollReveal>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-12 bg-ivory border border-cream-border rounded-sm p-8 sm:p-10 text-center max-w-3xl mx-auto shadow-boutique-sm space-y-4">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-cream border border-cream-border text-maroon-800 mx-auto">
+                <Camera className="h-5 w-5" />
+              </div>
+              <div className="space-y-1.5">
+                <span className="text-[11px] uppercase tracking-widest text-gold-dark font-semibold block">
+                  Authentic Original Photography Only
+                </span>
+                <h3 className="font-serif font-bold text-xl text-chocolate-900">
+                  Live Atelier Creations Appear Here As Photos Are Published
+                </h3>
+                <p className="text-xs sm:text-sm text-chocolate-600 font-sans leading-relaxed max-w-xl mx-auto">
+                  We showcase only genuine unedited photographs captured in our Saifee Nagar tailoring workshop and fabric showroom. Browse individual cuts and weaves in our live catalogues anytime.
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-3 pt-2">
+                <Button to={ROUTES.TAILORING} variant="primary" size="sm" icon={Scissors}>
+                  Tailoring Catalogue
+                </Button>
+                <Button to={ROUTES.FABRIC} variant="outline" size="sm" icon={Layers}>
+                  Fabric Archive
+                </Button>
+              </div>
+            </div>
+          )}
 
           <ScrollReveal delay={150} className="mt-12 text-center">
             <Button
@@ -717,6 +848,11 @@ export const HomePage = () => {
           </ScrollReveal>
         </div>
       </section>
+
+      {/* ====================================================================== */}
+      {/* 2B. TWIN-ATELIER ENSEMBLE PAIRING SHOWCASE                             */}
+      {/* ====================================================================== */}
+      <EnsemblePairingShowcase />
 
       {/* ====================================================================== */}
       {/* 6. WHY CHOOSE US (Genuine Business Qualities)                          */}

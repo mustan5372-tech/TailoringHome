@@ -18,6 +18,7 @@ import {
   RefreshCw,
   User,
   Search,
+  ChevronDown,
 } from 'lucide-react';
 
 import {
@@ -98,6 +99,7 @@ export const TailoringHomePage = () => {
   const [viewerItem, setViewerItem] = React.useState(null);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [photosOnly, setPhotosOnly] = React.useState(false);
+  const [expandedProcessStep, setExpandedProcessStep] = React.useState(0);
   const [searchParams] = useSearchParams();
   const initialDeepLinkRef = React.useRef(searchParams.get('item'));
 
@@ -753,31 +755,92 @@ export const TailoringHomePage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
             {process.map((item, idx) => {
               const IconComponent = processIconMap[item.icon] || Scissors;
+              const isExpanded = expandedProcessStep === idx;
+              const stageChecklist = [
+                ['Occasion, drape & silhouette discussion', 'Cloth & lining pairing recommendation', 'Clear stitch timeline estimate'],
+                ['Shoulder slope & posture notation', 'Comfort allowance & hem inlay planning', 'Saved profile for effortless re-orders'],
+                ['Single-piece master pattern chalking', 'Matched seam tension & pressed canvas', 'Daylight thread-tone inspection'],
+                ['Live mirror balance & sleeve pitch check', 'Micro-adjustments prior to final finish', 'Steam press & garment care briefing'],
+              ][idx] || [];
+
               return (
                 <ScrollReveal key={idx} delay={idx * 80}>
                   <div
-                    className="bg-white p-6 sm:p-7 rounded-sm border border-cream-border shadow-2xs flex flex-col justify-between h-full hover:shadow-boutique-md transition-shadow duration-300"
+                    className={`bg-white p-6 sm:p-7 rounded-sm border flex flex-col justify-between h-full transition-all duration-300 ${
+                      isExpanded
+                        ? 'border-gold shadow-boutique-md ring-1 ring-gold/40'
+                        : 'border-cream-border shadow-2xs hover:shadow-boutique-sm hover:border-gold/60'
+                    }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between mb-4">
-                        <span className="font-serif text-3xl font-bold text-gold-dark">
-                          {item.step}
-                        </span>
-                        <div className="h-10 w-10 rounded-sm bg-cream text-maroon-800 flex items-center justify-center border border-cream-border">
-                          <IconComponent className="h-5 w-5" />
+                      <button
+                        type="button"
+                        onClick={() => setExpandedProcessStep((prev) => (prev === idx ? -1 : idx))}
+                        aria-expanded={isExpanded}
+                        className="w-full text-left cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between mb-4">
+                          <span className="font-serif text-3xl font-bold text-gold-dark">
+                            {item.step}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <div className="h-10 w-10 rounded-sm bg-cream text-maroon-800 flex items-center justify-center border border-cream-border">
+                              <IconComponent className="h-5 w-5" />
+                            </div>
+                            <ChevronDown
+                              className={`h-4 w-4 text-chocolate-500 transition-transform duration-200 ${
+                                isExpanded ? 'rotate-180 text-maroon-800' : ''
+                              }`}
+                            />
+                          </div>
                         </div>
-                      </div>
 
-                      <h3 className="font-serif font-bold text-lg text-chocolate-900 mb-2">
-                        {item.title}
-                      </h3>
-                      <p className="text-xs text-chocolate-600 leading-relaxed font-sans">
-                        {item.desc}
-                      </p>
+                        <h3 className="font-serif font-bold text-lg text-chocolate-900 mb-2">
+                          {item.title}
+                        </h3>
+                        <p className="text-xs text-chocolate-600 leading-relaxed font-sans">
+                          {item.desc}
+                        </p>
+                      </button>
+
+                      {isExpanded && stageChecklist.length > 0 && (
+                        <div className="mt-4 pt-3 border-t border-cream-border space-y-2">
+                          <span className="text-[10px] uppercase tracking-wider font-bold text-maroon-800 block">
+                            Inside Stage {item.step}
+                          </span>
+                          <ul className="space-y-1.5">
+                            {stageChecklist.map((point, pIdx) => (
+                              <li
+                                key={pIdx}
+                                className="flex items-start gap-2 text-[11px] text-chocolate-700 font-sans"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5 text-forest-800 shrink-0 mt-0.5" />
+                                <span>{point}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <a
+                            href={getWhatsAppInquiryUrl(`Fitting Stage ${item.step} — ${item.title}`)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 hover:underline pt-1"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            <span>Book Fitting Step on WhatsApp</span>
+                          </a>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="pt-4 mt-4 border-t border-cream-border text-[11px] text-chocolate-500 font-sans">
-                      Stage {item.step} of 04
+                    <div className="pt-4 mt-4 border-t border-cream-border flex items-center justify-between text-[11px] text-chocolate-500 font-sans">
+                      <span>Stage {item.step} of 04</span>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedProcessStep((prev) => (prev === idx ? -1 : idx))}
+                        className="text-maroon-800 font-semibold hover:underline cursor-pointer"
+                      >
+                        {isExpanded ? 'Hide Details' : 'Fitting Details'}
+                      </button>
                     </div>
                   </div>
                 </ScrollReveal>
