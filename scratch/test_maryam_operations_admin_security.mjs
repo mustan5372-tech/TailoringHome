@@ -26,7 +26,6 @@ import {
 import { normalizeEmail } from '../src/services/firebase/adminManagement.service.js';
 import { validateCatalogueRoleAccess } from '../src/services/firebase/catalogue.service.js';
 import { validateGalleryRoleAccess } from '../src/services/firebase/gallery.service.js';
-import { validateStudioRoleAccess } from '../src/services/firebase/studio.service.js';
 import { validateSettingsRoleAccess } from '../src/services/firebase/settings.service.js';
 import { BUSINESS_TYPES } from '../src/constants/catalogue.js';
 import blobApiHandler from '../api/blob.js';
@@ -96,7 +95,7 @@ console.log('\n--- Scenario 2: Allowed vs Restricted Permissions for operations_
 {
   const role = ROLES.OPERATIONS_ADMIN;
 
-  test('Permitted: Tailoring Home, Fabric Home, Galleries, Image Studio & Enquiries', () => {
+  test('Permitted: Tailoring Home, Fabric Home, Galleries & Enquiries', () => {
     assert.strictEqual(hasRoleAccess(role, ROLES.TAILORING_ADMIN), true);
     assert.strictEqual(hasRoleAccess(role, ROLES.FABRIC_ADMIN), true);
     assert.strictEqual(hasPermission(role, PERMISSIONS.MANAGE_TAILORING), true);
@@ -107,8 +106,6 @@ console.log('\n--- Scenario 2: Allowed vs Restricted Permissions for operations_
     assert.strictEqual(hasPermission(role, PERMISSIONS.MANAGE_TAILORING_GALLERY), true);
     assert.strictEqual(hasPermission(role, PERMISSIONS.MANAGE_FABRIC_GALLERY), true);
     assert.strictEqual(hasPermission(role, PERMISSIONS.MANAGE_BOTH_GALLERIES), true);
-    assert.strictEqual(hasPermission(role, PERMISSIONS.ACCESS_IMAGE_STUDIO), true);
-    assert.strictEqual(hasPermission(role, PERMISSIONS.MANAGE_STUDIO_IMAGES_BOTH_BUSINESSES), true);
     assert.strictEqual(hasPermission(role, PERMISSIONS.VIEW_CUSTOMER_ENQUIRIES), true);
     assert.strictEqual(hasPermission(role, PERMISSIONS.MANAGE_CUSTOMER_ENQUIRIES), true);
 
@@ -116,8 +113,6 @@ console.log('\n--- Scenario 2: Allowed vs Restricted Permissions for operations_
     assert.strictEqual(validateCatalogueRoleAccess(role, BUSINESS_TYPES.FABRIC), true);
     assert.strictEqual(validateGalleryRoleAccess(role, 'tailoring'), true);
     assert.strictEqual(validateGalleryRoleAccess(role, 'fabric'), true);
-    assert.strictEqual(validateStudioRoleAccess(role, 'tailoring'), true);
-    assert.strictEqual(validateStudioRoleAccess(role, 'fabric'), true);
   });
 
   test('Restricted: Denied Admin Management, role changes, self-promotion & security settings', () => {

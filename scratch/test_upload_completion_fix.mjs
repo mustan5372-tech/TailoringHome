@@ -29,11 +29,6 @@ import {
   uploadCatalogueImage,
 } from '../src/services/firebase/storage.service.js';
 import { uploadGalleryImage } from '../src/services/firebase/gallery.service.js';
-import {
-  MAX_STUDIO_BATCH_SIZE,
-  validateStudioBatchSelection,
-  uploadStudioOriginalImage,
-} from '../src/services/firebase/studio.service.js';
 import { BUSINESS_TYPES } from '../src/constants/catalogue.js';
 
 let passed = 0;
@@ -101,37 +96,6 @@ console.log('--- Scenario 1: JPG, PNG, WebP & 10-Image Batch Validation ---');
     );
   });
 
-  test('Permits multiple images (JPG/PNG/WebP) up to MAX_STUDIO_BATCH_SIZE = 10 and rejects >10 batch', () => {
-    assert.strictEqual(MAX_STUDIO_BATCH_SIZE, 10);
-    const eightMixed = Array.from({ length: 8 }, (_, idx) => {
-      const types = [
-        { ext: 'jpg', type: 'image/jpeg' },
-        { ext: 'png', type: 'image/png' },
-        { ext: 'webp', type: 'image/webp' },
-      ];
-      const pick = types[idx % types.length];
-      return {
-        name: `multi_${idx + 1}.${pick.ext}`,
-        size: 150000 + idx * 1024,
-        type: pick.type,
-      };
-    });
-    const batchOk = validateStudioBatchSelection(eightMixed, 0);
-    assert.strictEqual(batchOk.valid, true);
-    assert.strictEqual(batchOk.validFiles.length, 8);
-    assert.strictEqual(batchOk.invalidFiles.length, 0);
-
-    const overflowBatch = Array.from({ length: 12 }, (_, idx) => ({
-      name: `extra_${idx + 1}.jpg`,
-      size: 100000,
-      type: 'image/jpeg',
-    }));
-    const batchRejected = validateStudioBatchSelection(overflowBatch, 0);
-    assert.strictEqual(batchRejected.valid, false);
-    assert.strictEqual(batchRejected.validFiles.length, 0);
-    assert.ok(batchRejected.error.includes('Batch limit exceeded'));
-  });
-
   test('Rejects oversized (>5 MB), unsupported types (GIF/PDF), and empty files', () => {
     assert.strictEqual(
       validateImageFile({ name: 'big.png', size: 5 * 1024 * 1024 + 10, type: 'image/png' }).valid,
@@ -169,7 +133,6 @@ console.log('\n--- Scenario 2: Retry Bounds, Error Mapping & Upload Lifecycle --
   const firebaseCfgSrc = fs.readFileSync(path.resolve('src/config/firebase.config.js'), 'utf8');
   const storageSvcSrc = fs.readFileSync(path.resolve('src/services/firebase/storage.service.js'), 'utf8');
   const gallerySvcSrc = fs.readFileSync(path.resolve('src/services/firebase/gallery.service.js'), 'utf8');
-  const studioSvcSrc = fs.readFileSync(path.resolve('src/services/firebase/studio.service.js'), 'utf8');
 
   test('Firebase Storage configures bounded maxUploadRetryTime & maxOperationRetryTime (25s)', () => {
     assert.ok(firebaseCfgSrc.includes('storage.maxUploadRetryTime = 25000'));
@@ -179,7 +142,6 @@ console.log('\n--- Scenario 2: Retry Bounds, Error Mapping & Upload Lifecycle --
   test('All upload services route uploads through unified executeResumableUpload lifecycle', () => {
     assert.ok(storageSvcSrc.includes('export const executeResumableUpload'));
     assert.ok(gallerySvcSrc.includes('executeResumableUpload'));
-    assert.ok(studioSvcSrc.includes('executeResumableUpload'));
   });
 
   test('Progress caps at 99% during transfer and emits 100% only after permanent download URL returns', () => {
@@ -230,21 +192,18 @@ console.log('\n--- Scenario 2: Retry Bounds, Error Mapping & Upload Lifecycle --
     );
   });
 
-  await testAsync('uploadCatalogueImage, uploadGalleryImage, and uploadStudioOriginalImage execute without ReferenceError', async () => {
+  await testAsync('uploadCatalogueImage and uploadGalleryImage execute without ReferenceError', async () => {
     const sampleFile = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], 'sample.jpg', {
       type: 'image/jpeg',
     });
     const catRes = await uploadCatalogueImage({ business: 'tailoring', file: sampleFile });
     const galRes = await uploadGalleryImage({ category: 'tailoring', file: sampleFile });
-    const stuRes = await uploadStudioOriginalImage({ business: 'fabric', file: sampleFile });
     assert.ok(catRes.storagePath.includes('/tailoring/'));
     assert.ok(galRes.storagePath.includes('/gallery/tailoring/'));
-    assert.ok(stuRes.storagePath.includes('/studio/fabrics/'));
   });
 
   test('Firestore write failures roll back newly uploaded Storage objects to prevent orphans', () => {
     assert.ok(gallerySvcSrc.includes('await deleteFile(imageStoragePath).catch(() => {})'));
-    assert.ok(studioSvcSrc.includes('await deleteFile(uploadResult.storagePath).catch(() => {})'));
   });
 }
 
@@ -267,10 +226,6 @@ console.log('\n--- Scenario 3: UI Progress, Completion, Retry & Duplicate Guards
   );
   const galleryPageSrc = fs.readFileSync(
     path.resolve('src/pages/admin/AdminGalleryManagementPage.jsx'),
-    'utf8'
-  );
-  const studioPageSrc = fs.readFileSync(
-    path.resolve('src/pages/admin/AdminImageStudioPage.jsx'),
     'utf8'
   );
 
@@ -297,13 +252,11 @@ console.log('\n--- Scenario 3: UI Progress, Completion, Retry & Duplicate Guards
     }
   });
 
-  test('AdminGalleryManagementPage & AdminImageStudioPage guard duplicate clicks and preserve retry flow', () => {
+  test('AdminGalleryManagementPage guards duplicate clicks and preserves retry flow', () => {
     assert.ok(galleryPageSrc.includes('if (isSubmitting) return;'));
     assert.ok(galleryPageSrc.includes('uploadStatus={uploadStatus}'));
     assert.ok(galleryPageSrc.includes('onRetry={handleCreateSubmit}'));
     assert.ok(galleryPageSrc.includes('onRetry={handleReplaceImageSubmit}'));
-    assert.ok(studioPageSrc.includes('if (isProcessingQueue) return;'));
-    assert.ok(studioPageSrc.includes('if (isReplacing) return;'));
   });
 }
 

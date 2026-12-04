@@ -54,10 +54,6 @@ export const PERMISSIONS = {
   MANAGE_FABRIC_GALLERY: 'manage_fabric_gallery',
   MANAGE_BOTH_GALLERIES: 'manage_both_galleries',
 
-  // Image Studio Asset Pipeline
-  ACCESS_IMAGE_STUDIO: 'access_image_studio',
-  MANAGE_STUDIO_IMAGES_BOTH_BUSINESSES: 'manage_studio_images_both_businesses',
-
   // Customer Enquiries
   VIEW_CUSTOMER_ENQUIRIES: 'view_customer_enquiries',
   MANAGE_CUSTOMER_ENQUIRIES: 'manage_customer_enquiries',
@@ -92,8 +88,6 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.MANAGE_TAILORING_GALLERY,
     PERMISSIONS.MANAGE_FABRIC_GALLERY,
     PERMISSIONS.MANAGE_BOTH_GALLERIES,
-    PERMISSIONS.ACCESS_IMAGE_STUDIO,
-    PERMISSIONS.MANAGE_STUDIO_IMAGES_BOTH_BUSINESSES,
     PERMISSIONS.VIEW_CUSTOMER_ENQUIRIES,
     PERMISSIONS.MANAGE_CUSTOMER_ENQUIRIES,
     PERMISSIONS.DELETE_CUSTOMER_ENQUIRIES,
@@ -118,8 +112,6 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.MANAGE_TAILORING_GALLERY,
     PERMISSIONS.MANAGE_FABRIC_GALLERY,
     PERMISSIONS.MANAGE_BOTH_GALLERIES,
-    PERMISSIONS.ACCESS_IMAGE_STUDIO,
-    PERMISSIONS.MANAGE_STUDIO_IMAGES_BOTH_BUSINESSES,
     PERMISSIONS.VIEW_CUSTOMER_ENQUIRIES,
     PERMISSIONS.MANAGE_CUSTOMER_ENQUIRIES,
     PERMISSIONS.ACCESS_DASHBOARD,
@@ -134,7 +126,6 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.MANAGE_TAILORING,
     PERMISSIONS.MANAGE_TAILORING_CATALOGUE,
     PERMISSIONS.MANAGE_TAILORING_GALLERY,
-    PERMISSIONS.ACCESS_IMAGE_STUDIO,
     PERMISSIONS.VIEW_CUSTOMER_ENQUIRIES,
     PERMISSIONS.MANAGE_CUSTOMER_ENQUIRIES,
     PERMISSIONS.ACCESS_DASHBOARD,
@@ -145,7 +136,6 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.MANAGE_FABRIC,
     PERMISSIONS.MANAGE_FABRIC_CATALOGUE,
     PERMISSIONS.MANAGE_FABRIC_GALLERY,
-    PERMISSIONS.ACCESS_IMAGE_STUDIO,
     PERMISSIONS.VIEW_CUSTOMER_ENQUIRIES,
     PERMISSIONS.MANAGE_CUSTOMER_ENQUIRIES,
     PERMISSIONS.ACCESS_DASHBOARD,
@@ -163,7 +153,7 @@ export const ROLE_DEFINITIONS = [
     title: 'Super Administrator',
     scope: 'Full Atelier Access',
     description:
-      'Unrestricted administrative access to Tailoring Home, Fabric Home, Admin Management, Settings, and Image Studio. Can invite, edit, and revoke staff accounts.',
+      'Unrestricted administrative access to Tailoring Home, Fabric Home, Admin Management, and Settings. Can invite, edit, and revoke staff accounts.',
     badgeVariant: 'maroon',
   },
   {
@@ -171,7 +161,7 @@ export const ROLE_DEFINITIONS = [
     title: 'Operations Administrator',
     scope: 'Dual-Business Operations',
     description:
-      'Manages catalogue items, fabric swatches, dual galleries, Image Studio assets, customer enquiries, and shared dashboard metrics for both Tailoring Home and Fabric Home. Restricted from Admin Management and security settings.',
+      'Manages catalogue items, fabric swatches, dual galleries, customer enquiries, and shared dashboard metrics for both Tailoring Home and Fabric Home. Restricted from Admin Management and security settings.',
     badgeVariant: 'dark',
   },
   {

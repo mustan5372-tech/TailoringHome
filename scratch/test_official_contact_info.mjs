@@ -182,12 +182,19 @@ console.log('\n--- Scenario 3: Restrictions (No Email, Opening Hours, or WhatsAp
     }
   });
 
-  test('Zero WhatsApp availability claims or wa.me links active in config or content modules', () => {
-    assert.strictEqual(BRAND_INFO.tailoringShop.whatsapp, null);
-    assert.strictEqual(BRAND_INFO.fabricShop.whatsapp, null);
-    assert.strictEqual(tailoringContent.contact.whatsappUrl, null);
-    assert.strictEqual(fabricContent.contact.whatsappUrl, null);
-    assert.strictEqual(galleryContentUrlNullCheck(), true);
+  test('Verified WhatsApp API (wa.me) links match Tailoring Home and Fabric Home phones without mixing up owners', () => {
+    const contactSrc = fs.readFileSync(path.resolve('src/pages/public/ContactPage.jsx'), 'utf8');
+    const ftrSrc = fs.readFileSync(path.resolve('src/components/layout/Footer.jsx'), 'utf8');
+    assert.strictEqual(BRAND_INFO.tailoringShop.whatsapp, '+918878645253');
+    assert.strictEqual(BRAND_INFO.fabricShop.whatsapp, '+919753978052');
+    assert.ok(BRAND_INFO.tailoringShop.whatsappUrl.startsWith('https://wa.me/918878645253'));
+    assert.ok(BRAND_INFO.fabricShop.whatsappUrl.startsWith('https://wa.me/919753978052'));
+    assert.ok(tailoringContent.contact.whatsappUrl.startsWith('https://wa.me/918878645253'));
+    assert.ok(fabricContent.contact.whatsappUrl.startsWith('https://wa.me/919753978052'));
+    assert.ok(contactSrc.includes('WhatsApp Us'));
+    assert.ok(contactSrc.includes('buildWhatsAppUrl'));
+    assert.ok(ftrSrc.includes('WhatsApp Tailoring Home'));
+    assert.ok(ftrSrc.includes('WhatsApp Fabric Home'));
   });
 
   test('Zero invented opening hours displayed in BRAND_INFO or ContactPage', () => {
@@ -196,11 +203,6 @@ console.log('\n--- Scenario 3: Restrictions (No Email, Opening Hours, or WhatsAp
     const contactSrc = fs.readFileSync(path.resolve('src/pages/public/ContactPage.jsx'), 'utf8');
     assert.ok(!/opening hours|mon\s*[-–]\s*sat|\bAM\b|\bPM\b/i.test(contactSrc));
   });
-}
-
-function galleryContentUrlNullCheck() {
-  const gSrc = fs.readFileSync(path.resolve('src/data/galleryContent.js'), 'utf8');
-  return gSrc.includes('whatsappUrl: null');
 }
 
 // Double check ROUTES.CONTACT path integrity

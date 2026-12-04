@@ -6,7 +6,6 @@ import {
   Scissors,
   Layers,
   Image as ImageIcon,
-  Sparkles,
   Users,
   Settings,
   Trash2,
@@ -86,12 +85,6 @@ export const AdminLayout = () => {
           subtitle: 'Dual-boutique photography & visual retrospective',
           badge: 'Media Showcase',
         };
-      case ROUTES.ADMIN.IMAGE_STUDIO:
-        return {
-          title: 'Image Management Studio',
-          subtitle: 'Original photography upload, preview & catalogue association',
-          badge: 'Raw Photography',
-        };
       case ROUTES.ADMIN.ADMIN_MANAGEMENT:
         return {
           title: 'Administrator Management',
@@ -150,20 +143,12 @@ export const AdminLayout = () => {
       });
     }
 
-    items.push(
-      {
-        label: 'Gallery',
-        path: ROUTES.ADMIN.GALLERY,
-        icon: ImageIcon,
-        badge: '16 Photos',
-      },
-      {
-        label: 'Image Studio',
-        path: ROUTES.ADMIN.IMAGE_STUDIO,
-        icon: Sparkles,
-        badge: 'Pipeline',
-      }
-    );
+    items.push({
+      label: 'Gallery',
+      path: ROUTES.ADMIN.GALLERY,
+      icon: ImageIcon,
+      badge: 'Showcase',
+    });
 
     if (isSuperAdmin) {
       items.push(

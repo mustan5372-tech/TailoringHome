@@ -858,18 +858,6 @@ export const AdminDashboardPage = () => {
             </span>
           </Link>
 
-          <Link
-            to={ROUTES.ADMIN.IMAGE_STUDIO}
-            className="p-3.5 rounded-sm border border-cream-border hover:border-gold hover:bg-cream/40 transition-colors flex flex-col items-center text-center gap-2 group"
-          >
-            <div className="h-9 w-9 rounded-full bg-cream text-chocolate-800 flex items-center justify-center group-hover:scale-105 transition-transform">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span className="text-xs font-semibold text-chocolate-800">
-              Image Studio
-            </span>
-          </Link>
-
           <a
             href="#customer-enquiries"
             className="p-3.5 rounded-sm border border-cream-border hover:border-emerald-300 hover:bg-cream/40 transition-colors flex flex-col items-center text-center gap-2 group"

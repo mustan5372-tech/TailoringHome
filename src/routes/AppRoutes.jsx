@@ -23,7 +23,6 @@ import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
 import AdminTailoringPage from '../pages/admin/AdminTailoringPage';
 import AdminFabricPage from '../pages/admin/AdminFabricPage';
 import AdminGalleryManagementPage from '../pages/admin/AdminGalleryManagementPage';
-import AdminImageStudioPage from '../pages/admin/AdminImageStudioPage';
 import AdminUsersPage from '../pages/admin/AdminUsersPage';
 import AdminSettingsPage from '../pages/admin/AdminSettingsPage';
 import AdminCleanupPage from '../pages/admin/AdminCleanupPage';
@@ -62,7 +61,6 @@ export const AppRoutes = () => {
 
           {/* Shared Admin Modules */}
           <Route path="gallery" element={<AdminGalleryManagementPage />} />
-          <Route path="image-studio" element={<AdminImageStudioPage />} />
 
           {/* Super Admin Exclusive Governance Modules */}
           <Route element={<AdminProtectedRoute requiredRole="super_admin" />}>

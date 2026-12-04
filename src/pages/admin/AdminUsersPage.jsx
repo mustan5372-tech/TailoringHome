@@ -1212,7 +1212,7 @@ export const AdminUsersPage = () => {
 
                   <div className="p-2 rounded border bg-emerald-50 text-emerald-900 border-emerald-200 flex items-center gap-2">
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>Gallery & Image Studio</span>
+                    <span>Showcase Gallery Management</span>
                   </div>
 
                   <div
