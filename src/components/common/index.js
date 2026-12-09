@@ -21,4 +21,5 @@ export * from './ShortlistDrawer';
 export * from './EnsemblePairingShowcase';
 export * from './SilkPageLoader';
 export * from './SearchModalOverlay';
+export * from './ParallaxLayer';
 

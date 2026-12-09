@@ -27,6 +27,7 @@ import {
   ScrollReveal,
   Pagination,
   EnsemblePairingShowcase,
+  ParallaxLayer,
 } from '../../components/common';
 
 import { homeContent } from '../../data/homeContent';
@@ -197,8 +198,12 @@ export const HomePage = () => {
         id="overview"
         className="relative bg-forest-950 text-ivory overflow-hidden border-b border-gold/35 scroll-mt-24 md:scroll-mt-28"
       >
-        {/* Ambient Studio Lighting & Fine Loom Grid Backdrop */}
-        <div className="absolute inset-0 z-0 pointer-events-none">
+        {/* Layer 1: Slow Counter-Drift Ambient Studio Lighting & Fine Loom Grid Backdrop */}
+        <ParallaxLayer
+          speed={-0.16}
+          maxOffset={36}
+          className="absolute -inset-6 z-0 pointer-events-none"
+        >
           {hero.backgroundImage && (
             <img
               src={hero.backgroundImage}
@@ -217,12 +222,16 @@ export const HomePage = () => {
               backgroundSize: '48px 48px',
             }}
           />
-        </div>
+        </ParallaxLayer>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 lg:pt-24 pb-20 sm:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Left Stage: Primary Spatial Atelier Hero Card */}
-            <div className="lg:col-span-7 spatial-plane-dark rounded-2xl p-6 sm:p-10 lg:p-11 relative overflow-hidden">
+            {/* Layer 2: Foreground Left Atelier Hero Card */}
+            <ParallaxLayer
+              speed={0.04}
+              maxOffset={16}
+              className="lg:col-span-7 spatial-plane-dark rounded-2xl p-6 sm:p-10 lg:p-11 relative overflow-hidden"
+            >
               <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold/75 to-transparent" />
 
               {/* Eyebrow Badge */}
@@ -277,10 +286,15 @@ export const HomePage = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </ParallaxLayer>
 
-            {/* Right Stage: Floating Twin-Business Boutique Glass Showcase Stack */}
-            <div className="lg:col-span-5 spatial-perspective-stage space-y-4">
+            {/* Layer 3: Right Stage Floating Twin-Business Boutique Glass Stack (Different Scroll Speeds) */}
+            <ParallaxLayer
+              speed={0.12}
+              maxOffset={26}
+              disableOnMobile
+              className="lg:col-span-5 spatial-perspective-stage space-y-4"
+            >
               {/* Floating Layer 1: Tailoring Home Frosted Forest-Tinted Glass Slate */}
               <Link
                 to={businessIntros.tailoring.ctaTo}
@@ -373,7 +387,7 @@ export const HomePage = () => {
                   <ArrowRight className="h-4 w-4 text-gold shrink-0 mr-1 group-hover:translate-x-0.5 transition-transform" />
                 </Link>
               )}
-            </div>
+            </ParallaxLayer>
           </div>
         </div>
       </section>
@@ -532,8 +546,14 @@ export const HomePage = () => {
           </Card>
         </ScrollReveal>
 
-          {/* Card 2: Fabric Home */}
-          <ScrollReveal delay={200} className="h-full spatial-layer-frame">
+          {/* Card 2: Fabric Home (Subtle Offset Scroll Speed on Desktop) */}
+          <ParallaxLayer
+            speed={0.07}
+            maxOffset={20}
+            disableOnMobile
+            className="h-full"
+          >
+            <ScrollReveal delay={200} className="h-full spatial-layer-frame">
             <Card
               variant="default"
               padding="none"
@@ -604,6 +624,7 @@ export const HomePage = () => {
             </div>
           </Card>
         </ScrollReveal>
+        </ParallaxLayer>
         </div>
       </section>
 

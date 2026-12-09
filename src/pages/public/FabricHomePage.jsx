@@ -30,6 +30,7 @@ import {
   PhotoViewerModal,
   CatalogueToolbar,
   MobileDepartmentBar,
+  ParallaxLayer,
 } from '../../components/common';
 
 import { fabricContent } from '../../data/fabricContent';
@@ -269,7 +270,11 @@ export const FabricHomePage = () => {
         id="fabric-hero"
         className="relative bg-forest-950 text-ivory overflow-hidden border-b border-gold/30 scroll-mt-24 md:scroll-mt-28"
       >
-        <div className="absolute inset-0 z-0 pointer-events-none">
+        <ParallaxLayer
+          speed={-0.16}
+          maxOffset={34}
+          className="absolute -inset-6 z-0 pointer-events-none"
+        >
           {hero.backgroundImage && (
             <img
               src={hero.backgroundImage}
@@ -280,11 +285,15 @@ export const FabricHomePage = () => {
           <div className="animate-hero-bg absolute inset-0 bg-gradient-to-br from-forest-950 via-chocolate-950/90 to-forest-900/92" />
           <div className="absolute -top-20 left-8 w-80 h-80 rounded-full bg-forest-700/25 blur-3xl" />
           <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-gold/10 blur-3xl" />
-        </div>
+        </ParallaxLayer>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 lg:pt-24 pb-20 sm:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
-            <div className="lg:col-span-8 spatial-plane-dark rounded-2xl p-6 sm:p-10 relative overflow-hidden">
+            <ParallaxLayer
+              speed={0.04}
+              maxOffset={14}
+              className="lg:col-span-8 spatial-plane-dark rounded-2xl p-6 sm:p-10 relative overflow-hidden"
+            >
               <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold/75 to-transparent" />
 
               <div className="inline-flex items-center gap-2 mb-5 animate-hero-badge">
@@ -335,10 +344,15 @@ export const FabricHomePage = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </ParallaxLayer>
 
-            {/* Right Column: Floating Showroom Archive Glass Slate */}
-            <div className="lg:col-span-4 spatial-perspective-stage">
+            {/* Right Column: Floating Showroom Archive Glass Slate with Parallax */}
+            <ParallaxLayer
+              speed={0.12}
+              maxOffset={26}
+              disableOnMobile
+              className="lg:col-span-4 spatial-perspective-stage"
+            >
               <div className="spatial-tilt-right boutique-glass-ivory rounded-2xl p-6 space-y-5">
                 <div className="flex items-center justify-between pb-3.5 border-b border-cream-border">
                   <div className="flex items-center gap-2.5">
@@ -406,7 +420,7 @@ export const FabricHomePage = () => {
                   Click <strong className="text-forest-900">View Photo</strong> on any textile card to open original showroom photographs.
                 </p>
               </div>
-            </div>
+            </ParallaxLayer>
           </div>
         </div>
       </section>
@@ -703,13 +717,22 @@ export const FabricHomePage = () => {
       </section>
 
       {/* ====================================================================== */}
-      {/* 5. TEXTILE PURITY STANDARDS                                            */}
+      {/* 5. TEXTILE PURITY STANDARDS (Parallax Showroom Showcase Band)          */}
       {/* ====================================================================== */}
       <section
         id="purity-pledge"
-        className="bg-cream py-16 md:py-24 border-y border-cream-border scroll-mt-24 md:scroll-mt-28"
+        className="relative overflow-hidden bg-cream py-16 md:py-24 border-y border-cream-border scroll-mt-24 md:scroll-mt-28"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <ParallaxLayer
+          speed={-0.1}
+          maxOffset={24}
+          className="absolute -inset-6 pointer-events-none opacity-45"
+        >
+          <div className="absolute top-6 left-10 w-80 h-80 rounded-full bg-forest-200/35 blur-3xl" />
+          <div className="absolute bottom-6 right-10 w-72 h-72 rounded-full bg-gold/15 blur-3xl" />
+        </ParallaxLayer>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
             <SectionHeading
               chapter="04"

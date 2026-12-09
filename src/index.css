@@ -693,7 +693,8 @@
   .spatial-tilt-left:hover,
   .spatial-tilt-right,
   .spatial-tilt-right:hover,
-  .spatial-layer-frame:hover::before {
+  .spatial-layer-frame:hover::before,
+  .parallax-layer {
     transform: none !important;
   }
 }
