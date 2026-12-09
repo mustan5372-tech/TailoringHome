@@ -240,10 +240,10 @@ export const QuickNavWidget = () => {
           aria-expanded={isOpen}
           aria-label="Quick section navigation menu"
           title="Jump to sections or footer"
-          className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border transition-all duration-200 text-xs font-sans font-semibold cursor-pointer shadow-[0_14px_28px_-8px_rgba(46,28,20,0.22)] ${
+          className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border transition-all duration-200 text-xs font-sans font-semibold cursor-pointer shadow-[0_16px_32px_-8px_rgba(46,28,20,0.22)] ${
             isOpen
               ? 'bg-maroon-800 text-ivory border-gold/60 ring-2 ring-gold/30'
-              : 'bg-ivory hover:bg-cream text-chocolate-900 border-gold/50 hover:border-gold hover:-translate-y-0.5'
+              : 'boutique-glass-ivory hover:bg-ivory text-chocolate-900 border-gold/50 hover:border-gold hover:-translate-y-0.5'
           }`}
         >
           <Compass className="h-4 w-4 text-gold shrink-0" />

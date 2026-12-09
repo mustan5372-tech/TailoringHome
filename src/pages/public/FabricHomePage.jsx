@@ -45,7 +45,7 @@ import {
  * Boutique Skeleton Card for text-first loading states
  */
 const FabricCardSkeleton = () => (
-  <div className="bg-white rounded-sm border border-cream-border p-5 shadow-xs animate-pulse space-y-4">
+  <div className="spatial-plane rounded-2xl p-5 animate-pulse space-y-4">
     <div className="h-1.5 bg-forest-800/30 rounded w-full" />
     <div className="space-y-2.5">
       <div className="h-4 bg-cream/80 rounded w-1/3" />
@@ -53,14 +53,14 @@ const FabricCardSkeleton = () => (
       <div className="h-5 bg-cream/90 rounded w-3/4" />
       <div className="h-3 bg-cream/60 rounded w-full" />
     </div>
-    <div className="h-8 bg-cream/50 rounded w-full" />
+    <div className="h-8 bg-cream/50 rounded-lg w-full" />
     <div className="pt-3 border-t border-cream-border space-y-2">
       <div className="h-3 bg-cream/60 rounded w-2/3" />
       <div className="h-3 bg-cream/60 rounded w-1/2" />
     </div>
     <div className="space-y-2 pt-2">
-      <div className="h-9 bg-forest-800/20 rounded w-full" />
-      <div className="h-9 bg-cream/80 rounded w-full" />
+      <div className="h-9 bg-forest-800/20 rounded-lg w-full" />
+      <div className="h-9 bg-cream/80 rounded-lg w-full" />
     </div>
   </div>
 );
@@ -69,7 +69,7 @@ const FabricCardSkeleton = () => (
  * Category Empty State Notice
  */
 const EmptyCategoryNotice = ({ categoryTitle }) => (
-  <div className="bg-white/80 border border-dashed border-cream-border rounded-sm p-8 text-center my-4">
+  <div className="spatial-plane-cream rounded-2xl border-dashed p-8 text-center my-4">
     <Sparkles className="h-6 w-6 text-gold mx-auto mb-2 opacity-60" />
     <p className="text-sm font-serif font-medium text-chocolate-900">
       Collections for {categoryTitle} are currently being curated.
@@ -97,8 +97,8 @@ export const FabricHomePage = () => {
   const [viewerItem, setViewerItem] = React.useState(null);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [photosOnly, setPhotosOnly] = React.useState(false);
-  const [searchParams] = useSearchParams();
-  const initialDeepLinkRef = React.useRef(searchParams.get('item'));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedItemParam = searchParams.get('item');
 
   // Active filter state for general fabric collections
   const [activeGeneralFilter, setActiveGeneralFilter] = React.useState('all');
@@ -131,12 +131,6 @@ export const FabricHomePage = () => {
         if (isMounted) {
           setItems(data);
           setLoading(false);
-          const requestedId = initialDeepLinkRef.current;
-          if (requestedId) {
-            initialDeepLinkRef.current = null;
-            const match = data.find((it) => it.id === requestedId);
-            if (match) setViewerItem(match);
-          }
         }
       })
       .catch((err) => {
@@ -152,6 +146,22 @@ export const FabricHomePage = () => {
       isMounted = false;
     };
   }, []);
+
+  // Derive active viewer item from explicit user click or `?item=` query param cleanly
+  const activeViewerItem = React.useMemo(() => {
+    if (viewerItem) return viewerItem;
+    if (!requestedItemParam || items.length === 0) return null;
+    return items.find((it) => it.id === requestedItemParam) || null;
+  }, [viewerItem, requestedItemParam, items]);
+
+  const handleCloseViewer = React.useCallback(() => {
+    setViewerItem(null);
+    if (requestedItemParam) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('item');
+      setSearchParams(next, { replace: true });
+    }
+  }, [requestedItemParam, searchParams, setSearchParams]);
 
   const withPhotoCount = React.useMemo(
     () => items.filter((item) => getCatalogueItemPhotos(item).length > 0).length,
@@ -187,6 +197,22 @@ export const FabricHomePage = () => {
   const sectionIds = React.useMemo(
     () => hero.quickNav.map((link) => (link.href?.startsWith('#') ? link.href.slice(1) : '')).filter(Boolean),
     [hero.quickNav]
+  );
+
+  const categoryCounts = React.useMemo(
+    () => ({
+      [bohraFabrics.id]: bohraItems.length,
+      [schoolUniformFabrics.id]: schoolItems.length,
+      [generalFabrics.id]: generalItems.length,
+    }),
+    [
+      bohraFabrics.id,
+      schoolUniformFabrics.id,
+      generalFabrics.id,
+      bohraItems.length,
+      schoolItems.length,
+      generalItems.length,
+    ]
   );
 
   const handleClearFilters = () => {
@@ -237,13 +263,13 @@ export const FabricHomePage = () => {
   return (
     <div className="space-y-18 md:space-y-28 pb-24 md:pb-20">
       {/* ====================================================================== */}
-      {/* 1. HERO SECTION                                                        */}
+      {/* 1. SPATIAL HERO SECTION                                                */}
       {/* ====================================================================== */}
       <section
         id="fabric-hero"
-        className="relative bg-chocolate-950 text-ivory overflow-hidden border-b border-gold/30 scroll-mt-24 md:scroll-mt-28"
+        className="relative bg-forest-950 text-ivory overflow-hidden border-b border-gold/30 scroll-mt-24 md:scroll-mt-28"
       >
-        <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 z-0 pointer-events-none">
           {hero.backgroundImage && (
             <img
               src={hero.backgroundImage}
@@ -251,95 +277,171 @@ export const FabricHomePage = () => {
               className="w-full h-full object-cover object-center opacity-30 scale-105 animate-hero-bg will-change-transform"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/92 via-chocolate-900/86 to-chocolate-950/95" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(21,61,43,0.22)_0,transparent_72%)]" />
+          <div className="animate-hero-bg absolute inset-0 bg-gradient-to-br from-forest-950 via-chocolate-950/90 to-forest-900/92" />
+          <div className="absolute -top-20 left-8 w-80 h-80 rounded-full bg-forest-700/25 blur-3xl" />
+          <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-gold/10 blur-3xl" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-18 sm:py-24 lg:py-28">
-          <div className="max-w-3xl spatial-plane-dark rounded-2xl p-7 sm:p-10">
-            <div className="inline-flex items-center gap-2 mb-6 animate-hero-badge">
-              <span className="h-px w-8 bg-gold-light" />
-              <Badge variant="gold" size="sm" icon={Sparkles}>
-                {hero.badge}
-              </Badge>
-            </div>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 lg:pt-24 pb-20 sm:pb-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
+            <div className="lg:col-span-8 spatial-plane-dark rounded-2xl p-6 sm:p-10 relative overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold/75 to-transparent" />
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-ivory tracking-tight leading-[1.15] animate-hero-headline headline-masked">
-              {hero.headline}
-            </h1>
+              <div className="inline-flex items-center gap-2 mb-5 animate-hero-badge">
+                <span className="h-px w-8 bg-gold-light" />
+                <Badge variant="gold" size="sm" icon={Sparkles}>
+                  {hero.badge}
+                </Badge>
+              </div>
 
-            <p className="mt-6 text-base sm:text-lg text-cream/90 leading-relaxed font-sans max-w-2xl animate-hero-subtitle">
-              {hero.subheadline}
-            </p>
+              <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-serif font-bold text-ivory tracking-tight leading-[1.13] animate-hero-headline headline-masked">
+                {hero.headline}
+              </h1>
 
-            <div className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 animate-hero-cta">
-              <Button
-                to={contact.whatsappUrl ? undefined : ROUTES.CONTACT}
-                href={contact.whatsappUrl || undefined}
-                variant="gold"
-                size="lg"
-                icon={MessageCircle}
-                target={contact.whatsappUrl ? '_blank' : undefined}
-                rel={contact.whatsappUrl ? 'noopener noreferrer' : undefined}
-              >
-                {contact.whatsappUrl ? 'Inquire on WhatsApp' : 'Contact Showroom'}
-              </Button>
-              <Button
-                to="#bohra-fabrics"
-                variant="darkOutline"
-                size="lg"
-                icon={Layers}
-              >
-                Browse Fabric Collections
-              </Button>
-            </div>
+              <p className="mt-5 text-sm sm:text-base lg:text-[17px] text-cream/90 leading-relaxed font-sans max-w-2xl animate-hero-subtitle">
+                {hero.subheadline}
+              </p>
 
-            <div className="mt-10 pt-7 border-t border-white/15 flex flex-wrap gap-2.5 text-xs font-sans text-cream/90 animate-hero-highlights">
-              {hero.highlights.map((highlight, idx) => (
-                <div
-                  key={idx}
-                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-chocolate-900/90 border border-gold/30 shadow-xs"
+              <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 animate-hero-cta">
+                <Button
+                  to={contact.whatsappUrl ? undefined : ROUTES.CONTACT}
+                  href={contact.whatsappUrl || undefined}
+                  variant="gold"
+                  size="lg"
+                  icon={MessageCircle}
+                  target={contact.whatsappUrl ? '_blank' : undefined}
+                  rel={contact.whatsappUrl ? 'noopener noreferrer' : undefined}
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5 text-gold-light shrink-0" />
-                  <span>{highlight}</span>
+                  {contact.whatsappUrl ? 'Inquire on WhatsApp' : 'Contact Showroom'}
+                </Button>
+                <Button
+                  to="#bohra-fabrics"
+                  variant="darkOutline"
+                  size="lg"
+                  icon={Layers}
+                >
+                  Browse Fabric Collections
+                </Button>
+              </div>
+
+              <div className="mt-8 pt-6 border-t border-white/15 flex flex-wrap gap-2 text-xs font-sans text-cream/90 animate-hero-highlights">
+                {hero.highlights.map((highlight, idx) => (
+                  <div
+                    key={idx}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-chocolate-900/85 border border-gold/30 shadow-xs"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 text-gold-light shrink-0" />
+                    <span>{highlight}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right Column: Floating Showroom Archive Glass Slate */}
+            <div className="lg:col-span-4 spatial-perspective-stage">
+              <div className="spatial-tilt-right boutique-glass-ivory rounded-2xl p-6 space-y-5">
+                <div className="flex items-center justify-between pb-3.5 border-b border-cream-border">
+                  <div className="flex items-center gap-2.5">
+                    <div className="h-10 w-10 spatial-tile bg-forest-900 border border-gold/50 text-gold-light flex items-center justify-center shrink-0">
+                      <Layers className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-widest text-forest-800 font-bold block">
+                        Textile Archive
+                      </span>
+                      <h2 className="font-serif font-bold text-lg text-chocolate-900 leading-tight">
+                        Fabric Home
+                      </h2>
+                    </div>
+                  </div>
+                  <Badge variant="forest" size="xs">
+                    Live Swatches
+                  </Badge>
                 </div>
-              ))}
+
+                <div className="grid grid-cols-2 gap-3 text-center">
+                  <div className="bg-cream rounded-xl p-3 border border-cream-border">
+                    <span className="block font-serif font-bold text-2xl text-chocolate-900 tabular-nums">
+                      {loading ? '—' : items.length}
+                    </span>
+                    <span className="text-[11px] text-chocolate-600 font-sans">
+                      Fabric Varieties
+                    </span>
+                  </div>
+                  <div className="bg-cream rounded-xl p-3 border border-cream-border">
+                    <span className="block font-serif font-bold text-2xl text-forest-800 tabular-nums">
+                      {loading ? '—' : withPhotoCount}
+                    </span>
+                    <span className="text-[11px] text-chocolate-600 font-sans">
+                      With Photos
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 text-xs font-sans text-chocolate-700">
+                  <a
+                    href="#bohra-fabrics"
+                    className="flex items-center justify-between px-3 py-2 rounded-lg bg-cream/80 hover:bg-forest-50 border border-cream-border hover:border-forest-200 transition-colors"
+                  >
+                    <span className="font-medium">Bohra Speciality Fabrics</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-forest-800" />
+                  </a>
+                  <a
+                    href="#uniform-fabrics"
+                    className="flex items-center justify-between px-3 py-2 rounded-lg bg-cream/80 hover:bg-forest-50 border border-cream-border hover:border-forest-200 transition-colors"
+                  >
+                    <span className="font-medium">School Uniform Textiles</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-forest-800" />
+                  </a>
+                  <a
+                    href="#general-fabrics"
+                    className="flex items-center justify-between px-3 py-2 rounded-lg bg-cream/80 hover:bg-forest-50 border border-cream-border hover:border-forest-200 transition-colors"
+                  >
+                    <span className="font-medium">Silks, Linens &amp; Suitings</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-forest-800" />
+                  </a>
+                </div>
+
+                <p className="text-[11px] text-chocolate-600 font-sans border-t border-cream-border pt-3">
+                  Click <strong className="text-forest-900">View Photo</strong> on any textile card to open original showroom photographs.
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* ====================================================================== */}
-      {/* FABRIC NAVIGATION, SEARCH & PHOTO FILTER TOOLBAR                       */}
+      {/* STICKY SMART FABRIC NAVIGATION, SEARCH & PHOTO FILTER TOOLBAR          */}
       {/* ====================================================================== */}
-      <ScrollReveal>
-        <CatalogueToolbar
-          title="Fabric Catalogue Navigation"
-          icon={Layers}
-          quickNav={hero.quickNav}
-          sectionIds={sectionIds}
-          searchQuery={searchQuery}
-          onSearchChange={(val) => {
-            setSearchQuery(val);
-            setGeneralPage(1);
-          }}
-          photosOnly={photosOnly}
-          onTogglePhotosOnly={() => {
-            setPhotosOnly((prev) => !prev);
-            setGeneralPage(1);
-          }}
-          totalCount={items.length}
-          filteredCount={filteredItems.length}
-          withPhotoCount={withPhotoCount}
-          accentVariant="chocolate"
-          searchPlaceholder="Search Swiss lawn, Silk, Linen, Rida, Uniform weaves..."
-          onClearFilters={handleClearFilters}
-        />
-      </ScrollReveal>
+      <CatalogueToolbar
+        title="Fabric Catalogue Navigation"
+        icon={Layers}
+        quickNav={hero.quickNav}
+        sectionIds={sectionIds}
+        categoryCounts={categoryCounts}
+        isLoadingCatalogue={loading}
+        searchQuery={searchQuery}
+        onSearchChange={(val) => {
+          setSearchQuery(val);
+          setGeneralPage(1);
+        }}
+        photosOnly={photosOnly}
+        onTogglePhotosOnly={() => {
+          setPhotosOnly((prev) => !prev);
+          setGeneralPage(1);
+        }}
+        totalCount={items.length}
+        filteredCount={filteredItems.length}
+        withPhotoCount={withPhotoCount}
+        accentVariant="chocolate"
+        searchPlaceholder="Search Swiss lawn, Silk, Linen, Rida, Uniform weaves..."
+        onClearFilters={handleClearFilters}
+      />
 
       {isFiltering && !loading && filteredItems.length === 0 && (
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 animate-tab-fade">
-          <div className="bg-white border border-dashed border-gold/60 rounded-sm p-8 text-center space-y-3 shadow-xs">
+          <div className="spatial-plane rounded-2xl border-dashed border-gold/60 p-8 text-center space-y-3">
             <Search className="h-7 w-7 text-gold-dark mx-auto opacity-80" />
             <h3 className="font-serif font-bold text-lg text-chocolate-900">
               No Matching Fabric Collections
@@ -357,7 +459,7 @@ export const FabricHomePage = () => {
       {/* Error Banner when Firebase fetch fails */}
       {error && (
         <ScrollReveal className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-amber-50/90 border border-amber-300 rounded-sm p-5 text-chocolate-800 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="editorial-notice-strip p-5 text-chocolate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
               <div>
@@ -372,7 +474,7 @@ export const FabricHomePage = () => {
             <button
               onClick={handleRetry}
               type="button"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs bg-amber-600 hover:bg-amber-700 text-white text-xs font-sans font-medium transition-colors shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-forest-900 hover:bg-forest-800 text-ivory text-xs font-sans font-medium transition-colors shrink-0 cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Retry Connection</span>
@@ -391,7 +493,8 @@ export const FabricHomePage = () => {
         <ScrollReveal>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 pb-6 border-b border-cream-border">
             <div>
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex items-center gap-2.5 mb-2">
+                <span className="editorial-chapter-num text-xl sm:text-2xl">01</span>
                 <Badge variant="gold" size="xs" icon={Sparkles}>
                   {bohraFabrics.communityBadge}
                 </Badge>
@@ -423,7 +526,7 @@ export const FabricHomePage = () => {
         </ScrollReveal>
 
         <ScrollReveal delay={100}>
-          <div className="bg-amber-50/70 border border-gold/30 rounded-sm p-3 mb-8 text-xs text-chocolate-700 font-sans flex items-start gap-2">
+          <div className="editorial-notice-strip p-3.5 mb-8 text-xs text-chocolate-700 font-sans flex items-start gap-2.5">
             <Sparkle className="h-4 w-4 text-gold-dark shrink-0 mt-0.5" />
             <span>{bohraFabrics.notice}</span>
           </div>
@@ -465,12 +568,14 @@ export const FabricHomePage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
             <SectionHeading
+              chapter="02"
               eyebrow={schoolUniformFabrics.eyebrow}
               title={schoolUniformFabrics.title}
               subtitle={schoolUniformFabrics.subtitle}
+              align="left"
             />
 
-            <div className="mt-6 mb-10 bg-white border border-maroon-200 rounded-sm p-4 text-xs text-chocolate-700 font-sans leading-relaxed flex items-start gap-3 shadow-2xs">
+            <div className="mt-4 mb-10 editorial-notice-strip p-4 sm:p-5 text-xs text-chocolate-700 font-sans leading-relaxed flex items-start gap-3">
               <GraduationCap className="h-5 w-5 text-maroon-800 shrink-0 mt-0.5" />
               <div>
                 <strong className="text-maroon-900 block mb-1">
@@ -517,9 +622,11 @@ export const FabricHomePage = () => {
       >
         <ScrollReveal>
           <SectionHeading
+            chapter="03"
             eyebrow={generalFabrics.eyebrow}
             title={generalFabrics.title}
             subtitle={generalFabrics.subtitle}
+            align="left"
           />
 
           {/* Interactive Filter Pills */}
@@ -605,9 +712,11 @@ export const FabricHomePage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
             <SectionHeading
+              chapter="04"
               eyebrow="Integrity of the Loom"
               title="The Fabric Home Purity Guarantee"
               subtitle="We examine thread tension, yarn authenticity, and colorfastness before any textile enters our boutique."
+              align="left"
             />
           </ScrollReveal>
 
@@ -761,11 +870,13 @@ export const FabricHomePage = () => {
 
       {/* On-Demand Photograph Viewer Modal */}
       <PhotoViewerModal
-        isOpen={Boolean(viewerItem)}
-        item={viewerItem}
-        onClose={() => setViewerItem(null)}
+        isOpen={Boolean(activeViewerItem)}
+        item={activeViewerItem}
+        onClose={handleCloseViewer}
         inquiryHref={
-          viewerItem ? getWhatsAppInquiryUrl(viewerItem.inquirySubject || viewerItem.title) : null
+          activeViewerItem
+            ? getWhatsAppInquiryUrl(activeViewerItem.inquirySubject || activeViewerItem.title)
+            : null
         }
       />
     </div>

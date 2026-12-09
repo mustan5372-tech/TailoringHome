@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import { Menu, X, Scissors, Layers, Shield, PhoneCall, ArrowDown, Bookmark } from 'lucide-react';
+import { Menu, X, Scissors, Layers, Shield, PhoneCall, ArrowDown, Bookmark, Search } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 import { NAV_LINKS, ROUTES } from '../../constants/navigation';
 import { scrollToFooter } from '../../utils/scrollUtils';
 import { useShortlist } from '../../context/useShortlist';
 
-export const Navbar = () => {
+export const Navbar = ({ onOpenSearch }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -29,21 +29,21 @@ export const Navbar = () => {
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-all duration-300 ease-out border-b bg-ivory ${
+      className={`sticky top-0 z-40 transition-all duration-300 ease-out border-b spatial-glass-nav ${
         isScrolled
-          ? 'border-gold/40 shadow-[0_14px_32px_-10px_rgba(46,28,20,0.16)]'
-          : 'border-cream-border shadow-[0_6px_18px_-8px_rgba(46,28,20,0.08)]'
+          ? 'nav-glass-scrolled border-gold/45 shadow-[0_18px_40px_-10px_rgba(46,28,20,0.18)]'
+          : 'nav-glass-top border-cream-border/80 shadow-[0_6px_18px_-8px_rgba(46,28,20,0.06)]'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 relative">
+      <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 relative">
         <div className="flex items-center justify-between gap-2 h-16 sm:h-[4.5rem]">
           {/* Logo */}
           <div className="min-w-0 flex-1 lg:flex-none lg:shrink-0">
             <BrandLogo onClick={closeMenu} className="w-full lg:w-auto" />
           </div>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center space-x-1 xl:space-x-1.5 bg-cream px-1.5 py-1 rounded-xl border border-cream-border shadow-[inset_0_1px_2px_rgba(46,28,20,0.04)]">
+          {/* Desktop Navigation Links (Floating Frosted Ivory Deck, Single-Line Guaranteed) */}
+          <nav className="hidden lg:flex items-center space-x-0.5 xl:space-x-1 bg-cream/90 px-1.5 py-1 rounded-xl border border-gold/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_6px_16px_-6px_rgba(46,28,20,0.08)] shrink-0">
             {NAV_LINKS.map((link) => {
               const isTailoring = link.path === ROUTES.TAILORING;
               const isFabric = link.path === ROUTES.FABRIC;
@@ -54,39 +54,53 @@ export const Navbar = () => {
                   to={link.path}
                   end={link.path === ROUTES.HOME}
                   className={({ isActive }) =>
-                    `nav-link-boutique relative px-3.5 py-1.5 text-sm font-medium transition-all duration-250 ease-out tracking-wide rounded-lg flex items-center gap-1.5 ${
+                    `nav-link-boutique relative whitespace-nowrap px-2.5 xl:px-3 py-1.5 text-[13px] font-medium transition-all duration-250 ease-out tracking-wide rounded-lg flex items-center gap-1 ${
                       isActive
-                        ? 'text-maroon-800 font-semibold bg-ivory border border-gold/35 shadow-[0_4px_10px_-4px_rgba(46,28,20,0.12)] is-active'
+                        ? 'text-maroon-800 font-semibold bg-ivory border border-gold/40 shadow-[0_4px_10px_-4px_rgba(46,28,20,0.12)] is-active'
                         : 'text-chocolate-800 hover:text-maroon-700 hover:bg-ivory/80'
                     }`
                   }
                 >
-                  {isTailoring && <Scissors className="h-3.5 w-3.5 text-maroon-700" />}
-                  {isFabric && <Layers className="h-3.5 w-3.5 text-chocolate-600" />}
+                  {isTailoring && <Scissors className="hidden xl:inline-block h-3.5 w-3.5 text-maroon-700 shrink-0" />}
+                  {isFabric && <Layers className="hidden xl:inline-block h-3.5 w-3.5 text-chocolate-600 shrink-0" />}
                   <span>{link.label}</span>
                 </NavLink>
               );
             })}
           </nav>
 
-          {/* Right Action Buttons */}
-          <div className="hidden sm:flex items-center gap-2">
+          {/* Right Action Buttons (Compact & Pinned inside viewport; Admin Portal always accessible) */}
+          <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+            {/* Global Search Trigger */}
+            {onOpenSearch && (
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                aria-label="Open catalogue search"
+                title="Search Catalogues (Ctrl+K)"
+                className="inline-flex items-center gap-1.5 p-2 2xl:px-3 text-xs text-chocolate-800 hover:text-forest-900 bg-cream hover:bg-cream-soft rounded-lg transition-all border border-cream-border hover:border-gold/60 shadow-2xs font-medium cursor-pointer shrink-0"
+              >
+                <Search className="h-4 w-4 text-forest-800 shrink-0" />
+                <span className="hidden 2xl:inline">Search</span>
+              </button>
+            )}
+
             {/* Atelier Shortlist Tray Button */}
             <button
               type="button"
               onClick={openDrawer}
               aria-label="Open Atelier Shortlist"
               title="Atelier Inquiry Shortlist"
-              className="relative inline-flex items-center gap-1.5 px-3.5 py-2 text-xs text-chocolate-800 hover:text-maroon-800 bg-cream hover:bg-cream-soft rounded-lg transition-all border border-cream-border hover:border-gold/60 shadow-[0_4px_10px_-4px_rgba(46,28,20,0.1)] font-medium cursor-pointer"
+              className="relative inline-flex items-center gap-1.5 p-2 2xl:px-3 text-xs text-chocolate-800 hover:text-maroon-800 bg-cream hover:bg-cream-soft rounded-lg transition-all border border-cream-border hover:border-gold/60 shadow-2xs font-medium cursor-pointer shrink-0"
             >
               <Bookmark
-                className={`h-3.5 w-3.5 ${
+                className={`h-4 w-4 shrink-0 ${
                   shortlistCount > 0 ? 'text-maroon-700 fill-maroon-700/15' : 'text-gold-dark'
                 }`}
               />
-              <span className="hidden xl:inline">Shortlist</span>
+              <span className="hidden 2xl:inline">Shortlist</span>
               {shortlistCount > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[1.2rem] h-[1.2rem] px-1 rounded-md bg-maroon-800 text-ivory text-[10px] font-bold font-sans tabular-nums">
+                <span className="inline-flex items-center justify-center min-w-[1.15rem] h-[1.15rem] px-1 rounded-md bg-maroon-800 text-ivory text-[10px] font-bold font-sans tabular-nums">
                   {shortlistCount}
                 </span>
               )}
@@ -95,9 +109,9 @@ export const Navbar = () => {
             {/* Quick Consultation Button */}
             <Link
               to="/contact#enquiry-form"
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ivory bg-maroon-800 hover:bg-maroon-700 rounded-lg border border-maroon-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_6px_14px_-4px_rgba(94,31,39,0.35)] transition-all"
+              className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-ivory bg-maroon-800 hover:bg-maroon-700 rounded-lg border border-maroon-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_6px_14px_-4px_rgba(94,31,39,0.35)] transition-all shrink-0"
             >
-              <PhoneCall className="h-3.5 w-3.5 text-gold-light" />
+              <PhoneCall className="h-3.5 w-3.5 text-gold-light shrink-0" />
               <span>Book Consultation</span>
             </Link>
 
@@ -105,18 +119,20 @@ export const Navbar = () => {
             <button
               type="button"
               onClick={scrollToFooter}
+              aria-label="Jump to Footer"
               title="Jump directly to website footer"
-              className="hidden md:inline-flex items-center gap-1 px-3 py-2 text-xs text-chocolate-700 hover:text-maroon-800 bg-cream hover:bg-cream-soft rounded-lg transition-all border border-cream-border hover:border-gold/60 shadow-[0_4px_10px_-4px_rgba(46,28,20,0.08)] font-medium cursor-pointer"
+              className="hidden md:inline-flex items-center gap-1 p-2 2xl:px-3 text-xs text-chocolate-700 hover:text-maroon-800 bg-cream hover:bg-cream-soft rounded-lg transition-all border border-cream-border hover:border-gold/60 shadow-2xs font-medium cursor-pointer shrink-0"
             >
-              <ArrowDown className="h-3.5 w-3.5 text-gold" />
-              <span>Footer</span>
+              <ArrowDown className="h-4 w-4 text-gold shrink-0" />
+              <span className="hidden 2xl:inline">Footer</span>
             </button>
 
             {/* Admin Portal Link */}
             <Link
               to={ROUTES.ADMIN.DASHBOARD}
-              title="Admin Portal (Future Phase)"
-              className="p-2 text-chocolate-500 hover:text-chocolate-900 bg-cream hover:bg-cream-soft border border-cream-border hover:border-gold/50 rounded-lg transition-all shadow-2xs"
+              aria-label="Admin Portal"
+              title="Admin Portal"
+              className="inline-flex items-center justify-center p-2 text-forest-800 hover:text-maroon-800 bg-ivory hover:bg-maroon-50 border border-gold/50 hover:border-maroon-400 rounded-lg transition-all shadow-2xs shrink-0"
             >
               <Shield className="h-4 w-4" />
             </Link>
@@ -124,6 +140,18 @@ export const Navbar = () => {
 
           {/* Mobile Action Cluster (Always pinned inside right edge) */}
           <div className="flex items-center gap-1.5 shrink-0 lg:hidden">
+            {onOpenSearch && (
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                aria-label="Open catalogue search"
+                title="Search Catalogues"
+                className="sm:hidden p-2 rounded-lg bg-cream border border-cream-border text-chocolate-700 hover:text-forest-900 cursor-pointer shadow-2xs"
+              >
+                <Search className="h-4 w-4 text-forest-800" />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={openDrawer}

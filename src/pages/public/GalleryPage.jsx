@@ -194,43 +194,76 @@ export const GalleryPage = () => {
   return (
     <div className="space-y-16 md:space-y-24 pb-20">
       {/* ====================================================================== */}
-      {/* 1. HERO SECTION                                                        */}
+      {/* 1. EDITORIAL GALLERY HERO SECTION                                      */}
       {/* ====================================================================== */}
       <section
         id="gallery-hero"
-        className="relative bg-chocolate-950 text-ivory overflow-hidden border-b border-gold/30 scroll-mt-24 md:scroll-mt-28"
+        className="relative bg-forest-950 text-ivory overflow-hidden border-b border-gold/30 scroll-mt-24 md:scroll-mt-28"
       >
         {/* Background Gradient & Geometric Texture */}
-        <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/95 via-chocolate-900/90 to-chocolate-950/98" />
-          <div className="absolute inset-0 bg-[radial-gradient(var(--color-gold)_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
+        <div className="absolute inset-0 z-0 pointer-events-none">
+          <div className="absolute inset-0 bg-gradient-to-br from-forest-950 via-chocolate-950/92 to-maroon-950/90" />
+          <div className="absolute top-0 right-12 w-80 h-80 rounded-full bg-gold/10 blur-3xl" />
+          <div className="absolute inset-0 bg-[radial-gradient(var(--color-gold)_1px,transparent_1px)] [background-size:24px_24px] opacity-10" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-22 text-center">
-          <div className="max-w-3xl mx-auto spatial-plane-dark rounded-2xl p-7 sm:p-10">
-            {/* Boutique Eyebrow Badge */}
-            <div className="inline-flex items-center gap-2 mb-4 animate-hero-badge">
-              <span className="h-px w-8 bg-gold-light" />
-              <Badge variant="gold" size="sm" icon={Sparkles}>
-                {header.badge}
-              </Badge>
-              <span className="h-px w-8 bg-gold-light" />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-8 space-y-5">
+              {/* Boutique Eyebrow Badge */}
+              <div className="inline-flex items-center gap-2.5 animate-hero-badge">
+                <span className="h-px w-8 bg-gold-light" />
+                <Badge variant="gold" size="sm" icon={Sparkles}>
+                  {header.badge}
+                </Badge>
+              </div>
+
+              {/* Headline */}
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-ivory tracking-tight leading-[1.13] animate-hero-headline headline-masked">
+                {header.headline}
+              </h1>
+
+              {/* Subheadline */}
+              <p className="text-base sm:text-lg text-cream/90 leading-relaxed font-sans max-w-2xl animate-hero-subtitle">
+                {header.subheadline}
+              </p>
+
+              {/* Transparency Notice */}
+              <p className="text-xs text-gold-light/90 italic font-sans max-w-xl animate-hero-highlights border-l-2 border-gold/60 pl-3">
+                {header.notice}
+              </p>
             </div>
 
-            {/* Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-ivory tracking-tight leading-[1.15] animate-hero-headline headline-masked">
-              {header.headline}
-            </h1>
-
-            {/* Subheadline */}
-            <p className="mt-5 text-base sm:text-lg text-cream/90 leading-relaxed font-sans animate-hero-subtitle">
-              {header.subheadline}
-            </p>
-
-            {/* Placeholder Transparency Notice */}
-            <p className="mt-4 text-xs text-gold-light/90 italic font-sans max-w-xl mx-auto animate-hero-highlights">
-              {header.notice}
-            </p>
+            {/* Right Floating Archive Counter Glass Plate */}
+            <div className="lg:col-span-4 spatial-perspective-stage">
+              <div className="spatial-tilt-right boutique-glass-ivory rounded-2xl p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-cream-border pb-3">
+                  <span className="editorial-kicker">Visual Archive</span>
+                  <Badge variant="forest" size="xs">Original Photography</Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-center">
+                  <div className="bg-cream/90 rounded-xl p-3 border border-cream-border">
+                    <span className="block font-serif font-bold text-2xl text-chocolate-900 tabular-nums">
+                      {loading ? '—' : items.length}
+                    </span>
+                    <span className="text-[11px] text-chocolate-600 font-sans">
+                      Published Works
+                    </span>
+                  </div>
+                  <div className="bg-cream/90 rounded-xl p-3 border border-cream-border">
+                    <span className="block font-serif font-bold text-2xl text-forest-800 tabular-nums">
+                      {loading ? '—' : filteredItems.length}
+                    </span>
+                    <span className="text-[11px] text-chocolate-600 font-sans">
+                      In Current View
+                    </span>
+                  </div>
+                </div>
+                <p className="text-[11px] text-chocolate-600 font-sans leading-relaxed">
+                  Click any showcase frame below to open the full-resolution lightbox inspector.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -493,15 +526,15 @@ export const GalleryPage = () => {
             >
           {/* Modal Container */}
           <div
-            className="bg-white rounded-sm border border-gold/40 shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto relative z-10 flex flex-col lg:flex-row animate-modal-panel"
+            className="bg-ivory-50 rounded-2xl border border-gold/45 shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto relative z-10 flex flex-col lg:flex-row animate-modal-panel"
             onClick={(e) => e.stopPropagation()} // Prevent backdrop click when clicking inside modal
           >
-            {/* Top Close Button (Visible on all viewports) */}
+            {/* Top Close Button (Frosted Glass, Visible on all viewports) */}
             <button
               type="button"
               onClick={handleCloseModal}
               aria-label="Close image viewer"
-              className="absolute top-3 right-3 z-30 h-9 w-9 rounded-lg bg-chocolate-950/90 text-ivory hover:bg-maroon-800 border border-gold/30 transition-colors flex items-center justify-center cursor-pointer shadow-md"
+              className="absolute top-3 right-3 z-30 h-9 w-9 rounded-lg boutique-glass-control text-ivory hover:bg-maroon-800 transition-colors flex items-center justify-center cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -561,12 +594,12 @@ export const GalleryPage = () => {
                 </Badge>
               </div>
 
-              {/* Prev / Next Navigation Arrows within Image Frame */}
+              {/* Prev / Next Navigation Arrows (Frosted Glass Controls) */}
               <button
                 type="button"
                 onClick={handlePrevItem}
                 aria-label="Previous photograph"
-                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-xl bg-chocolate-950/85 hover:bg-maroon-800 text-ivory border border-gold/35 flex items-center justify-center transition-colors cursor-pointer shadow-md"
+                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-xl boutique-glass-control hover:bg-forest-800/85 text-ivory flex items-center justify-center transition-all cursor-pointer"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -574,7 +607,7 @@ export const GalleryPage = () => {
                 type="button"
                 onClick={handleNextItem}
                 aria-label="Next photograph"
-                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-xl bg-chocolate-950/85 hover:bg-maroon-800 text-ivory border border-gold/35 flex items-center justify-center transition-colors cursor-pointer shadow-md"
+                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-xl boutique-glass-control hover:bg-forest-800/85 text-ivory flex items-center justify-center transition-all cursor-pointer"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -665,7 +698,7 @@ export const GalleryPage = () => {
                         // Clipboard blocked cleanly
                       }
                     }}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-sm bg-cream hover:bg-cream-muted text-chocolate-800 border border-cream-border text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-cream hover:bg-cream-muted text-chocolate-800 border border-cream-border text-xs font-semibold transition-colors cursor-pointer"
                   >
                     {linkCopied ? (
                       <>
@@ -727,15 +760,15 @@ export const GalleryPage = () => {
       {/* ====================================================================== */}
       <section
         id="gallery-enquiry"
-        className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
+        className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
       >
         <ScrollReveal>
-          <div className="bg-chocolate-950 text-ivory rounded-sm p-8 sm:p-10 border border-gold/30 shadow-md flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="spatial-plane-dark text-ivory rounded-2xl p-8 sm:p-11 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="space-y-2 text-center md:text-left">
-              <h3 className="font-serif text-2xl font-bold">
+              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-ivory">
                 {consultationBanner.title}
               </h3>
-              <p className="text-xs sm:text-sm text-cream/80 max-w-xl">
+              <p className="text-xs sm:text-sm text-cream/85 max-w-xl font-sans leading-relaxed">
                 {consultationBanner.desc}
               </p>
             </div>

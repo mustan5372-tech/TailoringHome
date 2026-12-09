@@ -161,7 +161,7 @@ export const CatalogueItemCard = ({
         <div className="flex items-center justify-between text-[11px] font-sans px-0.5">
           {photoCount > 0 ? (
             <span className="inline-flex items-center gap-1.5 text-forest-800 font-medium">
-              <span className="h-2 w-2 rounded-full bg-gold ring-2 ring-gold/25 shrink-0" />
+              <span className="h-2 w-2 rounded-xs rotate-45 bg-gold ring-2 ring-gold/25 shrink-0" />
               <span>
                 {photoCount === 1
                   ? 'Original Photo Available'

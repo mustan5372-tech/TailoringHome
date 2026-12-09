@@ -17,7 +17,7 @@ export const MobileDepartmentBar = ({
   const whatsappHref = buildWhatsAppUrl(whatsapp || phone, whatsappMessage);
 
   return (
-    <div className="md:hidden fixed bottom-2.5 inset-x-3 z-30 spatial-plane-dark rounded-2xl border border-gold/45 px-4 py-2.5 print:hidden">
+    <div className="md:hidden fixed bottom-2.5 inset-x-3 z-30 boutique-glass-forest rounded-2xl px-4 py-2.5 print:hidden">
       <div className="max-w-lg mx-auto flex items-center justify-between gap-2.5">
         <div className="min-w-0">
           <p className="font-serif font-bold text-xs text-ivory truncate">{shopName}</p>

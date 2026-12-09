@@ -90,7 +90,28 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
     setCurrentIndex((prev) => (prev === photos.length - 1 ? 0 : prev + 1));
   }, [photos.length]);
 
-  // Keyboard navigation: Escape closes, Left/Right switches photos
+  const handleZoomIn = useCallback(() => {
+    setLoupeActive(false);
+    setLoupePos(null);
+    setZoomLevel((prev) => Math.min(2.5, Number((prev + 0.5).toFixed(2))));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setZoomLevel((prev) => {
+      const next = Math.max(1, Number((prev - 0.5).toFixed(2)));
+      if (next <= 1) {
+        setPanOffset({ x: 0, y: 0 });
+      }
+      return next;
+    });
+  }, []);
+
+  const handleResetZoom = useCallback(() => {
+    setZoomLevel(1);
+    setPanOffset({ x: 0, y: 0 });
+  }, []);
+
+  // Keyboard navigation: Escape closes, Left/Right switches photos, +/-/0 controls zoom
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -100,32 +121,20 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
         handlePrev();
       } else if (e.key === 'ArrowRight') {
         handleNext();
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        handleZoomIn();
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        handleZoomOut();
+      } else if (e.key === '0') {
+        e.preventDefault();
+        handleResetZoom();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, handlePrev, handleNext]);
-
-  const handleZoomIn = () => {
-    setLoupeActive(false);
-    setLoupePos(null);
-    setZoomLevel((prev) => Math.min(2.5, Number((prev + 0.5).toFixed(2))));
-  };
-
-  const handleZoomOut = () => {
-    setZoomLevel((prev) => {
-      const next = Math.max(1, Number((prev - 0.5).toFixed(2)));
-      if (next <= 1) {
-        setPanOffset({ x: 0, y: 0 });
-      }
-      return next;
-    });
-  };
-
-  const handleResetZoom = () => {
-    setZoomLevel(1);
-    setPanOffset({ x: 0, y: 0 });
-  };
+  }, [onClose, handlePrev, handleNext, handleZoomIn, handleZoomOut, handleResetZoom]);
 
   const handleToggleLoupe = () => {
     setLoupeActive((prev) => {
@@ -290,7 +299,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
         className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-5xl bg-ivory rounded-none sm:rounded-2xl border-0 sm:border sm:border-gold/45 shadow-[0_28px_64px_-16px_rgba(9,27,19,0.65)] flex flex-col overflow-hidden animate-modal-panel"
       >
         {/* Top Control Bar */}
-        <div className="bg-forest-900 text-ivory px-4 sm:px-6 py-3.5 border-b border-gold/30 flex items-center justify-between gap-3 shrink-0">
+        <div className="boutique-glass-forest text-ivory px-4 sm:px-6 py-3.5 border-b border-gold/30 flex items-center justify-between gap-3 shrink-0 rounded-none border-x-0 border-t-0">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="text-[10px] uppercase tracking-widest text-gold-light font-semibold font-sans truncate">
@@ -320,14 +329,14 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                     loupeActive
                       ? 'bg-gold text-chocolate-950 border-gold-light font-semibold shadow-xs'
-                      : 'bg-forest-950/70 text-ivory/90 border-gold/35 hover:text-gold-light hover:bg-forest-800'
+                      : 'boutique-glass-control text-ivory/95 hover:text-gold-light hover:bg-forest-800/80'
                   }`}
                 >
                   <Search className="h-3.5 w-3.5" />
                   <span>{loupeActive ? 'Loupe On' : 'Loupe'}</span>
                 </button>
 
-                <div className="flex items-center gap-1 bg-forest-950/70 border border-gold/35 rounded-lg p-1">
+                <div className="flex items-center gap-1 boutique-glass-control rounded-lg p-1">
                 <button
                   type="button"
                   onClick={handleZoomOut}
@@ -371,7 +380,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
               onClick={onClose}
               aria-label="Close photo viewer"
               title="Close (Esc)"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gold text-chocolate-950 hover:bg-gold-light font-semibold text-xs transition-colors shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gold/95 hover:bg-gold-light text-chocolate-950 font-semibold text-xs transition-all border border-white/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] cursor-pointer"
             >
               <X className="h-4 w-4" />
               <span className="hidden sm:inline">Close</span>
@@ -524,7 +533,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous photograph"
-                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-forest-950/90 hover:bg-forest-800 text-ivory border border-gold/45 flex items-center justify-center transition-colors shadow-lg cursor-pointer"
+                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-xl boutique-glass-control hover:bg-forest-800/85 text-ivory flex items-center justify-center transition-all cursor-pointer"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -532,11 +541,40 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                 type="button"
                 onClick={handleNext}
                 aria-label="Next photograph"
-                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-forest-950/90 hover:bg-forest-800 text-ivory border border-gold/45 flex items-center justify-center transition-colors shadow-lg cursor-pointer"
+                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-xl boutique-glass-control hover:bg-forest-800/85 text-ivory flex items-center justify-center transition-all cursor-pointer"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
             </>
+          )}
+          {photos.length > 1 && (
+            <div className="bg-chocolate-950/95 border-t border-gold/25 px-4 py-2 flex items-center justify-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+              {photos.map((photo, idx) => (
+                <button
+                  key={`${photo.url}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    setZoomLevel(1);
+                    setPanOffset({ x: 0, y: 0 });
+                    setLoupePos(null);
+                    setCurrentIndex(idx);
+                  }}
+                  aria-label={`Select photograph ${idx + 1} of ${photos.length}`}
+                  className={`relative h-11 w-11 sm:h-12 sm:w-12 rounded-lg overflow-hidden border transition-all shrink-0 cursor-pointer ${
+                    idx === currentIndex
+                      ? 'border-gold ring-2 ring-gold/45 scale-105 opacity-100'
+                      : 'border-white/20 opacity-60 hover:opacity-100 hover:border-gold/60'
+                  }`}
+                >
+                  <img
+                    src={photo.url}
+                    alt={`${displayTitle} thumbnail ${idx + 1}`}
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                </button>
+              ))}
+            </div>
           )}
         </div>
 
@@ -578,7 +616,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                       setCurrentIndex(idx);
                     }}
                     aria-label={`View photo ${idx + 1}`}
-                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                    className={`h-2 rounded-md transition-all cursor-pointer ${
                       idx === currentIndex
                         ? 'w-5 bg-forest-800'
                         : 'w-2 bg-chocolate-300 hover:bg-gold-dark'

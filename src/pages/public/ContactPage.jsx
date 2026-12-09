@@ -135,9 +135,10 @@ const ContactBusinessCard = ({
                       href={mapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label="Google Maps Directions"
                       className="inline-flex items-center gap-1 text-xs font-semibold text-gold-dark hover:text-forest-900 transition-colors"
                     >
-                      <span>Google Maps Directions</span>
+                      <span>Get Directions</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   )}
@@ -229,26 +230,34 @@ export const ContactPage = () => {
 
   return (
     <div className="space-y-14 pb-20 font-sans">
-      {/* Hero Banner */}
+      {/* Editorial Twin-Showroom Contact Hero */}
       <section
         id="contact-hero"
-        className="bg-gradient-to-b from-forest-950 via-forest-900 to-forest-950 text-ivory py-14 sm:py-20 border-b border-gold/40 text-center relative overflow-hidden"
+        className="bg-gradient-to-br from-forest-950 via-forest-900 to-chocolate-950 text-ivory py-14 sm:py-20 border-b border-gold/40 relative overflow-hidden"
       >
+        <div className="absolute -bottom-16 right-8 w-80 h-80 rounded-full bg-gold/10 blur-3xl pointer-events-none" />
         <div className="absolute inset-0 bg-[radial-gradient(var(--color-gold)_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
 
-        <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="spatial-plane-dark rounded-2xl p-7 sm:p-10 space-y-4">
-            <Badge variant="gold" size="sm" icon={Sparkles} className="mb-2 animate-hero-badge">
-              Indore Boutique Showroom & Atelier
-            </Badge>
+        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="inline-flex items-center gap-2.5 animate-hero-badge">
+                <span className="h-px w-8 bg-gold-light" />
+                <Badge variant="gold" size="sm" icon={Sparkles}>
+                  Indore Boutique Showroom &amp; Atelier
+                </Badge>
+              </div>
 
-            <h1 className="text-3xl sm:text-5xl font-serif font-bold text-ivory tracking-tight leading-tight animate-hero-headline headline-masked">
-              Official Contact Details
-            </h1>
+              <h1 className="text-3xl sm:text-5xl font-serif font-bold text-ivory tracking-tight leading-[1.13] animate-hero-headline headline-masked">
+                Official Contact Details
+              </h1>
+            </div>
 
-            <p className="text-sm sm:text-base text-cream/85 max-w-2xl mx-auto leading-relaxed animate-hero-subtitle">
-              Tailoring Home &amp; Fabric Home operate side by side at our Saifee Nagar boutique in Indore. Reach each department directly by phone, WhatsApp, or visit us in person.
-            </p>
+            <div className="lg:col-span-5 lg:pb-1 animate-hero-subtitle">
+              <p className="text-sm sm:text-base text-cream/90 leading-relaxed border-l-2 border-gold/55 pl-4">
+                Tailoring Home &amp; Fabric Home operate side by side at our Saifee Nagar boutique in Indore. Reach each department directly by phone, WhatsApp, or visit us in person.
+              </p>
+            </div>
           </div>
         </div>
       </section>

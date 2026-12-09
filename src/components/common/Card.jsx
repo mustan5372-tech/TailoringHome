@@ -23,13 +23,15 @@ export const Card = ({
 }) => {
   const variantStyles = {
     default:
-      'bg-ivory-50 border border-cream-border text-chocolate shadow-[inset_0_1px_0_#ffffff,0_12px_28px_-10px_rgba(46,28,20,0.12),0_4px_10px_-4px_rgba(46,28,20,0.06)] hover:border-gold/55',
+      'bg-ivory-50 border border-cream-border text-chocolate shadow-[inset_0_1px_0_#ffffff,0_14px_32px_-12px_rgba(46,28,20,0.13),0_4px_12px_-4px_rgba(46,28,20,0.06)] hover:border-gold/60',
     cream:
-      'bg-cream text-chocolate border border-cream-border shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_12px_26px_-10px_rgba(46,28,20,0.1)] hover:border-gold/50',
+      'bg-cream text-chocolate border border-cream-border shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_12px_26px_-10px_rgba(46,28,20,0.1)] hover:border-gold/50',
     chocolate:
       'bg-chocolate-900 text-ivory border border-gold/30 shadow-[inset_0_1px_0_rgba(223,199,143,0.22),0_18px_38px_-12px_rgba(18,10,7,0.45)]',
     maroon:
       'bg-maroon-900 text-ivory border border-gold/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_18px_38px_-12px_rgba(42,10,15,0.45)]',
+    forest:
+      'bg-forest-900 text-ivory border border-gold/35 shadow-[inset_0_1px_0_rgba(223,199,143,0.25),0_20px_42px_-12px_rgba(9,27,19,0.5)]',
     outlined:
       'bg-ivory border border-chocolate-200/80 text-chocolate shadow-[0_8px_20px_-8px_rgba(46,28,20,0.08)]',
   }[variant] || 'bg-ivory-50 border border-cream-border text-chocolate shadow-xs';

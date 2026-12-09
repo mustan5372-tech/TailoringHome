@@ -50,6 +50,19 @@ export const HomePage = () => {
 
   const [liveGalleryPhotos, setLiveGalleryPhotos] = React.useState([]);
   const [liveGalleryLoaded, setLiveGalleryLoaded] = React.useState(false);
+  const [copiedHomeAddress, setCopiedHomeAddress] = React.useState(false);
+
+  const handleCopyHomeAddress = async (addressText) => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(addressText);
+      }
+      setCopiedHomeAddress(true);
+      setTimeout(() => setCopiedHomeAddress(false), 2500);
+    } catch {
+      // Fallback: address text remains selectable
+    }
+  };
 
   React.useEffect(() => {
     let isMounted = true;
@@ -178,120 +191,299 @@ export const HomePage = () => {
   return (
     <div className="space-y-20 md:space-y-28 pb-20">
       {/* ====================================================================== */}
-      {/* 1. HERO SECTION                                                        */}
+      {/* 1. SPATIAL LAYERED HERO SECTION                                        */}
       {/* ====================================================================== */}
       <section
         id="overview"
-        className="relative bg-chocolate-950 text-ivory overflow-hidden border-b border-gold/30 scroll-mt-24 md:scroll-mt-28"
+        className="relative bg-forest-950 text-ivory overflow-hidden border-b border-gold/35 scroll-mt-24 md:scroll-mt-28"
       >
-        {/* Background Image with Dark Chocolate / Maroon Gradient Overlay */}
-        <div className="absolute inset-0 z-0">
+        {/* Ambient Studio Lighting & Fine Loom Grid Backdrop */}
+        <div className="absolute inset-0 z-0 pointer-events-none">
           {hero.backgroundImage && (
             <img
               src={hero.backgroundImage}
               alt="Tailoring atelier and luxury fabrics backdrop"
-              className="animate-hero-bg w-full h-full object-cover object-center opacity-40 scale-105"
+              className="animate-hero-bg w-full h-full object-cover object-center opacity-35 scale-105"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/90 via-chocolate-900/84 to-chocolate-950/95" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(94,31,39,0.22)_0,transparent_72%)]" />
+          <div className="animate-hero-bg absolute inset-0 bg-gradient-to-br from-forest-950 via-chocolate-950/92 to-maroon-950/90" />
+          <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-forest-700/20 blur-3xl" />
+          <div className="absolute top-12 right-0 w-[30rem] h-[30rem] rounded-full bg-gold/10 blur-3xl" />
+          <div
+            className="absolute inset-0 opacity-15"
+            style={{
+              backgroundImage:
+                'linear-gradient(to right, rgba(197, 160, 89, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(197, 160, 89, 0.14) 1px, transparent 1px)',
+              backgroundSize: '48px 48px',
+            }}
+          />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-18 sm:py-26 lg:py-30">
-          <div className="max-w-4xl mx-auto spatial-plane-dark rounded-2xl p-7 sm:p-12 lg:p-14 text-center">
-            {/* Eyebrow Badge */}
-            <div className="animate-hero-badge inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-forest-900 border border-gold/45 text-gold-light mb-7 shadow-xs">
-              <Sparkles className="h-3.5 w-3.5 text-gold" />
-              <span className="text-xs font-semibold tracking-widest uppercase font-sans text-gold-shimmer">
-                {hero.badge}
-              </span>
-            </div>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 lg:pt-24 pb-20 sm:pb-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Left Stage: Primary Spatial Atelier Hero Card */}
+            <div className="lg:col-span-7 spatial-plane-dark rounded-2xl p-6 sm:p-10 lg:p-11 relative overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold/75 to-transparent" />
 
-            {/* Premium Headline */}
-            <h1 className="animate-hero-headline headline-masked text-4xl sm:text-5xl lg:text-6xl font-serif font-bold tracking-tight leading-tight max-w-4xl mx-auto text-ivory">
-              {hero.headline}
-            </h1>
+              {/* Eyebrow Badge */}
+              <div className="animate-hero-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-forest-900 border border-gold/45 text-gold-light mb-6 shadow-xs">
+                <Sparkles className="h-3.5 w-3.5 text-gold" />
+                <span className="text-[11px] sm:text-xs font-semibold tracking-widest uppercase font-sans text-gold-shimmer">
+                  {hero.badge}
+                </span>
+              </div>
 
-            {/* Introduction */}
-            <p className="animate-hero-subtitle mt-6 text-base sm:text-lg text-ivory/90 max-w-2xl mx-auto leading-relaxed font-sans">
-              {hero.subheadline}
-            </p>
+              {/* Serif Display Headline */}
+              <h1 className="animate-hero-headline headline-masked text-3xl sm:text-5xl xl:text-[3.35rem] font-serif font-bold tracking-tight leading-[1.12] text-ivory">
+                {hero.headline}
+              </h1>
 
-            {/* Dual Navigation Buttons */}
-            <div className="animate-hero-cta mt-9 flex flex-wrap items-center justify-center gap-4">
-              <Button
-                to={hero.primaryCta.to}
-                variant="primary"
-                size="lg"
-                icon={Scissors}
-                className="shadow-md hover:shadow-lg"
-              >
-                {hero.primaryCta.label}
-              </Button>
-              <Button
-                to={hero.secondaryCta.to}
-                variant="gold"
-                size="lg"
-                icon={Layers}
-                className="shadow-md hover:shadow-lg text-chocolate-950 font-semibold"
-              >
-                {hero.secondaryCta.label}
-              </Button>
-            </div>
+              {/* Authentic Description */}
+              <p className="animate-hero-subtitle mt-5 text-sm sm:text-base lg:text-[17px] text-ivory/90 max-w-2xl leading-relaxed font-sans">
+                {hero.subheadline}
+              </p>
 
-            {/* Highlights Spatial Deck */}
-            <div className="animate-hero-highlights mt-10 pt-7 border-t border-gold/25 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto text-xs sm:text-sm text-ivory/90 font-sans">
-              {hero.highlights.map((item, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-chocolate-900/90 border border-gold/30 shadow-xs"
+              {/* Dual Boutique Navigation Buttons */}
+              <div className="animate-hero-cta mt-8 flex flex-wrap items-center gap-3.5">
+                <Button
+                  to={hero.primaryCta.to}
+                  variant="primary"
+                  size="lg"
+                  icon={Scissors}
+                  className="shadow-md hover:shadow-lg"
                 >
-                  <span className="h-1.5 w-1.5 rounded-xs bg-gold shrink-0"></span>
-                  <span>{item}</span>
+                  {hero.primaryCta.label}
+                </Button>
+                <Button
+                  to={hero.secondaryCta.to}
+                  variant="gold"
+                  size="lg"
+                  icon={Layers}
+                  className="shadow-md hover:shadow-lg text-chocolate-950 font-semibold"
+                >
+                  {hero.secondaryCta.label}
+                </Button>
+              </div>
+
+              {/* Highlights Strip */}
+              <div className="animate-hero-highlights mt-8 pt-6 border-t border-gold/25 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-ivory/90 font-sans">
+                {hero.highlights.map((item, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-chocolate-900/85 border border-gold/25 shadow-2xs"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-xs rotate-45 bg-gold shrink-0" />
+                    <span className="leading-snug">{item}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right Stage: Floating Twin-Business Boutique Glass Showcase Stack */}
+            <div className="lg:col-span-5 spatial-perspective-stage space-y-4">
+              {/* Floating Layer 1: Tailoring Home Frosted Forest-Tinted Glass Slate */}
+              <Link
+                to={businessIntros.tailoring.ctaTo}
+                className="group block spatial-tilt-left boutique-glass-forest rounded-2xl p-5 sm:p-6 hover:border-gold transition-all"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-11 w-11 spatial-tile bg-maroon-800 border border-gold/50 text-gold-light flex items-center justify-center shrink-0">
+                      <Scissors className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-widest text-gold-light font-semibold block">
+                        01 • {businessIntros.tailoring.badge}
+                      </span>
+                      <h2 className="font-serif font-bold text-xl text-ivory">
+                        {businessIntros.tailoring.name}
+                      </h2>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-gold-light group-hover:translate-x-1 transition-transform shrink-0 mt-1" />
                 </div>
-              ))}
+
+                <p className="mt-3 text-xs text-cream/85 leading-relaxed font-sans">
+                  {businessIntros.tailoring.tagline}
+                </p>
+
+                <div className="mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[11px] font-sans text-gold-light">
+                  <span>Kurta-Saya • Ridas • MSB &amp; ABN • Suits</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-ivory group-hover:text-gold-light">
+                    <span>Catalogue</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </span>
+                </div>
+              </Link>
+
+              {/* Floating Layer 2: Fabric Home Overlapping Frosted Ivory Glass Slate */}
+              <Link
+                to={businessIntros.fabric.ctaTo}
+                className="group block sm:ml-6 lg:ml-4 lg:-mt-2 relative z-10 spatial-tilt-right boutique-glass-ivory rounded-2xl p-5 sm:p-6 hover:border-gold transition-all"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-11 w-11 spatial-tile bg-forest-900 border border-gold/55 text-gold-light flex items-center justify-center shrink-0">
+                      <Layers className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase tracking-widest text-forest-800 font-semibold block">
+                        02 • {businessIntros.fabric.badge}
+                      </span>
+                      <h2 className="font-serif font-bold text-xl text-chocolate-900">
+                        {businessIntros.fabric.name}
+                      </h2>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-forest-800 group-hover:translate-x-1 transition-transform shrink-0 mt-1" />
+                </div>
+
+                <p className="mt-3 text-xs text-chocolate-700 leading-relaxed font-sans">
+                  {businessIntros.fabric.tagline}
+                </p>
+
+                <div className="mt-4 pt-3 border-t border-cream-border flex flex-wrap items-center justify-between gap-2 text-[11px] font-sans text-forest-900">
+                  <span>Swiss Lawns • Pure Silks • Uniform Weaves</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-maroon-800 group-hover:text-gold-dark">
+                    <span>Archive</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </span>
+                </div>
+              </Link>
+
+              {/* Floating Layer 3: Genuine Live Atelier Photo Accent (only when live published photos exist) */}
+              {liveGalleryPhotos[0]?.image && (
+                <Link
+                  to={liveGalleryPhotos[0].to}
+                  className="group flex items-center gap-3.5 sm:ml-10 lg:ml-8 rounded-xl boutique-glass-forest p-2.5 shadow-lg hover:border-gold transition-all"
+                >
+                  <img
+                    src={liveGalleryPhotos[0].image}
+                    alt={liveGalleryPhotos[0].title}
+                    className="h-14 w-16 rounded-lg object-cover border border-gold/30 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[10px] uppercase tracking-widest text-gold-light font-semibold block">
+                      Latest Atelier Creation
+                    </span>
+                    <p className="font-serif font-bold text-sm text-ivory truncate">
+                      {liveGalleryPhotos[0].title}
+                    </p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-gold shrink-0 mr-1 group-hover:translate-x-0.5 transition-transform" />
+                </Link>
+              )}
             </div>
           </div>
         </div>
       </section>
 
       {/* ====================================================================== */}
-      {/* 2. BUSINESS INTRODUCTION (Tailoring Home & Fabric Home)                */}
+      {/* 1B. FLOATING GLASS CONCIERGE BRIDGE DOCK                               */}
+      {/* ====================================================================== */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 !-mt-8 sm:!-mt-10 relative z-20">
+        <div className="boutique-glass-ivory rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-chocolate-800 font-sans">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-forest-900">
+              <MapPin className="h-3.5 w-3.5 text-gold-dark shrink-0" />
+              <span>Saifee Nagar, Indore • Twin Showroom</span>
+            </span>
+            <span className="text-cream-dark hidden sm:inline">|</span>
+            <a
+              href={`tel:${contact.tailoringContact.phone}`}
+              className="inline-flex items-center gap-1 text-chocolate-800 hover:text-maroon-800 font-medium transition-colors"
+            >
+              <Phone className="h-3 w-3 text-maroon-700" />
+              <span>Tailoring: {contact.tailoringContact.phoneDisplay}</span>
+            </a>
+            <span className="text-cream-dark hidden sm:inline">|</span>
+            <a
+              href={`tel:${contact.fabricContact.phone}`}
+              className="inline-flex items-center gap-1 text-chocolate-800 hover:text-forest-900 font-medium transition-colors"
+            >
+              <Phone className="h-3 w-3 text-forest-800" />
+              <span>Fabric: {contact.fabricContact.phoneDisplay}</span>
+            </a>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="#tailoring-highlights"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cream hover:bg-cream-soft border border-cream-border text-xs font-medium text-chocolate-800 transition-colors"
+            >
+              <Scissors className="h-3 w-3 text-maroon-700" />
+              <span>Tailoring Highlights</span>
+            </a>
+            <a
+              href="#fabric-highlights"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cream hover:bg-cream-soft border border-cream-border text-xs font-medium text-chocolate-800 transition-colors"
+            >
+              <Layers className="h-3 w-3 text-forest-800" />
+              <span>Fabric Collections</span>
+            </a>
+            <Link
+              to={ROUTES.CONTACT}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-forest-900 hover:bg-forest-800 text-ivory border border-gold/40 text-xs font-semibold transition-colors shadow-2xs"
+            >
+              <MessageCircle className="h-3 w-3 text-gold-light" />
+              <span>Direct Contact</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* ====================================================================== */}
+      {/* 2. EDITORIAL TWIN-ATELIER STORYTELLING (Tailoring Home & Fabric Home)  */}
       {/* ====================================================================== */}
       <section
         id="boutiques"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
       >
         <ScrollReveal>
-          <SectionHeading
-            eyebrow="Two Distinct Entities"
-            title="Curated Under One Prestigious Roof"
-            subtitle="Explore the separate disciplines of our master bespoke tailoring studio and our premier repository of certified fine textiles."
-          />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end pb-4 border-b border-cream-border">
+            <div className="lg:col-span-7">
+              <SectionHeading
+                chapter="01"
+                eyebrow="Two Distinct Entities"
+                title="Curated Under One Prestigious Roof"
+                align="left"
+                className="!mb-0"
+              />
+            </div>
+            <div className="lg:col-span-5 lg:pb-1">
+              <p className="text-sm sm:text-base text-chocolate-600 leading-relaxed font-sans">
+                Explore the separate disciplines of our master bespoke tailoring studio and our premier repository of certified fine textiles—connected side by side in Saifee Nagar.
+              </p>
+            </div>
+          </div>
         </ScrollReveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 mt-12">
           {/* Card 1: Tailoring Home */}
-          <ScrollReveal delay={100} className="h-full">
+          <ScrollReveal delay={100} className="h-full spatial-layer-frame">
             <Card
               variant="default"
               padding="none"
-              className="group overflow-hidden border-2 border-maroon-100 hover:border-maroon-300 transition-all duration-300 flex flex-col justify-between h-full"
+              className="relative z-10 group overflow-hidden border-2 border-maroon-200 hover:border-maroon-400 transition-all duration-300 flex flex-col justify-between h-full"
             >
             <div>
-              {/* Image Showcase */}
+              {/* Image Showcase (Uses approved uploaded photography when available) */}
               <ImageContainer
-                src={businessIntros.tailoring.image}
-                alt="Tailoring Home master tailoring studio"
+                src={
+                  businessIntros.tailoring.image ||
+                  liveGalleryPhotos.find((p) => p.shop === 'Tailoring Home')?.image ||
+                  null
+                }
+                alt="Tailoring Home atelier showcase"
                 aspectRatio="landscape"
                 category="tailoring"
                 badge={businessIntros.tailoring.badge}
                 title={businessIntros.tailoring.name}
-                subtitle={businessIntros.tailoring.tagline}
+                subtitle={`Proprietor: ${contact.tailoringContact.owner}`}
               />
 
               <div className="p-7 sm:p-9 space-y-6">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <div className="h-12 w-12 spatial-tile bg-maroon-800 text-gold flex items-center justify-center border border-gold/45">
                       <Scissors className="h-6 w-6" />
@@ -301,7 +493,7 @@ export const HomePage = () => {
                         {businessIntros.tailoring.name}
                       </h3>
                       <p className="text-xs uppercase tracking-wider text-maroon-700 font-semibold font-sans">
-                        {businessIntros.tailoring.tagline}
+                        Proprietor: {contact.tailoringContact.owner}
                       </p>
                     </div>
                   </div>
@@ -341,26 +533,30 @@ export const HomePage = () => {
         </ScrollReveal>
 
           {/* Card 2: Fabric Home */}
-          <ScrollReveal delay={200} className="h-full">
+          <ScrollReveal delay={200} className="h-full spatial-layer-frame">
             <Card
               variant="default"
               padding="none"
-              className="group overflow-hidden border-2 border-chocolate-200 hover:border-chocolate-400 transition-all duration-300 flex flex-col justify-between h-full"
+              className="relative z-10 group overflow-hidden border-2 border-gold/45 hover:border-gold transition-all duration-300 flex flex-col justify-between h-full"
             >
             <div>
-              {/* Image Showcase */}
+              {/* Image Showcase (Uses approved uploaded photography when available) */}
               <ImageContainer
-                src={businessIntros.fabric.image}
-                alt="Fabric Home luxury textiles collection"
+                src={
+                  businessIntros.fabric.image ||
+                  liveGalleryPhotos.find((p) => p.shop === 'Fabric Home')?.image ||
+                  null
+                }
+                alt="Fabric Home luxury textiles showcase"
                 aspectRatio="landscape"
                 category="fabric"
                 badge={businessIntros.fabric.badge}
                 title={businessIntros.fabric.name}
-                subtitle={businessIntros.fabric.tagline}
+                subtitle={`Proprietor: ${contact.fabricContact.owner}`}
               />
 
               <div className="p-7 sm:p-9 space-y-6">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <div className="h-12 w-12 spatial-tile bg-chocolate-800 text-gold flex items-center justify-center border border-gold/45">
                       <Layers className="h-6 w-6" />
@@ -370,7 +566,7 @@ export const HomePage = () => {
                         {businessIntros.fabric.name}
                       </h3>
                       <p className="text-xs uppercase tracking-wider text-chocolate-600 font-semibold font-sans">
-                        {businessIntros.fabric.tagline}
+                        Proprietor: {contact.fabricContact.owner}
                       </p>
                     </div>
                   </div>
@@ -417,19 +613,34 @@ export const HomePage = () => {
       <EnsemblePairingShowcase />
 
       {/* ====================================================================== */}
-      {/* 3. TAILORING HIGHLIGHTS (Stitching & Tailoring Service Categories)      */}
+      {/* 3. EDITORIAL CHAPTER 02: TAILORING HIGHLIGHTS                          */}
       {/* ====================================================================== */}
       <section
         id="tailoring-highlights"
-        className="bg-cream py-18 md:py-24 border-y border-cream-border shadow-inner scroll-mt-24 md:scroll-mt-28"
+        className="bg-cream py-20 md:py-26 border-y border-cream-border scroll-mt-24 md:scroll-mt-28"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
-            <SectionHeading
-              eyebrow="Sartorial Offerings"
-              title="Tailoring Home Specialities"
-              subtitle="Bespoke craftsmanship for Dawoodi Bohra traditional attire, official school uniforms, gentlemen's suits and fine alterations."
-            />
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-cream-border">
+              <SectionHeading
+                chapter="02"
+                eyebrow="Sartorial Offerings"
+                title="Tailoring Home Specialities"
+                subtitle="Bespoke craftsmanship for Dawoodi Bohra traditional attire, official school uniforms, gentlemen's suits and fine alterations."
+                align="left"
+                className="!mb-0"
+              />
+              <Button
+                to={ROUTES.TAILORING}
+                variant="forestOutline"
+                size="sm"
+                icon={ArrowRight}
+                iconPosition="right"
+                className="shrink-0 self-start lg:self-auto"
+              >
+                Full Tailoring Catalogue
+              </Button>
+            </div>
           </ScrollReveal>
 
           {/* Category Filter Tabs */}
@@ -580,18 +791,33 @@ export const HomePage = () => {
       </section>
 
       {/* ====================================================================== */}
-      {/* 4. FABRIC HIGHLIGHTS (Curated Fabric Varieties Preview)                */}
+      {/* 4. EDITORIAL CHAPTER 03: FABRIC HIGHLIGHTS                             */}
       {/* ====================================================================== */}
       <section
         id="fabric-highlights"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
       >
         <ScrollReveal>
-          <SectionHeading
-            eyebrow="Textile Repository"
-            title="Curated Fabric Varieties"
-            subtitle="Specialized Rida materials, Kurta-Saya Swiss lawns and cambrics, approved MSB & ABN uniform textiles alongside pure silks, Irish linens and luxury wools."
-          />
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-cream-border">
+            <SectionHeading
+              chapter="03"
+              eyebrow="Textile Repository"
+              title="Curated Fabric Varieties"
+              subtitle="Specialized Rida materials, Kurta-Saya Swiss lawns and cambrics, approved MSB & ABN uniform textiles alongside pure silks, Irish linens and luxury wools."
+              align="left"
+              className="!mb-0"
+            />
+            <Button
+              to={ROUTES.FABRIC}
+              variant="forestOutline"
+              size="sm"
+              icon={ArrowRight}
+              iconPosition="right"
+              className="shrink-0 self-start lg:self-auto"
+            >
+              Full Fabric Archive
+            </Button>
+          </div>
         </ScrollReveal>
 
         {/* Category Filter Tabs */}
@@ -743,19 +969,34 @@ export const HomePage = () => {
       </section>
 
       {/* ====================================================================== */}
-      {/* 5. GALLERY PREVIEW (Selection of Sample Photographs)                   */}
+      {/* 5. EDITORIAL CHAPTER 04: GALLERY PREVIEW                               */}
       {/* ====================================================================== */}
       <section
         id="gallery-preview"
-        className="bg-cream py-18 md:py-24 border-y border-cream-border shadow-inner scroll-mt-24 md:scroll-mt-28"
+        className="bg-cream py-20 md:py-26 border-y border-cream-border scroll-mt-24 md:scroll-mt-28"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
-            <SectionHeading
-              eyebrow="Visual Retrospective"
-              title="Craftsmanship & Textile Gallery"
-              subtitle="A curated glimpse of completed bespoke creations from Tailoring Home alongside distinct fabric weaves from Fabric Home."
-            />
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-cream-border">
+              <SectionHeading
+                chapter="04"
+                eyebrow="Visual Retrospective"
+                title="Craftsmanship & Textile Gallery"
+                subtitle="A curated glimpse of completed bespoke creations from Tailoring Home alongside distinct fabric weaves from Fabric Home."
+                align="left"
+                className="!mb-0"
+              />
+              <Button
+                to={ROUTES.GALLERY}
+                variant="outline"
+                size="sm"
+                icon={ExternalLink}
+                iconPosition="right"
+                className="shrink-0 self-start lg:self-auto"
+              >
+                Open Gallery Archive
+              </Button>
+            </div>
           </ScrollReveal>
 
           {!liveGalleryLoaded ? (
@@ -850,26 +1091,32 @@ export const HomePage = () => {
       </section>
 
       {/* ====================================================================== */}
-      {/* 2B. TWIN-ATELIER ENSEMBLE PAIRING SHOWCASE                             */}
-      {/* ====================================================================== */}
-      <EnsemblePairingShowcase />
-
-      {/* ====================================================================== */}
-      {/* 6. WHY CHOOSE US (Genuine Business Qualities)                          */}
+      {/* 6. EDITORIAL CHAPTER 05: WHY CHOOSE US (Atelier Standards)             */}
       {/* ====================================================================== */}
       <section
         id="standards"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
       >
         <ScrollReveal>
-          <SectionHeading
-            eyebrow="Craftsmanship Values"
-            title="Why Choose Tailoring Home & Fabric Home"
-            subtitle="Our principles are anchored in generational pattern mastery, verified natural fiber sourcing, and pressure-free customer consultations."
-          />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end pb-8 border-b border-cream-border">
+            <div className="lg:col-span-7">
+              <SectionHeading
+                chapter="05"
+                eyebrow="Craftsmanship Values"
+                title="Why Choose Tailoring Home & Fabric Home"
+                align="left"
+                className="!mb-0"
+              />
+            </div>
+            <div className="lg:col-span-5 lg:pb-1">
+              <p className="text-sm sm:text-base text-chocolate-600 leading-relaxed font-sans">
+                Our services combine individual pattern drafting, certified natural fiber sourcing, and direct consultation with our tailoring and fabric proprietors.
+              </p>
+            </div>
+          </div>
         </ScrollReveal>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mt-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8 mt-12">
           {whyChooseUs.map((pillar, idx) => {
             const Icon = iconMap[pillar.icon] || Scissors;
 
@@ -880,8 +1127,13 @@ export const HomePage = () => {
                   className="flex flex-col justify-between h-full"
                 >
                 <div>
-                  <div className="h-12 w-12 spatial-tile bg-maroon-50 text-maroon-800 flex items-center justify-center mb-5 border border-maroon-200">
-                    <Icon className="h-6 w-6" />
+                  <div className="flex items-center justify-between mb-5">
+                    <div className="h-12 w-12 spatial-tile bg-forest-50 text-forest-800 flex items-center justify-center border border-forest-200">
+                      <Icon className="h-6 w-6" />
+                    </div>
+                    <span className="editorial-chapter-num text-2xl">
+                      0{idx + 1}
+                    </span>
                   </div>
 
                   <h4 className="font-serif font-bold text-xl text-chocolate-900 mb-2.5">
@@ -1066,22 +1318,33 @@ export const HomePage = () => {
             </div>
           </div>
 
-          <div className="mt-6 pt-5 border-t border-white/15 relative z-10 flex flex-wrap items-center justify-between gap-3 text-xs text-ivory/80">
-            <a
-              href={contact.mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-gold-light hover:text-gold font-medium transition-colors"
-            >
-              <MapPin className="h-3.5 w-3.5" />
-              <span>Open Shop Directions in Google Maps</span>
-              <ExternalLink className="h-3 w-3" />
-            </a>
+          <div className="mt-6 pt-5 border-t border-white/15 relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-ivory/85">
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href={contact.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold hover:bg-gold-light text-chocolate-950 font-semibold transition-colors shadow-xs"
+              >
+                <MapPin className="h-3.5 w-3.5" />
+                <span>Get Directions</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+
+              <button
+                type="button"
+                onClick={() => handleCopyHomeAddress(contact.tailoringContact.location)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-forest-900 hover:bg-forest-800 border border-gold/40 text-gold-light font-medium transition-colors cursor-pointer"
+              >
+                <span>{copiedHomeAddress ? 'Address Copied' : 'Copy Address'}</span>
+              </button>
+            </div>
+
             <Link
               to={ROUTES.CONTACT}
               className="inline-flex items-center gap-1 text-gold-light hover:text-gold font-semibold transition-colors"
             >
-              <span>Full Contact Page</span>
+              <span>Full Contact &amp; Store Location Page</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

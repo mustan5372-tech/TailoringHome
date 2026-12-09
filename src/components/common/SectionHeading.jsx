@@ -10,6 +10,7 @@ export const SectionHeading = ({
   eyebrow,
   title,
   subtitle,
+  chapter = null,
   align = 'center', // 'center' | 'left' | 'right'
   className = '',
   id,
@@ -37,8 +38,8 @@ export const SectionHeading = ({
           : 'text-left max-w-2xl'
       } ${className}`}
     >
-      {/* Eyebrow Label with Framed Spatial Plate */}
-      {eyebrow && (
+      {/* Eyebrow Label with Editorial Rule & Optional Chapter Number */}
+      {(eyebrow || chapter) && (
         <div
           className={`flex items-center gap-2.5 mb-3.5 ${
             isCenter
@@ -48,16 +49,23 @@ export const SectionHeading = ({
               : 'justify-start'
           }`}
         >
+          {chapter && (
+            <span className="editorial-chapter-num text-xl sm:text-2xl pr-1">
+              {chapter}
+            </span>
+          )}
           <span className="h-px w-6 bg-gold/75 shrink-0"></span>
-          <span
-            className={`inline-flex items-center px-3.5 py-1 rounded-md text-[11px] font-semibold tracking-widest uppercase font-sans border shadow-2xs ${
-              isDark
-                ? 'bg-forest-900 border-gold/45 text-gold-light'
-                : 'bg-ivory border-gold/45 text-maroon-800'
-            }`}
-          >
-            {eyebrow}
-          </span>
+          {eyebrow && (
+            <span
+              className={`inline-flex items-center px-3.5 py-1 rounded-md text-[11px] font-semibold tracking-widest uppercase font-sans border shadow-2xs ${
+                isDark
+                  ? 'bg-forest-900 border-gold/45 text-gold-light'
+                  : 'bg-ivory border-gold/45 text-forest-900'
+              }`}
+            >
+              {eyebrow}
+            </span>
+          )}
           <span className="h-px w-6 bg-gold/75 shrink-0"></span>
         </div>
       )}

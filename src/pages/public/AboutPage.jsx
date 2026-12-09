@@ -23,26 +23,34 @@ export const AboutPage = () => {
 
   return (
     <div className="space-y-16 pb-20 font-sans">
-      {/* Hero Banner */}
+      {/* Editorial Monograph Hero */}
       <section
         id="about-hero"
-        className="bg-gradient-to-b from-chocolate-950 via-chocolate-900 to-maroon-950 text-ivory py-16 sm:py-24 border-b border-gold/30 text-center relative overflow-hidden"
+        className="bg-gradient-to-br from-forest-950 via-chocolate-950 to-maroon-950 text-ivory py-16 sm:py-22 border-b border-gold/30 relative overflow-hidden"
       >
+        <div className="absolute top-0 right-16 w-80 h-80 rounded-full bg-gold/10 blur-3xl pointer-events-none" />
         <div className="absolute inset-0 bg-[radial-gradient(var(--color-gold)_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
 
-        <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="spatial-plane-dark rounded-2xl p-7 sm:p-10 space-y-4">
-            <Badge variant="gold" size="sm" icon={Sparkles} className="mb-2 animate-hero-badge">
-              Boutique Heritage & Identity
-            </Badge>
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
+            <div className="lg:col-span-8 space-y-4">
+              <div className="inline-flex items-center gap-2.5 animate-hero-badge">
+                <span className="h-px w-8 bg-gold-light" />
+                <Badge variant="gold" size="sm" icon={Sparkles}>
+                  Boutique Heritage &amp; Identity
+                </Badge>
+              </div>
 
-            <h1 className="text-3xl sm:text-5xl font-serif font-bold text-ivory tracking-tight leading-tight animate-hero-headline headline-masked">
-              About Us
-            </h1>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-ivory tracking-tight leading-[1.12] animate-hero-headline headline-masked">
+                About Us
+              </h1>
+            </div>
 
-            <p className="text-sm sm:text-base text-cream/85 max-w-2xl mx-auto leading-relaxed animate-hero-subtitle">
-              Tailoring Home & Fabric Home • Two bespoke craft traditions harmonized under one roof.
-            </p>
+            <div className="lg:col-span-4 lg:pb-1 animate-hero-subtitle">
+              <p className="text-sm sm:text-base text-cream/90 leading-relaxed border-l-2 border-gold/55 pl-4">
+                Tailoring Home &amp; Fabric Home • Two bespoke craft traditions harmonized under one Saifee Nagar roof.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -51,14 +59,19 @@ export const AboutPage = () => {
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <ScrollReveal>
           <div className="spatial-plane rounded-2xl p-6 sm:p-10 space-y-8">
-            <div className="text-center max-w-3xl mx-auto space-y-3">
-              <span className="text-xs uppercase font-semibold tracking-widest text-gold-dark font-sans block">
-                Twin-Atelier Heritage Manifesto
-              </span>
-              <h2 className="font-serif font-bold text-2xl sm:text-4xl text-chocolate-900">
-                Fine Textiles &amp; Master Stitching Under One Saifee Nagar Roof
-              </h2>
-              <p className="text-sm sm:text-base text-chocolate-700 leading-relaxed font-sans">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-6 border-b border-cream-border">
+              <div className="max-w-2xl space-y-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="editorial-chapter-num text-xl sm:text-2xl">01</span>
+                  <span className="editorial-kicker">
+                    Twin-Atelier Heritage Manifesto
+                  </span>
+                </div>
+                <h2 className="font-serif font-bold text-2xl sm:text-4xl text-chocolate-900 leading-tight">
+                  Fine Textiles &amp; Master Stitching Under One Saifee Nagar Roof
+                </h2>
+              </div>
+              <p className="text-sm text-chocolate-700 leading-relaxed font-sans max-w-md">
                 {BRAND_INFO.name} brings together curated fabric selection and hand-measured tailoring inside a single family-run destination in Indore. Customers choose cloth beside the cutting table so weave, drape, and tailoring alignment work in harmony from the very first measurement.
               </p>
             </div>

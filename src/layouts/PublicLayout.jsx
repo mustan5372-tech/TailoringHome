@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Navbar from '../components/layout/Navbar';
@@ -6,9 +6,22 @@ import Footer from '../components/layout/Footer';
 import { QuickNavWidget } from '../components/common/QuickNavWidget';
 import { ShortlistDrawer } from '../components/common/ShortlistDrawer';
 import { SilkPageLoader } from '../components/common/SilkPageLoader';
+import { SearchModalOverlay } from '../components/common/SearchModalOverlay';
 
 export const PublicLayout = () => {
   const { pathname } = useLocation();
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const handleGlobalKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
 
   return (
     <div className="relative min-h-screen flex flex-col bg-ivory text-chocolate overflow-x-clip">
@@ -34,7 +47,7 @@ export const PublicLayout = () => {
       <Header />
 
       {/* Main Navigation Bar */}
-      <Navbar />
+      <Navbar onOpenSearch={() => setSearchOpen(true)} />
 
       {/* Page Content with Smooth Liquid Crossfade */}
       <main className="flex-1">
@@ -51,6 +64,12 @@ export const PublicLayout = () => {
 
       {/* Atelier Inquiry Shortlist Slide-over */}
       <ShortlistDrawer />
+
+      {/* Global Boutique Search Overlay */}
+      <SearchModalOverlay
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+      />
     </div>
   );
 };

@@ -48,7 +48,7 @@ export const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-chocolate-800">
           {/* Col 1: Brand Info & Shared Address */}
           <div className="space-y-4 lg:col-span-1">
-            <div className="bg-chocolate-950/60 p-3.5 rounded-sm inline-block border border-gold/30 shadow-xs">
+            <div className="bg-chocolate-950/75 p-3.5 rounded-xl inline-block border border-gold/30 shadow-xs">
               <BrandLogo variant="inverse" />
             </div>
             <p className="text-sm text-ivory/70 leading-relaxed font-sans">
@@ -78,7 +78,7 @@ export const Footer = () => {
           </div>
 
           {/* Col 2: Tailoring Home Showcase */}
-          <div className="space-y-3 bg-chocolate-800/40 p-5 rounded-sm border border-maroon-800/40">
+          <div className="space-y-3 bg-chocolate-800/45 p-5 rounded-2xl border border-gold/25">
             <div className="flex items-center gap-2 text-maroon-300 font-serif font-bold text-lg">
               <Scissors className="h-5 w-5 text-gold" />
               <h3>Tailoring Home</h3>
@@ -125,7 +125,7 @@ export const Footer = () => {
           </div>
 
           {/* Col 3: Fabric Home Showcase */}
-          <div className="space-y-3 bg-chocolate-800/40 p-5 rounded-sm border border-chocolate-700/60">
+          <div className="space-y-3 bg-chocolate-800/45 p-5 rounded-2xl border border-gold/25">
             <div className="flex items-center gap-2 text-gold-light font-serif font-bold text-lg">
               <Layers className="h-5 w-5 text-gold" />
               <h3>Fabric Home</h3>
@@ -314,11 +314,11 @@ export const Footer = () => {
             </button>
 
             {/* Enlarged Image displaying original aspect ratio */}
-            <div className="overflow-hidden rounded-xs bg-stone-900/60 flex items-center justify-center max-h-[75vh]">
+            <div className="overflow-hidden rounded-xl bg-stone-900/60 flex items-center justify-center max-h-[75vh]">
               <img
                 src="/images/developer/mustansir.jpg"
                 alt="Mustansir Sanawadwala"
-                className="w-auto h-auto max-w-full max-h-[75vh] object-contain rounded-xs shadow-inner"
+                className="w-auto h-auto max-w-full max-h-[75vh] object-contain rounded-lg shadow-inner"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src = '/20261031_102346(1).jpg';
@@ -341,7 +341,7 @@ export const Footer = () => {
                 href="https://mustansir.vercel.app"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold text-gold bg-chocolate-900 hover:bg-maroon-900 hover:text-gold-light border border-gold/30 transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-gold bg-chocolate-900 hover:bg-maroon-900 hover:text-gold-light border border-gold/30 transition-colors shrink-0"
               >
                 <span>Portfolio</span>
                 <ExternalLink className="h-3 w-3" />

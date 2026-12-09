@@ -196,7 +196,7 @@ export const AdminLayout = () => {
             onClick={() => setSidebarOpen(!sidebarOpen)}
             aria-label={sidebarOpen ? 'Close navigation sidebar' : 'Open navigation sidebar'}
             aria-expanded={sidebarOpen}
-            className="p-2 -ml-1 text-ivory/80 hover:text-white rounded-sm hover:bg-chocolate-900 focus:outline-hidden focus:ring-1 focus:ring-gold transition-colors cursor-pointer"
+            className="p-2 -ml-1 text-ivory/80 hover:text-white rounded-lg hover:bg-chocolate-900 focus:outline-hidden focus:ring-1 focus:ring-gold transition-colors cursor-pointer"
           >
             {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -216,7 +216,7 @@ export const AdminLayout = () => {
           type="button"
           onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
           aria-label="Toggle profile details"
-          className="flex items-center gap-1.5 p-1 rounded-sm bg-maroon-900 border border-gold/30 text-gold cursor-pointer"
+          className="flex items-center gap-1.5 p-1 rounded-lg bg-maroon-900 border border-gold/30 text-gold cursor-pointer"
         >
           {user?.photoURL ? (
             <img
@@ -256,7 +256,7 @@ export const AdminLayout = () => {
           <div className="pb-5 border-b border-chocolate-800/80">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-sm bg-maroon-800 text-gold border border-gold/30 shadow-xs">
+                <div className="p-2 rounded-lg bg-maroon-800 text-gold border border-gold/30 shadow-xs">
                   <Shield className="h-5 w-5" />
                 </div>
                 <div>
