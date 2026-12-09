@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   ChevronLeft,
@@ -286,17 +287,17 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-5xl bg-ivory/92 backdrop-blur-2xl rounded-none sm:rounded-3xl border-0 sm:border sm:border-gold/40 shadow-2xl flex flex-col overflow-hidden animate-modal-panel"
+        className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-5xl bg-ivory rounded-none sm:rounded-2xl border-0 sm:border sm:border-gold/45 shadow-[0_28px_64px_-16px_rgba(9,27,19,0.65)] flex flex-col overflow-hidden animate-modal-panel"
       >
         {/* Top Control Bar */}
-        <div className="bg-forest-900/92 backdrop-blur-xl text-ivory px-4 sm:px-6 py-3.5 border-b border-gold/30 flex items-center justify-between gap-3 shrink-0">
+        <div className="bg-forest-900 text-ivory px-4 sm:px-6 py-3.5 border-b border-gold/30 flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="text-[10px] uppercase tracking-widest text-gold-light font-semibold font-sans truncate">
                 {categoryLabel}
               </span>
               {photos.length > 1 && (
-                <span className="text-[10px] font-mono bg-forest-950/70 text-gold-light px-2.5 py-0.5 rounded-full border border-gold/30">
+                <span className="text-[10px] font-mono bg-forest-950/75 text-gold-light px-2.5 py-0.5 rounded-md border border-gold/30">
                   Photo {currentIndex + 1} of {photos.length}
                 </span>
               )}
@@ -316,28 +317,28 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                   aria-pressed={loupeActive}
                   aria-label="Toggle Tailor Loupe Magnifier"
                   title="Inspect weave & stitching detail (2.2x Loupe)"
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium backdrop-blur-md transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                     loupeActive
-                      ? 'bg-gold text-chocolate-950 border-gold-light font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]'
-                      : 'bg-forest-950/60 text-ivory/90 border-gold/30 hover:text-gold-light hover:bg-forest-800'
+                      ? 'bg-gold text-chocolate-950 border-gold-light font-semibold shadow-xs'
+                      : 'bg-forest-950/70 text-ivory/90 border-gold/35 hover:text-gold-light hover:bg-forest-800'
                   }`}
                 >
                   <Search className="h-3.5 w-3.5" />
                   <span>{loupeActive ? 'Loupe On' : 'Loupe'}</span>
                 </button>
 
-                <div className="flex items-center gap-1 bg-forest-950/65 backdrop-blur-md border border-gold/30 rounded-full p-1">
+                <div className="flex items-center gap-1 bg-forest-950/70 border border-gold/35 rounded-lg p-1">
                 <button
                   type="button"
                   onClick={handleZoomOut}
                   disabled={zoomLevel <= 1}
                   aria-label="Zoom out"
                   title="Zoom out"
-                  className="p-1.5 rounded-full text-ivory/90 hover:text-gold-light hover:bg-forest-800 disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
+                  className="p-1.5 rounded-md text-ivory/90 hover:text-gold-light hover:bg-forest-800 disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
                 >
                   <ZoomOut className="h-4 w-4" />
                 </button>
-                <span className="text-[11px] font-mono text-gold-light min-w-[38px] text-center select-none">
+                <span className="text-[11px] font-mono text-gold-light min-w-[38px] text-center select-none tabular-nums">
                   {Math.round(zoomLevel * 100)}%
                 </span>
                 <button
@@ -346,7 +347,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                   disabled={zoomLevel >= 2.5}
                   aria-label="Zoom in"
                   title="Zoom in"
-                  className="p-1.5 rounded-full text-ivory/90 hover:text-gold-light hover:bg-forest-800 disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
+                  className="p-1.5 rounded-md text-ivory/90 hover:text-gold-light hover:bg-forest-800 disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
                 >
                   <ZoomIn className="h-4 w-4" />
                 </button>
@@ -356,7 +357,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                     onClick={handleResetZoom}
                     aria-label="Reset zoom"
                     title="Reset zoom to fit"
-                    className="p-1.5 rounded-full text-ivory/80 hover:text-gold-light hover:bg-forest-800 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-md text-ivory/80 hover:text-gold-light hover:bg-forest-800 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                   </button>
@@ -370,7 +371,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
               onClick={onClose}
               aria-label="Close photo viewer"
               title="Close (Esc)"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gold text-chocolate-950 hover:bg-gold-light font-semibold text-xs transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gold text-chocolate-950 hover:bg-gold-light font-semibold text-xs transition-colors shadow-xs cursor-pointer"
             >
               <X className="h-4 w-4" />
               <span className="hidden sm:inline">Close</span>
@@ -382,7 +383,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
         <div className="relative flex-1 bg-chocolate-950/95 min-h-[300px] sm:min-h-[440px] flex flex-col overflow-hidden">
           {!activePhoto ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
-              <div className="h-16 w-16 rounded-full bg-forest-900/70 border border-gold/30 flex items-center justify-center text-gold-light">
+              <div className="h-16 w-16 rounded-xl bg-forest-900 border border-gold/35 flex items-center justify-center text-gold-light shadow-sm">
                 <CameraOff className="h-7 w-7" />
               </div>
               <div className="space-y-2 max-w-md">
@@ -413,7 +414,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
             </div>
           ) : hasError ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
-              <div className="h-16 w-16 rounded-full bg-rose-950/60 border border-rose-400/30 flex items-center justify-center text-rose-200">
+              <div className="h-16 w-16 rounded-xl bg-rose-950/75 border border-rose-400/35 flex items-center justify-center text-rose-200">
                 <ImageIcon className="h-7 w-7" />
               </div>
               <div className="space-y-1.5 max-w-md">
@@ -523,7 +524,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous photograph"
-                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-forest-950/80 hover:bg-forest-800 text-ivory border border-gold/40 flex items-center justify-center transition-colors shadow-lg cursor-pointer"
+                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-forest-950/90 hover:bg-forest-800 text-ivory border border-gold/45 flex items-center justify-center transition-colors shadow-lg cursor-pointer"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -531,7 +532,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
                 type="button"
                 onClick={handleNext}
                 aria-label="Next photograph"
-                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-forest-950/80 hover:bg-forest-800 text-ivory border border-gold/40 flex items-center justify-center transition-colors shadow-lg cursor-pointer"
+                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-forest-950/90 hover:bg-forest-800 text-ivory border border-gold/45 flex items-center justify-center transition-colors shadow-lg cursor-pointer"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -591,10 +592,10 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
               <button
                 type="button"
                 onClick={() => toggleShortlist(item, inferredBusiness)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-medium font-sans transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border text-xs font-medium font-sans transition-colors cursor-pointer ${
                   isSaved
-                    ? 'bg-maroon-50/85 border-maroon-300 text-maroon-800'
-                    : 'bg-cream/80 hover:bg-cream-muted text-chocolate-800 border-white/80'
+                    ? 'bg-maroon-50 border-maroon-300 text-maroon-800'
+                    : 'bg-cream hover:bg-cream-muted text-chocolate-800 border-cream-border'
                 }`}
                 title={isSaved ? 'Remove from Atelier Shortlist' : 'Save to Atelier Shortlist'}
               >
@@ -611,7 +612,7 @@ const PhotoViewerContent = ({ item, onClose, inquiryHref }) => {
               <button
                 type="button"
                 onClick={handleCopyItemLink}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-cream/80 hover:bg-cream-muted text-chocolate-800 border border-white/80 text-xs font-medium font-sans transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-cream hover:bg-cream-muted text-chocolate-800 border border-cream-border text-xs font-medium font-sans transition-colors cursor-pointer"
                 title="Copy direct link to this item"
               >
                 {linkCopied ? (
@@ -662,7 +663,7 @@ export const PhotoViewerModal = ({
 }) => {
   if (!isOpen || !item) return null;
 
-  return (
+  const content = (
     <PhotoViewerContent
       key={item.id || item.title || 'viewer'}
       item={item}
@@ -670,6 +671,10 @@ export const PhotoViewerModal = ({
       inquiryHref={inquiryHref}
     />
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(content, document.body)
+    : content;
 };
 
 export default PhotoViewerModal;

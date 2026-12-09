@@ -232,13 +232,12 @@ export const TailoringHomePage = () => {
               className="animate-hero-bg w-full h-full object-cover object-center opacity-30 scale-105"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/88 via-chocolate-900/78 to-chocolate-950/92" />
-          <div className="absolute -top-20 right-1/4 h-80 w-80 rounded-full bg-gold/22 blur-[100px]" />
-          <div className="absolute bottom-0 left-1/5 h-80 w-80 rounded-full bg-maroon-600/28 blur-[105px]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/92 via-chocolate-900/86 to-chocolate-950/95" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(94,31,39,0.22)_0,transparent_72%)]" />
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-18 sm:py-24 lg:py-28">
-          <div className="max-w-3xl liquid-glass-dark glass-sheen rounded-[2rem] border border-white/25 p-7 sm:p-10">
+          <div className="max-w-3xl spatial-plane-dark rounded-2xl p-7 sm:p-10">
             <div className="animate-hero-badge inline-flex items-center gap-2 mb-6">
               <span className="h-px w-8 bg-gold-light" />
               <Badge variant="gold" size="sm" icon={Sparkles}>
@@ -280,7 +279,7 @@ export const TailoringHomePage = () => {
               {hero.highlights.map((highlight, idx) => (
                 <div
                   key={idx}
-                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-chocolate-900/90 border border-gold/30 shadow-xs"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5 text-gold-light shrink-0" />
                   <span>{highlight}</span>
@@ -744,7 +743,7 @@ export const TailoringHomePage = () => {
       {/* ====================================================================== */}
       <section
         id="process"
-        className="bg-cream/35 backdrop-blur-xs py-16 md:py-24 border-y border-white/60 scroll-mt-24 md:scroll-mt-28"
+        className="bg-cream py-16 md:py-24 border-y border-cream-border shadow-inner scroll-mt-24 md:scroll-mt-28"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
@@ -769,10 +768,10 @@ export const TailoringHomePage = () => {
               return (
                 <ScrollReveal key={idx} delay={idx * 80}>
                   <div
-                    className={`liquid-glass p-6 sm:p-7 rounded-3xl flex flex-col justify-between h-full transition-all duration-300 ${
+                    className={`spatial-plane p-6 sm:p-7 rounded-2xl flex flex-col justify-between h-full transition-all duration-300 ${
                       isExpanded
-                        ? 'border-gold/70 shadow-boutique-md ring-1 ring-gold/40'
-                        : 'hover:shadow-boutique-sm hover:border-gold/55'
+                        ? 'border-gold/80 shadow-[0_18px_36px_-10px_rgba(46,28,20,0.16)] ring-1 ring-gold/40'
+                        : 'spatial-hover hover:border-gold/60'
                     }`}
                   >
                     <div>
@@ -787,7 +786,7 @@ export const TailoringHomePage = () => {
                             {item.step}
                           </span>
                           <div className="flex items-center gap-2">
-                            <div className="h-10 w-10 rounded-full bg-cream/80 backdrop-blur-md text-maroon-800 flex items-center justify-center border border-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+                            <div className="h-10 w-10 spatial-tile bg-cream text-maroon-800 flex items-center justify-center border border-cream-border">
                               <IconComponent className="h-5 w-5" />
                             </div>
                             <ChevronDown
@@ -861,7 +860,7 @@ export const TailoringHomePage = () => {
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
       >
         <ScrollReveal>
-          <div className="liquid-glass-dark bg-forest-950/88 text-ivory rounded-3xl p-8 sm:p-12 border border-gold/40">
+          <div className="spatial-plane-dark text-ivory rounded-2xl p-8 sm:p-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
                 <Badge variant="gold" size="sm" icon={Sparkles}>
@@ -918,7 +917,7 @@ export const TailoringHomePage = () => {
               </div>
 
               <div className="lg:col-span-5 flex flex-col gap-4">
-                <div className="bg-forest-900/75 backdrop-blur-xl border border-gold/30 p-6 rounded-3xl space-y-4 shadow-[inset_0_1px_0_rgba(223,199,143,0.25)]">
+                <div className="bg-forest-900 border border-gold/35 p-6 rounded-2xl space-y-4 shadow-[0_12px_28px_-8px_rgba(9,27,19,0.55)]">
                   <div className="flex items-center gap-2 text-gold">
                     <Layers className="h-5 w-5" />
                     <h4 className="font-serif font-bold text-lg text-ivory">

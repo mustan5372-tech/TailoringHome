@@ -52,7 +52,7 @@ export const CatalogueItemCard = ({
           ? 'border-2 border-gold/60 shadow-xs hover:border-gold ring-1 ring-gold/20'
           : isSchool
           ? 'border-2 border-forest-200 hover:border-forest-600 shadow-xs'
-          : 'border border-white/75 hover:border-gold/70'
+          : 'border border-cream-border hover:border-gold/70'
       }`}
     >
       {/* Top Heritage Accent Bar (Deep Forest Green + Champagne Gold) */}
@@ -117,7 +117,7 @@ export const CatalogueItemCard = ({
 
           {/* Recommended Use (when provided in Fabric Home data) */}
           {item.idealFor && (
-            <div className="bg-cream/65 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-white/70 text-[11px] sm:text-xs text-chocolate-700 font-sans shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+            <div className="bg-cream p-2.5 sm:p-3 rounded-xl border border-cream-border text-[11px] sm:text-xs text-chocolate-700 font-sans shadow-2xs">
               <strong className="text-forest-900">Recommended For: </strong>
               <span>{item.idealFor}</span>
             </div>
@@ -146,7 +146,7 @@ export const CatalogueItemCard = ({
               {item.tags.map((tag, tIdx) => (
                 <span
                   key={tIdx}
-                  className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-ivory/75 backdrop-blur-sm text-chocolate-700 border border-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+                  className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-cream text-chocolate-700 border border-cream-border"
                 >
                   {tag}
                 </span>
@@ -185,10 +185,10 @@ export const CatalogueItemCard = ({
                   : `Save ${item.title || item.name || 'item'} to shortlist`
               }
               title={saved ? 'Remove from Atelier Shortlist' : 'Save to Atelier Shortlist'}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-medium backdrop-blur-md transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-all cursor-pointer shadow-2xs ${
                 saved
-                  ? 'bg-maroon-50/85 text-maroon-800 border-maroon-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
-                  : 'bg-ivory/75 text-chocolate-700 border-white/80 hover:border-gold hover:text-maroon-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
+                  ? 'bg-maroon-50 text-maroon-800 border-maroon-300'
+                  : 'bg-cream text-chocolate-700 border-cream-border hover:border-gold hover:text-maroon-800'
               }`}
             >
               <Bookmark

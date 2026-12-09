@@ -6,7 +6,7 @@ import { ROUTES } from '../../constants/navigation';
 export const NotFoundPage = () => {
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 py-20 text-center">
-      <div className="h-16 w-16 rounded-full bg-cream flex items-center justify-center mb-6 border border-cream-border">
+      <div className="h-16 w-16 spatial-tile bg-cream flex items-center justify-center mb-6 border border-cream-border">
         <Scissors className="h-8 w-8 text-maroon-700" />
       </div>
 

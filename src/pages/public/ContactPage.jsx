@@ -40,11 +40,11 @@ const ContactBusinessCard = ({
   const isCopied = copiedBusiness === title;
 
   return (
-    <div className="card-hover-boutique liquid-glass rounded-3xl border border-gold/45 overflow-hidden flex flex-col justify-between">
+    <div className="card-hover-boutique spatial-plane spatial-hover rounded-2xl border-gold/45 overflow-hidden flex flex-col justify-between">
       {/* Top Deep Forest Accent Header */}
-      <div className="bg-forest-900/92 backdrop-blur-xl text-ivory px-6 py-5 border-b border-gold/35 flex items-center justify-between gap-3">
+      <div className="bg-forest-900 text-ivory px-6 py-5 border-b border-gold/35 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-full bg-forest-800/80 border border-gold/50 flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
+          <div className="h-10 w-10 rounded-xl bg-forest-800 border border-gold/50 flex items-center justify-center shrink-0 shadow-xs">
             <Icon className="h-5 w-5 text-gold-light" />
           </div>
           <div>
@@ -68,7 +68,7 @@ const ContactBusinessCard = ({
           <div className="space-y-3.5 pt-3 border-t border-cream-border text-sm font-sans">
             {/* Owner */}
             <div className="flex items-start gap-3">
-              <div className="h-9 w-9 rounded-full bg-cream/80 backdrop-blur-md border border-gold/35 flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+              <div className="h-9 w-9 rounded-lg bg-cream border border-gold/35 flex items-center justify-center shrink-0 shadow-2xs">
                 <User className="h-4 w-4 text-forest-800" />
               </div>
               <div>
@@ -83,7 +83,7 @@ const ContactBusinessCard = ({
 
             {/* Clickable Phone */}
             <div className="flex items-start gap-3">
-              <div className="h-9 w-9 rounded-full bg-cream/80 backdrop-blur-md border border-gold/35 flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+              <div className="h-9 w-9 rounded-lg bg-cream border border-gold/35 flex items-center justify-center shrink-0 shadow-2xs">
                 <Phone className="h-4 w-4 text-forest-800" />
               </div>
               <div>
@@ -101,14 +101,14 @@ const ContactBusinessCard = ({
 
             {/* Selectable Shared Address */}
             <div className="flex items-start gap-3">
-              <div className="h-9 w-9 rounded-full bg-cream/80 backdrop-blur-md border border-gold/35 flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+              <div className="h-9 w-9 rounded-lg bg-cream border border-gold/35 flex items-center justify-center shrink-0 shadow-2xs">
                 <MapPin className="h-4 w-4 text-forest-800" />
               </div>
               <div className="space-y-1.5 flex-1">
                 <span className="block text-[11px] uppercase tracking-wider text-gold-dark font-semibold">
                   Shop Address
                 </span>
-                <p className="text-xs sm:text-sm text-chocolate-800 leading-relaxed select-all bg-cream/65 backdrop-blur-md p-3 rounded-2xl border border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+                <p className="text-xs sm:text-sm text-chocolate-800 leading-relaxed select-all bg-cream p-3 rounded-xl border border-cream-border">
                   {address}
                 </p>
                 <div className="flex flex-wrap items-center gap-3 pt-0.5">
@@ -151,7 +151,7 @@ const ContactBusinessCard = ({
         <div className="pt-4 border-t border-cream-border grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <a
             href={cleanTelHref}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-forest-900/92 hover:bg-forest-800 text-ivory font-sans font-semibold text-sm border border-gold/50 shadow-[inset_0_1px_0_rgba(223,199,143,0.28)] transition-all duration-200"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-forest-900 hover:bg-forest-800 text-ivory font-sans font-semibold text-sm border border-gold/50 shadow-sm transition-all duration-200"
           >
             <Phone className="h-4 w-4 text-gold-light shrink-0" />
             <span>Call Now ({phoneDisplay})</span>
@@ -162,7 +162,7 @@ const ContactBusinessCard = ({
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-emerald-800/92 hover:bg-emerald-700 text-ivory font-sans font-semibold text-sm border border-gold/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-200"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-ivory font-sans font-semibold text-sm border border-gold/40 shadow-sm transition-all duration-200"
             >
               <MessageCircle className="h-4 w-4 text-gold-light shrink-0" />
               <span>WhatsApp Us</span>
@@ -234,12 +234,10 @@ export const ContactPage = () => {
         id="contact-hero"
         className="bg-gradient-to-b from-forest-950 via-forest-900 to-forest-950 text-ivory py-14 sm:py-20 border-b border-gold/40 text-center relative overflow-hidden"
       >
-        <div className="absolute -top-16 left-1/4 h-72 w-72 rounded-full bg-gold/24 blur-[95px] pointer-events-none" />
-        <div className="absolute -bottom-16 right-1/4 h-72 w-72 rounded-full bg-forest-600/25 blur-[95px] pointer-events-none" />
         <div className="absolute inset-0 bg-[radial-gradient(var(--color-gold)_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="liquid-glass-dark glass-sheen rounded-[2rem] border border-white/25 p-7 sm:p-10 space-y-4">
+          <div className="spatial-plane-dark rounded-2xl p-7 sm:p-10 space-y-4">
             <Badge variant="gold" size="sm" icon={Sparkles} className="mb-2 animate-hero-badge">
               Indore Boutique Showroom & Atelier
             </Badge>
@@ -295,7 +293,7 @@ export const ContactPage = () => {
       {/* Explore Collections Quick Links */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal>
-          <div className="liquid-glass-cream rounded-3xl border border-gold/35 p-6 sm:p-8 space-y-5">
+          <div className="spatial-plane-cream rounded-2xl border-gold/35 p-6 sm:p-8 space-y-5">
             <div className="text-center max-w-xl mx-auto space-y-1">
               <span className="text-[11px] uppercase font-semibold tracking-wider text-gold-dark block">
                 Two Businesses Under One Roof
@@ -308,10 +306,10 @@ export const ContactPage = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
               <Link
                 to={ROUTES.TAILORING}
-                className="p-4 rounded-3xl border border-white/80 bg-ivory/75 backdrop-blur-md hover:bg-gold-faint hover:border-forest-700 hover:shadow-boutique-sm transition-all group"
+                className="p-4 rounded-xl border border-cream-border bg-ivory spatial-hover hover:bg-gold-faint hover:border-forest-700 transition-all group"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="h-9 w-9 rounded-full bg-forest-50 border border-forest-200/70 flex items-center justify-center">
+                  <span className="h-9 w-9 rounded-lg bg-forest-50 border border-forest-200 flex items-center justify-center">
                     <Scissors className="h-4 w-4 text-forest-800" />
                   </span>
                   <ArrowRight className="h-4 w-4 text-chocolate-400 group-hover:text-forest-800 group-hover:translate-x-0.5 transition-all" />
@@ -326,10 +324,10 @@ export const ContactPage = () => {
 
               <Link
                 to={ROUTES.FABRIC}
-                className="p-4 rounded-3xl border border-white/80 bg-ivory/75 backdrop-blur-md hover:bg-gold-faint hover:border-forest-700 hover:shadow-boutique-sm transition-all group"
+                className="p-4 rounded-xl border border-cream-border bg-ivory spatial-hover hover:bg-gold-faint hover:border-forest-700 transition-all group"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="h-9 w-9 rounded-full bg-chocolate-50 border border-chocolate-200/70 flex items-center justify-center">
+                  <span className="h-9 w-9 rounded-lg bg-chocolate-50 border border-chocolate-200 flex items-center justify-center">
                     <Layers className="h-4 w-4 text-forest-800" />
                   </span>
                   <ArrowRight className="h-4 w-4 text-chocolate-400 group-hover:text-forest-800 group-hover:translate-x-0.5 transition-all" />
@@ -344,10 +342,10 @@ export const ContactPage = () => {
 
               <Link
                 to={ROUTES.GALLERY}
-                className="p-4 rounded-3xl border border-white/80 bg-ivory/75 backdrop-blur-md hover:bg-gold-faint hover:border-gold-dark hover:shadow-boutique-sm transition-all group"
+                className="p-4 rounded-xl border border-cream-border bg-ivory spatial-hover hover:bg-gold-faint hover:border-gold-dark transition-all group"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="h-9 w-9 rounded-full bg-gold-faint border border-gold/40 flex items-center justify-center">
+                  <span className="h-9 w-9 rounded-lg bg-amber-50 border border-gold/40 flex items-center justify-center">
                     <ImageIcon className="h-4 w-4 text-gold-dark" />
                   </span>
                   <ArrowRight className="h-4 w-4 text-chocolate-400 group-hover:text-gold-dark group-hover:translate-x-0.5 transition-all" />

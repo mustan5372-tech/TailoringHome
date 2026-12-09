@@ -37,7 +37,7 @@ export const SectionHeading = ({
           : 'text-left max-w-2xl'
       } ${className}`}
     >
-      {/* Eyebrow Label inside Liquid Glass Pill with Dual Gold Rules */}
+      {/* Eyebrow Label with Framed Spatial Plate */}
       {eyebrow && (
         <div
           className={`flex items-center gap-2.5 mb-3.5 ${
@@ -50,10 +50,10 @@ export const SectionHeading = ({
         >
           <span className="h-px w-6 bg-gold/75 shrink-0"></span>
           <span
-            className={`inline-flex items-center px-4 py-1 rounded-full text-[11px] font-semibold tracking-widest uppercase font-sans ${
+            className={`inline-flex items-center px-3.5 py-1 rounded-md text-[11px] font-semibold tracking-widest uppercase font-sans border shadow-2xs ${
               isDark
-                ? 'bg-white/10 backdrop-blur-md border border-white/25 text-gold-light shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
-                : 'liquid-glass-pill text-maroon-800'
+                ? 'bg-forest-900 border-gold/45 text-gold-light'
+                : 'bg-ivory border-gold/45 text-maroon-800'
             }`}
           >
             {eyebrow}

@@ -11,17 +11,23 @@ export const PublicLayout = () => {
   const { pathname } = useLocation();
 
   return (
-    <div className="relative min-h-screen flex flex-col text-chocolate overflow-x-clip">
+    <div className="relative min-h-screen flex flex-col bg-ivory text-chocolate overflow-x-clip">
       <SilkPageLoader />
-      {/* Fixed Refractive Ambient Canvas (using current brand palette only) */}
+      {/* Architectural Spatial Depth Grid Canvas (current brand palette only) */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 -z-10 pointer-events-none overflow-hidden bg-ivory"
+        className="fixed inset-0 -z-10 pointer-events-none bg-ivory"
       >
-        <div className="glass-orb-slow absolute -top-28 -left-24 h-[460px] w-[460px] rounded-full bg-gold/28 blur-[95px]" />
-        <div className="glass-orb-reverse absolute top-[18%] -right-32 h-[520px] w-[520px] rounded-full bg-forest-600/22 blur-[110px]" />
-        <div className="glass-orb-slow absolute top-[52%] -left-28 h-[460px] w-[460px] rounded-full bg-maroon-500/18 blur-[110px]" />
-        <div className="glass-orb-reverse absolute -bottom-24 right-[10%] h-[440px] w-[440px] rounded-full bg-gold/26 blur-[100px]" />
+        <div
+          className="absolute inset-0 opacity-60"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(197, 160, 89, 0.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(197, 160, 89, 0.055) 1px, transparent 1px)',
+            backgroundSize: '44px 44px',
+            maskImage: 'radial-gradient(ellipse at center, black 35%, transparent 90%)',
+            WebkitMaskImage: 'radial-gradient(ellipse at center, black 35%, transparent 90%)',
+          }}
+        />
       </div>
 
       {/* Boutique Top Announcement Bar */}

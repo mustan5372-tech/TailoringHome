@@ -193,16 +193,14 @@ export const HomePage = () => {
               className="animate-hero-bg w-full h-full object-cover object-center opacity-40 scale-105"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/85 via-chocolate-900/75 to-chocolate-950/92" />
-          <div className="absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-gold/25 blur-[110px]" />
-          <div className="absolute bottom-0 right-1/5 h-96 w-96 rounded-full bg-maroon-600/30 blur-[110px]" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-80 w-80 rounded-full bg-forest-600/20 blur-[120px]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/90 via-chocolate-900/84 to-chocolate-950/95" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(94,31,39,0.22)_0,transparent_72%)]" />
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-18 sm:py-26 lg:py-30">
-          <div className="max-w-4xl mx-auto liquid-glass-dark glass-sheen rounded-[2rem] border border-white/25 p-7 sm:p-12 lg:p-14 text-center">
+          <div className="max-w-4xl mx-auto spatial-plane-dark rounded-2xl p-7 sm:p-12 lg:p-14 text-center">
             {/* Eyebrow Badge */}
-            <div className="animate-hero-badge inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/12 backdrop-blur-xl border border-white/30 text-gold-light mb-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
+            <div className="animate-hero-badge inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-forest-900 border border-gold/45 text-gold-light mb-7 shadow-xs">
               <Sparkles className="h-3.5 w-3.5 text-gold" />
               <span className="text-xs font-semibold tracking-widest uppercase font-sans text-gold-shimmer">
                 {hero.badge}
@@ -241,14 +239,14 @@ export const HomePage = () => {
               </Button>
             </div>
 
-            {/* Highlights Liquid Glass Pill Dock */}
-            <div className="animate-hero-highlights mt-10 pt-7 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto text-xs sm:text-sm text-ivory/90 font-sans">
+            {/* Highlights Spatial Deck */}
+            <div className="animate-hero-highlights mt-10 pt-7 border-t border-gold/25 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto text-xs sm:text-sm text-ivory/90 font-sans">
               {hero.highlights.map((item, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-chocolate-900/90 border border-gold/30 shadow-xs"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-gold shrink-0"></span>
+                  <span className="h-1.5 w-1.5 rounded-xs bg-gold shrink-0"></span>
                   <span>{item}</span>
                 </div>
               ))}
@@ -295,7 +293,7 @@ export const HomePage = () => {
               <div className="p-7 sm:p-9 space-y-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="h-12 w-12 rounded-full bg-maroon-800/92 backdrop-blur-md text-gold flex items-center justify-center border border-gold/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
+                    <div className="h-12 w-12 spatial-tile bg-maroon-800 text-gold flex items-center justify-center border border-gold/45">
                       <Scissors className="h-6 w-6" />
                     </div>
                     <div>
@@ -364,7 +362,7 @@ export const HomePage = () => {
               <div className="p-7 sm:p-9 space-y-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="h-12 w-12 rounded-full bg-chocolate-800/92 backdrop-blur-md text-gold flex items-center justify-center border border-gold/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
+                    <div className="h-12 w-12 spatial-tile bg-chocolate-800 text-gold flex items-center justify-center border border-gold/45">
                       <Layers className="h-6 w-6" />
                     </div>
                     <div>
@@ -423,7 +421,7 @@ export const HomePage = () => {
       {/* ====================================================================== */}
       <section
         id="tailoring-highlights"
-        className="bg-cream/35 backdrop-blur-xs py-18 md:py-24 border-y border-white/60 scroll-mt-24 md:scroll-mt-28"
+        className="bg-cream py-18 md:py-24 border-y border-cream-border shadow-inner scroll-mt-24 md:scroll-mt-28"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
@@ -448,20 +446,20 @@ export const HomePage = () => {
                       setTailoringPage(1);
                     }}
                     type="button"
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-sans backdrop-blur-md transition-all duration-200 cursor-pointer ${
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-sans transition-all duration-200 cursor-pointer shadow-2xs ${
                       isActive
-                        ? 'bg-maroon-800/92 text-ivory font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] ring-2 ring-maroon-800/30'
+                        ? 'bg-maroon-800 text-ivory font-semibold shadow-xs ring-2 ring-maroon-800/30'
                         : tab.isFeatured
-                        ? 'bg-gold-faint/80 text-gold-dark hover:bg-amber-100/80 border border-gold/45 font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
-                        : 'bg-ivory/75 hover:bg-ivory text-chocolate-700 hover:text-chocolate-900 border border-white/80 font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
+                        ? 'bg-amber-50 text-gold-dark hover:bg-amber-100 border border-gold/45 font-medium'
+                        : 'bg-ivory hover:bg-cream text-chocolate-700 hover:text-chocolate-900 border border-cream-border font-medium'
                     }`}
                   >
                     {tab.isFeatured && <Sparkles className="h-3.5 w-3.5 text-gold-dark" />}
                     <span>{tab.label}</span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-sans tabular-nums ${
+                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-sans tabular-nums ${
                         isActive
-                          ? 'bg-maroon-900/60 text-ivory'
+                          ? 'bg-maroon-900/70 text-ivory'
                           : 'bg-cream-border/70 text-chocolate-600'
                       }`}
                     >
@@ -525,7 +523,7 @@ export const HomePage = () => {
                     </p>
 
                     {item.notice && (
-                      <p className="text-[11px] text-chocolate-600 bg-cream/65 backdrop-blur-md p-3 rounded-2xl border border-white/75 mb-3 font-sans leading-relaxed italic shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+                      <p className="text-[11px] text-chocolate-600 bg-cream p-3 rounded-xl border border-cream-border mb-3 font-sans leading-relaxed italic shadow-2xs">
                         {item.notice}
                       </p>
                     )}
@@ -534,7 +532,7 @@ export const HomePage = () => {
                       {item.tags.map((tag, tagIdx) => (
                         <span
                           key={tagIdx}
-                          className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-ivory/75 backdrop-blur-sm text-chocolate-700 border border-white/80"
+                          className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-cream text-chocolate-700 border border-cream-border"
                         >
                           {tag}
                         </span>
@@ -610,18 +608,18 @@ export const HomePage = () => {
                       setFabricPage(1);
                     }}
                     type="button"
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-sans backdrop-blur-md transition-all duration-200 cursor-pointer ${
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-sans transition-all duration-200 cursor-pointer shadow-2xs ${
                       isActive
-                        ? 'bg-chocolate-800/92 text-ivory font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] ring-2 ring-chocolate-800/30'
+                        ? 'bg-chocolate-800 text-ivory font-semibold shadow-xs ring-2 ring-chocolate-800/30'
                         : tab.isFeatured
-                        ? 'bg-gold-faint/80 text-gold-dark hover:bg-amber-100/80 border border-gold/45 font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
-                        : 'bg-ivory/75 hover:bg-ivory text-chocolate-700 hover:text-chocolate-900 border border-white/80 font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
+                        ? 'bg-amber-50 text-gold-dark hover:bg-amber-100 border border-gold/45 font-medium'
+                        : 'bg-ivory hover:bg-cream text-chocolate-700 hover:text-chocolate-900 border border-cream-border font-medium'
                     }`}
                   >
                     {tab.isFeatured && <Sparkles className="h-3.5 w-3.5 text-gold-dark" />}
                     <span>{tab.label}</span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-sans tabular-nums ${
+                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-sans tabular-nums ${
                         isActive
                           ? 'bg-chocolate-950 text-ivory'
                           : 'bg-cream-border/70 text-chocolate-600'
@@ -689,7 +687,7 @@ export const HomePage = () => {
                     {fabric.description}
                   </p>
 
-                  <div className="bg-cream/65 backdrop-blur-md p-3 rounded-2xl border border-white/75 text-[11px] text-chocolate-700 mb-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+                  <div className="bg-cream p-3 rounded-xl border border-cream-border text-[11px] text-chocolate-700 mb-3 shadow-2xs">
                     <span className="font-semibold text-chocolate-900">Recommended For: </span>
                     <span>{fabric.idealFor}</span>
                   </div>
@@ -698,7 +696,7 @@ export const HomePage = () => {
                     {fabric.tags.map((tag, tagIdx) => (
                       <span
                         key={tagIdx}
-                        className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-ivory/75 backdrop-blur-sm text-chocolate-700 border border-white/80"
+                        className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-cream text-chocolate-700 border border-cream-border"
                       >
                         {tag}
                       </span>
@@ -749,7 +747,7 @@ export const HomePage = () => {
       {/* ====================================================================== */}
       <section
         id="gallery-preview"
-        className="bg-cream/35 backdrop-blur-xs py-18 md:py-24 border-y border-white/60 scroll-mt-24 md:scroll-mt-28"
+        className="bg-cream py-18 md:py-24 border-y border-cream-border shadow-inner scroll-mt-24 md:scroll-mt-28"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
@@ -765,7 +763,7 @@ export const HomePage = () => {
               {[0, 1, 2, 3].map((slot) => (
                 <div
                   key={slot}
-                  className="liquid-glass rounded-3xl overflow-hidden animate-pulse"
+                  className="spatial-plane rounded-2xl overflow-hidden animate-pulse"
                 >
                   <div className="aspect-[3/4] bg-cream-muted/70" />
                   <div className="p-5 space-y-2">
@@ -811,8 +809,8 @@ export const HomePage = () => {
               ))}
             </div>
           ) : (
-            <div className="mt-12 liquid-glass rounded-3xl p-8 sm:p-10 text-center max-w-3xl mx-auto space-y-4">
-              <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-maroon-50/80 border border-maroon-200/70 text-maroon-800 mx-auto shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+            <div className="mt-12 spatial-plane rounded-2xl p-8 sm:p-10 text-center max-w-3xl mx-auto space-y-4">
+              <div className="inline-flex h-12 w-12 items-center justify-center spatial-tile bg-maroon-50 border border-maroon-200 text-maroon-800 mx-auto">
                 <Camera className="h-5 w-5" />
               </div>
               <div className="space-y-1.5">
@@ -882,7 +880,7 @@ export const HomePage = () => {
                   className="flex flex-col justify-between h-full"
                 >
                 <div>
-                  <div className="h-12 w-12 rounded-full bg-maroon-50/80 backdrop-blur-md text-maroon-800 flex items-center justify-center mb-5 border border-maroon-200/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+                  <div className="h-12 w-12 spatial-tile bg-maroon-50 text-maroon-800 flex items-center justify-center mb-5 border border-maroon-200">
                     <Icon className="h-6 w-6" />
                   </div>
 
@@ -909,7 +907,7 @@ export const HomePage = () => {
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
       >
         <ScrollReveal>
-          <div className="liquid-glass-dark bg-gradient-to-br from-forest-950/92 via-forest-900/88 to-forest-950/92 text-ivory rounded-3xl p-8 sm:p-12 lg:p-14 border border-gold/40 relative overflow-hidden">
+          <div className="spatial-plane-dark text-ivory rounded-2xl p-8 sm:p-12 lg:p-14 relative overflow-hidden">
           {/* Subtle Background Ornament */}
           <div className="absolute -right-12 -bottom-12 opacity-5 pointer-events-none">
             <Scissors className="h-96 w-96 text-gold" />
@@ -932,7 +930,7 @@ export const HomePage = () => {
           {/* Dual Shop Contact Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
             {/* Tailoring Home Contact Card */}
-            <div className="bg-white/10 backdrop-blur-xl p-6 rounded-3xl border border-gold/30 space-y-4 shadow-[inset_0_1px_0_rgba(223,199,143,0.28)]">
+            <div className="bg-forest-900/90 p-6 rounded-2xl border border-gold/35 space-y-4 shadow-[0_12px_28px_-8px_rgba(9,27,19,0.55)]">
               <div className="flex items-center justify-between pb-3 border-b border-white/10">
                 <div className="flex items-center gap-2.5">
                   <Scissors className="h-5 w-5 text-gold" />
@@ -972,7 +970,7 @@ export const HomePage = () => {
               <div className="pt-3 flex flex-wrap items-center gap-3">
                 <a
                   href={`tel:${contact.tailoringContact.phone}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-gold hover:bg-gold-light text-chocolate-950 transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-gold hover:bg-gold-light text-chocolate-950 transition-colors shadow-xs"
                 >
                   <Phone className="h-3.5 w-3.5" />
                   <span>Call Now</span>
@@ -984,7 +982,7 @@ export const HomePage = () => {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-emerald-700/95 hover:bg-emerald-600 text-ivory transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-600 text-ivory transition-colors shadow-xs"
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
                   <span>WhatsApp</span>
@@ -1000,7 +998,7 @@ export const HomePage = () => {
             </div>
 
             {/* Fabric Home Contact Card */}
-            <div className="bg-white/10 backdrop-blur-xl p-6 rounded-3xl border border-gold/30 space-y-4 shadow-[inset_0_1px_0_rgba(223,199,143,0.28)]">
+            <div className="bg-forest-900/90 p-6 rounded-2xl border border-gold/35 space-y-4 shadow-[0_12px_28px_-8px_rgba(9,27,19,0.55)]">
               <div className="flex items-center justify-between pb-3 border-b border-white/10">
                 <div className="flex items-center gap-2.5">
                   <Layers className="h-5 w-5 text-gold" />
@@ -1040,7 +1038,7 @@ export const HomePage = () => {
               <div className="pt-3 flex flex-wrap items-center gap-3">
                 <a
                   href={`tel:${contact.fabricContact.phone}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-gold hover:bg-gold-light text-chocolate-950 transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-gold hover:bg-gold-light text-chocolate-950 transition-colors shadow-xs"
                 >
                   <Phone className="h-3.5 w-3.5" />
                   <span>Call Now</span>
@@ -1052,7 +1050,7 @@ export const HomePage = () => {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-emerald-700/95 hover:bg-emerald-600 text-ivory transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-600 text-ivory transition-colors shadow-xs"
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
                   <span>WhatsApp</span>

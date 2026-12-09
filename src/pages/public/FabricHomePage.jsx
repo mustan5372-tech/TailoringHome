@@ -251,13 +251,12 @@ export const FabricHomePage = () => {
               className="w-full h-full object-cover object-center opacity-30 scale-105 animate-hero-bg will-change-transform"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/88 via-chocolate-900/78 to-chocolate-950/92" />
-          <div className="absolute -top-20 right-1/4 h-80 w-80 rounded-full bg-gold/22 blur-[100px]" />
-          <div className="absolute bottom-0 left-1/5 h-80 w-80 rounded-full bg-forest-600/24 blur-[105px]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-chocolate-950/92 via-chocolate-900/86 to-chocolate-950/95" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(21,61,43,0.22)_0,transparent_72%)]" />
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-18 sm:py-24 lg:py-28">
-          <div className="max-w-3xl liquid-glass-dark glass-sheen rounded-[2rem] border border-white/25 p-7 sm:p-10">
+          <div className="max-w-3xl spatial-plane-dark rounded-2xl p-7 sm:p-10">
             <div className="inline-flex items-center gap-2 mb-6 animate-hero-badge">
               <span className="h-px w-8 bg-gold-light" />
               <Badge variant="gold" size="sm" icon={Sparkles}>
@@ -299,7 +298,7 @@ export const FabricHomePage = () => {
               {hero.highlights.map((highlight, idx) => (
                 <div
                   key={idx}
-                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-chocolate-900/90 border border-gold/30 shadow-xs"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5 text-gold-light shrink-0" />
                   <span>{highlight}</span>
@@ -535,15 +534,15 @@ export const FabricHomePage = () => {
                     setGeneralPage(1);
                   }}
                   type="button"
-                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-sm text-xs sm:text-sm font-sans transition-all duration-200 cursor-pointer ${
+                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-sans transition-all duration-200 cursor-pointer shadow-2xs ${
                     isActive
                       ? 'bg-chocolate-800 text-ivory font-semibold shadow-xs ring-2 ring-chocolate-800/30'
-                      : 'bg-white/90 hover:bg-cream text-chocolate-700 hover:text-chocolate-900 border border-cream-border font-medium'
+                      : 'bg-ivory hover:bg-cream text-chocolate-700 hover:text-chocolate-900 border border-cream-border font-medium'
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-full font-sans ${
+                    className={`text-[10px] px-1.5 py-0.5 rounded-md font-sans tabular-nums ${
                       isActive
                         ? 'bg-chocolate-950 text-ivory'
                         : 'bg-cream-border/70 text-chocolate-600'
@@ -618,10 +617,10 @@ export const FabricHomePage = () => {
               return (
                 <ScrollReveal key={idx} delay={idx * 100}>
                   <div
-                    className="text-center p-8 bg-white rounded-sm border border-cream-border shadow-2xs hover:shadow-boutique-md transition-shadow duration-300 flex flex-col items-center justify-between h-full"
+                    className="text-center p-8 spatial-plane spatial-hover rounded-2xl flex flex-col items-center justify-between h-full"
                   >
                     <div>
-                      <div className="h-14 w-14 rounded-full bg-amber-50 text-gold-dark mx-auto flex items-center justify-center mb-5 border border-gold/30">
+                      <div className="h-14 w-14 spatial-tile bg-amber-50 text-gold-dark mx-auto flex items-center justify-center mb-5 border border-gold/40">
                         <IconComponent className="h-7 w-7" />
                       </div>
                       <h3 className="font-serif font-bold text-xl text-chocolate-900 mb-3">
@@ -647,7 +646,7 @@ export const FabricHomePage = () => {
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
       >
         <ScrollReveal>
-          <div className="liquid-glass-dark bg-forest-950/88 text-ivory rounded-3xl p-8 sm:p-12 border border-gold/40">
+          <div className="spatial-plane-dark text-ivory rounded-2xl p-8 sm:p-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
                 <Badge variant="gold" size="sm" icon={Sparkles}>
@@ -704,7 +703,7 @@ export const FabricHomePage = () => {
               </div>
 
               <div className="lg:col-span-5 flex flex-col gap-4">
-                <div className="bg-forest-900/75 backdrop-blur-xl border border-gold/30 p-6 rounded-3xl space-y-4 shadow-[inset_0_1px_0_rgba(223,199,143,0.25)]">
+                <div className="bg-forest-900 border border-gold/35 p-6 rounded-2xl space-y-4 shadow-[0_12px_28px_-8px_rgba(9,27,19,0.55)]">
                   <div className="flex items-center gap-2 text-gold">
                     <Layers className="h-5 w-5" />
                     <h4 className="font-serif font-bold text-lg text-ivory">

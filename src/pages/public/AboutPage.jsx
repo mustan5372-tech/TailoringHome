@@ -28,12 +28,10 @@ export const AboutPage = () => {
         id="about-hero"
         className="bg-gradient-to-b from-chocolate-950 via-chocolate-900 to-maroon-950 text-ivory py-16 sm:py-24 border-b border-gold/30 text-center relative overflow-hidden"
       >
-        <div className="absolute -top-16 left-1/4 h-72 w-72 rounded-full bg-gold/24 blur-[95px] pointer-events-none" />
-        <div className="absolute -bottom-16 right-1/4 h-72 w-72 rounded-full bg-maroon-600/28 blur-[100px] pointer-events-none" />
         <div className="absolute inset-0 bg-[radial-gradient(var(--color-gold)_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="liquid-glass-dark glass-sheen rounded-[2rem] border border-white/25 p-7 sm:p-10 space-y-4">
+          <div className="spatial-plane-dark rounded-2xl p-7 sm:p-10 space-y-4">
             <Badge variant="gold" size="sm" icon={Sparkles} className="mb-2 animate-hero-badge">
               Boutique Heritage & Identity
             </Badge>
@@ -52,7 +50,7 @@ export const AboutPage = () => {
       {/* Twin-Atelier Heritage & Philosophy */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <ScrollReveal>
-          <div className="liquid-glass rounded-3xl p-6 sm:p-10 space-y-8">
+          <div className="spatial-plane rounded-2xl p-6 sm:p-10 space-y-8">
             <div className="text-center max-w-3xl mx-auto space-y-3">
               <span className="text-xs uppercase font-semibold tracking-widest text-gold-dark font-sans block">
                 Twin-Atelier Heritage Manifesto
@@ -130,9 +128,9 @@ export const AboutPage = () => {
 
             {/* Craftsmanship Pillars */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-5 rounded-3xl bg-cream/65 backdrop-blur-md border border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] space-y-2">
+              <div className="p-5 rounded-xl spatial-plane-cream space-y-2">
                 <div className="flex items-center gap-2.5 text-maroon-800 font-serif font-bold text-sm">
-                  <span className="h-8 w-8 rounded-full bg-ivory/85 border border-gold/35 flex items-center justify-center shrink-0">
+                  <span className="h-8 w-8 rounded-lg bg-ivory border border-gold/40 flex items-center justify-center shrink-0 shadow-2xs">
                     <Ruler className="h-4 w-4 text-gold-dark shrink-0" />
                   </span>
                   <span>Personal Patterning</span>
@@ -141,9 +139,9 @@ export const AboutPage = () => {
                   Every garment starts with posture-aware measurements and allowance planning for long-term comfort.
                 </p>
               </div>
-              <div className="p-5 rounded-3xl bg-cream/65 backdrop-blur-md border border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] space-y-2">
+              <div className="p-5 rounded-xl spatial-plane-cream space-y-2">
                 <div className="flex items-center gap-2.5 text-maroon-800 font-serif font-bold text-sm">
-                  <span className="h-8 w-8 rounded-full bg-ivory/85 border border-emerald-200 flex items-center justify-center shrink-0">
+                  <span className="h-8 w-8 rounded-lg bg-ivory border border-emerald-200 flex items-center justify-center shrink-0 shadow-2xs">
                     <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" />
                   </span>
                   <span>Zero Artificial Showcase</span>
@@ -152,9 +150,9 @@ export const AboutPage = () => {
                   We display unedited workshop photographs and honest descriptions—zero stock imagery or inflated claims.
                 </p>
               </div>
-              <div className="p-5 rounded-3xl bg-cream/65 backdrop-blur-md border border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] space-y-2">
+              <div className="p-5 rounded-xl spatial-plane-cream space-y-2">
                 <div className="flex items-center gap-2.5 text-maroon-800 font-serif font-bold text-sm">
-                  <span className="h-8 w-8 rounded-full bg-ivory/85 border border-maroon-200 flex items-center justify-center shrink-0">
+                  <span className="h-8 w-8 rounded-lg bg-ivory border border-maroon-200 flex items-center justify-center shrink-0 shadow-2xs">
                     <MapPin className="h-4 w-4 text-maroon-700 shrink-0" />
                   </span>
                   <span>One Shared Address</span>
@@ -166,9 +164,9 @@ export const AboutPage = () => {
             </div>
 
             {/* Shared Location Bar */}
-            <div className="p-5 sm:p-6 liquid-glass-dark bg-forest-950/90 text-ivory rounded-3xl border border-gold/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 spatial-plane-dark text-ivory rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
-                <span className="h-9 w-9 rounded-full bg-forest-800/80 border border-gold/40 flex items-center justify-center shrink-0 mt-0.5">
+                <span className="h-9 w-9 rounded-xl bg-forest-800 border border-gold/45 flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                   <MapPin className="h-4 w-4 text-gold" />
                 </span>
                 <div>
@@ -207,10 +205,10 @@ export const AboutPage = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
                 <Link
                   to={ROUTES.TAILORING}
-                  className="p-4 rounded-3xl border border-white/80 bg-ivory/75 backdrop-blur-md hover:bg-cream hover:border-maroon-700 hover:shadow-boutique-sm transition-all group"
+                  className="p-4 rounded-xl border border-cream-border bg-ivory spatial-hover hover:bg-cream hover:border-maroon-700 transition-all group"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="h-9 w-9 rounded-full bg-maroon-50 border border-maroon-200/70 flex items-center justify-center">
+                    <span className="h-9 w-9 rounded-lg bg-maroon-50 border border-maroon-200 flex items-center justify-center">
                       <Scissors className="h-4 w-4 text-maroon-800" />
                     </span>
                     <ArrowRight className="h-4 w-4 text-chocolate-400 group-hover:text-maroon-800 group-hover:translate-x-0.5 transition-all" />
@@ -225,10 +223,10 @@ export const AboutPage = () => {
 
                 <Link
                   to={ROUTES.FABRIC}
-                  className="p-4 rounded-3xl border border-white/80 bg-ivory/75 backdrop-blur-md hover:bg-cream hover:border-chocolate-700 hover:shadow-boutique-sm transition-all group"
+                  className="p-4 rounded-xl border border-cream-border bg-ivory spatial-hover hover:bg-cream hover:border-chocolate-700 transition-all group"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="h-9 w-9 rounded-full bg-chocolate-50 border border-chocolate-200/70 flex items-center justify-center">
+                    <span className="h-9 w-9 rounded-lg bg-chocolate-50 border border-chocolate-200 flex items-center justify-center">
                       <Layers className="h-4 w-4 text-chocolate-800" />
                     </span>
                     <ArrowRight className="h-4 w-4 text-chocolate-400 group-hover:text-chocolate-800 group-hover:translate-x-0.5 transition-all" />
@@ -243,10 +241,10 @@ export const AboutPage = () => {
 
                 <Link
                   to={ROUTES.GALLERY}
-                  className="p-4 rounded-3xl border border-white/80 bg-ivory/75 backdrop-blur-md hover:bg-cream hover:border-gold hover:shadow-boutique-sm transition-all group"
+                  className="p-4 rounded-xl border border-cream-border bg-ivory spatial-hover hover:bg-cream hover:border-gold transition-all group"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="h-9 w-9 rounded-full bg-gold-faint border border-gold/40 flex items-center justify-center">
+                    <span className="h-9 w-9 rounded-lg bg-amber-50 border border-gold/40 flex items-center justify-center">
                       <ImageIcon className="h-4 w-4 text-gold-dark" />
                     </span>
                     <ArrowRight className="h-4 w-4 text-chocolate-400 group-hover:text-gold-dark group-hover:translate-x-0.5 transition-all" />
@@ -269,10 +267,10 @@ export const AboutPage = () => {
                   onClick={() => setShowDeveloperInfo((prev) => !prev)}
                   aria-expanded={showDeveloperInfo}
                   aria-controls="about-developer-panel"
-                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full border text-xs font-semibold font-sans backdrop-blur-md transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border text-xs font-semibold font-sans transition-all cursor-pointer shadow-xs ${
                     showDeveloperInfo
-                      ? 'bg-forest-900/92 text-gold-light border-gold/50 shadow-[inset_0_1px_0_rgba(223,199,143,0.3)]'
-                      : 'bg-ivory/75 hover:bg-cream text-chocolate-800 border-white/80 hover:border-gold shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
+                      ? 'bg-forest-900 text-gold-light border-gold/50'
+                      : 'bg-cream hover:bg-cream-muted text-chocolate-800 border-cream-border hover:border-gold'
                   }`}
                 >
                   <Code2 className="h-3.5 w-3.5 text-gold-dark shrink-0" />
@@ -288,14 +286,14 @@ export const AboutPage = () => {
               {showDeveloperInfo && (
                 <div
                   id="about-developer-panel"
-                  className="mt-4 max-w-2xl mx-auto liquid-glass-dark bg-chocolate-950/90 text-ivory rounded-3xl border border-gold/35 p-5 sm:p-6 animate-tab-fade"
+                  className="mt-4 max-w-2xl mx-auto spatial-plane-dark text-ivory rounded-2xl p-5 sm:p-6 animate-tab-fade"
                 >
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
                       <img
                         src="/images/developer/mustansir.jpg"
                         alt="Mustansir Sanawadwala"
-                        className="h-14 w-14 rounded-full object-cover border-2 border-gold/50 shrink-0 shadow-xs"
+                        className="h-14 w-14 rounded-xl object-cover border-2 border-gold/50 shrink-0 shadow-xs"
                         onError={(e) => {
                           e.currentTarget.onerror = null;
                           e.currentTarget.src = '/20261031_102346(1).jpg';
@@ -318,7 +316,7 @@ export const AboutPage = () => {
                       href="https://mustansir.vercel.app"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-chocolate-950 bg-gold hover:bg-gold-light border border-gold-light/60 transition-colors shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-chocolate-950 bg-gold hover:bg-gold-light border border-gold-light/60 transition-colors shrink-0 shadow-xs"
                     >
                       <span>Visit Portfolio Website</span>
                       <ExternalLink className="h-3.5 w-3.5" />

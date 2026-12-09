@@ -124,8 +124,8 @@ export const EnsemblePairingShowcase = () => {
       className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 md:scroll-mt-28"
     >
       <ScrollReveal>
-        <div className="liquid-glass rounded-3xl overflow-hidden">
-          <div className="bg-forest-900/92 backdrop-blur-xl text-ivory px-6 sm:px-10 py-7 border-b border-gold/30 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="spatial-plane rounded-2xl overflow-hidden">
+          <div className="bg-forest-900 text-ivory px-6 sm:px-10 py-7 border-b border-gold/30 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="space-y-1.5">
               <Badge variant="gold" size="xs" icon={Sparkles}>
                 One Roof • Complete Ensemble Workflow
@@ -139,8 +139,8 @@ export const EnsemblePairingShowcase = () => {
             </div>
           </div>
 
-          {/* Interactive Tabs */}
-          <div className="px-6 sm:px-10 pt-5 pb-3 border-b border-chocolate-200/35 bg-cream/45 backdrop-blur-md flex flex-wrap gap-2">
+          {/* Interactive Spatial Workflow Tabs */}
+          <div className="px-6 sm:px-10 pt-5 pb-3 border-b border-cream-border bg-cream flex flex-wrap gap-2">
             {PAIRINGS.map((pair) => {
               const isActive = pair.id === activePairing.id;
               return (
@@ -148,10 +148,10 @@ export const EnsemblePairingShowcase = () => {
                   key={pair.id}
                   type="button"
                   onClick={() => setActiveId(pair.id)}
-                  className={`px-4 py-2 rounded-full text-xs font-medium font-sans transition-all cursor-pointer border backdrop-blur-md ${
+                  className={`px-4 py-2 rounded-lg text-xs font-medium font-sans transition-all cursor-pointer border shadow-2xs ${
                     isActive
-                      ? 'bg-maroon-800/92 text-ivory border-maroon-700/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
-                      : 'bg-ivory/75 text-chocolate-800 border-white/80 hover:border-gold hover:text-maroon-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
+                      ? 'bg-maroon-800 text-ivory border-maroon-900 shadow-[0_6px_14px_-4px_rgba(94,31,39,0.35)]'
+                      : 'bg-ivory text-chocolate-800 border-cream-border hover:border-gold hover:text-maroon-800'
                   }`}
                 >
                   {pair.label}
@@ -264,10 +264,10 @@ export const EnsemblePairingShowcase = () => {
               {activePairing.highlights.map((pt, i) => (
                 <div
                   key={i}
-                  className="flex items-start gap-2.5 text-xs text-chocolate-700 bg-ivory/70 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+                  className="flex items-start gap-2.5 text-xs text-chocolate-700 spatial-plane-cream px-4 py-3 rounded-xl"
                 >
-                  <span className="h-5 w-5 rounded-full bg-forest-50 border border-forest-200/70 flex items-center justify-center shrink-0 mt-0.5">
-                    <CheckCircle2 className="h-3 w-3 text-forest-800" />
+                  <span className="h-6 w-6 rounded-lg bg-forest-50 border border-forest-200 flex items-center justify-center shrink-0 mt-0.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-forest-800" />
                   </span>
                   <span>{pt}</span>
                 </div>

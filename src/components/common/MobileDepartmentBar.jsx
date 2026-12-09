@@ -17,9 +17,9 @@ export const MobileDepartmentBar = ({
   const whatsappHref = buildWhatsAppUrl(whatsapp || phone, whatsappMessage);
 
   return (
-    <div className="md:hidden fixed bottom-2.5 inset-x-3 z-30 liquid-glass-dark bg-forest-950/84 rounded-full border border-gold/40 px-4 py-2.5 print:hidden">
+    <div className="md:hidden fixed bottom-2.5 inset-x-3 z-30 spatial-plane-dark rounded-2xl border border-gold/45 px-4 py-2.5 print:hidden">
       <div className="max-w-lg mx-auto flex items-center justify-between gap-2.5">
-        <div className="min-w-0 pl-1">
+        <div className="min-w-0">
           <p className="font-serif font-bold text-xs text-ivory truncate">{shopName}</p>
           {ownerName && (
             <p className="text-[10px] text-gold-light truncate font-sans">{ownerName}</p>
@@ -29,7 +29,7 @@ export const MobileDepartmentBar = ({
         <div className="flex items-center gap-2 shrink-0">
           <a
             href={telHref}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gold text-chocolate-950 font-sans font-semibold text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gold text-chocolate-950 font-sans font-semibold text-xs shadow-xs"
           >
             <Phone className="h-3.5 w-3.5 shrink-0" />
             <span>Call</span>
@@ -40,7 +40,7 @@ export const MobileDepartmentBar = ({
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-700/95 text-ivory font-sans font-semibold text-xs border border-gold/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 text-ivory font-sans font-semibold text-xs border border-gold/30 shadow-xs"
             >
               <MessageCircle className="h-3.5 w-3.5 shrink-0" />
               <span>WhatsApp</span>

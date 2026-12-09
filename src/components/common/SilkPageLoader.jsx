@@ -51,16 +51,16 @@ export const SilkPageLoader = () => {
   return (
     <div
       aria-hidden="true"
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-ivory/82 backdrop-blur-2xl transition-all duration-350 ease-out pointer-events-none ${
-        phase === 'fading' ? 'opacity-0 scale-[1.02]' : 'opacity-100 scale-100'
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-ivory transition-all duration-350 ease-out pointer-events-none ${
+        phase === 'fading' ? 'opacity-0 scale-[1.015]' : 'opacity-100 scale-100'
       }`}
     >
-      <div className="liquid-glass rounded-[2rem] px-8 py-7 flex flex-col items-center gap-4 text-center max-w-xs mx-4">
-        <div className="h-16 w-16 rounded-full bg-ivory/90 border border-gold/50 p-1.5 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.95),0_8px_24px_-6px_rgba(46,28,20,0.18)] flex items-center justify-center">
+      <div className="spatial-plane rounded-2xl px-8 py-7 flex flex-col items-center gap-4 text-center max-w-xs mx-4">
+        <div className="h-16 w-16 rounded-xl bg-ivory border border-gold/50 p-1.5 shadow-[0_8px_20px_-6px_rgba(46,28,20,0.18)] flex items-center justify-center">
           <img
             src="/images/logo/emblem-navbar.png"
             alt=""
-            className="h-full w-full object-contain rounded-full"
+            className="h-full w-full object-contain rounded-lg"
           />
         </div>
 
@@ -74,8 +74,8 @@ export const SilkPageLoader = () => {
           </p>
         </div>
 
-        <div className="w-40 h-1 rounded-full bg-cream-border/70 overflow-hidden">
-          <div className="h-full rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light animate-silk-sweep" />
+        <div className="w-40 h-1 rounded-sm bg-cream-border overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-gold-dark via-gold to-gold-light animate-silk-sweep" />
         </div>
       </div>
     </div>

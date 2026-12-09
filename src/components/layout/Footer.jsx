@@ -236,7 +236,7 @@ export const Footer = () => {
 
         {/* About the Developer Section */}
         <div className="mt-8 pt-6 border-t border-chocolate-800/80">
-          <div className="bg-chocolate-950/65 backdrop-blur-xl rounded-3xl border border-gold/25 p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(223,199,143,0.2)]">
+          <div className="bg-chocolate-950 rounded-2xl border border-gold/30 p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.45)]">
             <div className="flex flex-col sm:flex-row items-center gap-3.5 text-center sm:text-left">
               {/* Developer Photograph Trigger (Clickable) */}
               <button
@@ -244,12 +244,12 @@ export const Footer = () => {
                 onClick={() => setIsPhotoModalOpen(true)}
                 aria-label="View enlarged photograph of Mustansir Sanawadwala"
                 title="Click to enlarge photograph"
-                className="relative shrink-0 group cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-gold rounded-full"
+                className="relative shrink-0 group cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-gold rounded-xl"
               >
                 <img
                   src="/images/developer/mustansir.jpg"
                   alt="Mustansir Sanawadwala"
-                  className="h-12 w-12 sm:h-14 sm:w-14 rounded-full object-cover border-2 border-gold/40 group-hover:border-gold group-hover:scale-105 transition-all duration-300 ease-out shadow-xs"
+                  className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover border-2 border-gold/45 group-hover:border-gold group-hover:scale-105 transition-all duration-300 ease-out shadow-xs"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = '/20261031_102346(1).jpg';
@@ -279,7 +279,7 @@ export const Footer = () => {
                 href="https://mustansir.vercel.app"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-gold bg-chocolate-900/85 hover:bg-maroon-900/80 hover:text-gold-light border border-gold/30 hover:border-gold/60 backdrop-blur-md transition-all duration-200 shadow-[inset_0_1px_0_rgba(223,199,143,0.2)]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-gold bg-chocolate-900 hover:bg-maroon-900 hover:text-gold-light border border-gold/35 hover:border-gold/65 transition-all duration-200 shadow-xs"
               >
                 <span>Visit Portfolio</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -300,7 +300,7 @@ export const Footer = () => {
         >
           {/* Modal Container */}
           <div
-            className="relative max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl max-h-[92vh] w-auto bg-chocolate-950 border border-gold/40 rounded-sm shadow-2xl p-2 sm:p-3 overflow-hidden flex flex-col transition-all duration-300 ease-out"
+            className="relative max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl max-h-[92vh] w-auto bg-chocolate-950 border border-gold/40 rounded-2xl shadow-2xl p-2 sm:p-3 overflow-hidden flex flex-col transition-all duration-300 ease-out"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close Icon Button */}
@@ -308,7 +308,7 @@ export const Footer = () => {
               type="button"
               onClick={() => setIsPhotoModalOpen(false)}
               aria-label="Close enlarged photograph"
-              className="absolute top-3 right-3 z-20 p-2 rounded-full bg-chocolate-900/90 text-gold-light hover:text-white hover:bg-maroon-800 border border-gold/40 transition-colors shadow-lg cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-gold"
+              className="absolute top-3 right-3 z-20 p-2 rounded-lg bg-chocolate-900/90 text-gold-light hover:text-white hover:bg-maroon-800 border border-gold/40 transition-colors shadow-lg cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-gold"
             >
               <X className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>

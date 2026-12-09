@@ -35,12 +35,12 @@ export const BrandLogo = ({
       aria-label="Tailoring Home & Fabric Home - Return to homepage"
       className={`group inline-flex items-center gap-2 sm:gap-3 min-w-0 max-w-full transition-opacity hover:opacity-95 ${className}`}
     >
-      {/* Official Emblem Badge */}
+      {/* Official Spatial Emblem Tile */}
       <div
-        className={`relative shrink-0 rounded-full overflow-hidden transition-transform duration-300 group-hover:scale-105 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_4px_12px_-4px_rgba(46,28,20,0.16)] border ${
+        className={`relative shrink-0 rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105 shadow-[0_6px_14px_-4px_rgba(46,28,20,0.18)] border ${
           isInverse
-            ? 'border-gold/40 shadow-chocolate-950/40 bg-chocolate-900'
-            : 'border-gold/50 shadow-gold/10 bg-ivory/90'
+            ? 'border-gold/45 shadow-chocolate-950/40 bg-chocolate-900'
+            : 'border-gold/55 shadow-gold/10 bg-ivory'
         } ${emblemSizeClasses}`}
       >
         <img

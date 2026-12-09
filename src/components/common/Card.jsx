@@ -23,16 +23,16 @@ export const Card = ({
 }) => {
   const variantStyles = {
     default:
-      'bg-ivory-50/42 backdrop-blur-2xl border border-white/80 text-chocolate shadow-[inset_0_1.5px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(197,160,89,0.16),0_16px_38px_-12px_rgba(46,28,20,0.12)] hover:border-gold/55',
+      'bg-ivory-50 border border-cream-border text-chocolate shadow-[inset_0_1px_0_#ffffff,0_12px_28px_-10px_rgba(46,28,20,0.12),0_4px_10px_-4px_rgba(46,28,20,0.06)] hover:border-gold/55',
     cream:
-      'bg-cream/38 backdrop-blur-2xl text-chocolate border border-white/75 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(197,160,89,0.16),0_16px_38px_-12px_rgba(46,28,20,0.11)] hover:border-gold/50',
+      'bg-cream text-chocolate border border-cream-border shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_12px_26px_-10px_rgba(46,28,20,0.1)] hover:border-gold/50',
     chocolate:
-      'bg-chocolate-900/76 backdrop-blur-2xl text-ivory border border-gold/30 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.28),0_20px_42px_-12px_rgba(18,10,7,0.5)]',
+      'bg-chocolate-900 text-ivory border border-gold/30 shadow-[inset_0_1px_0_rgba(223,199,143,0.22),0_18px_38px_-12px_rgba(18,10,7,0.45)]',
     maroon:
-      'bg-maroon-900/76 backdrop-blur-2xl text-ivory border border-gold/30 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.28),0_20px_42px_-12px_rgba(42,10,15,0.5)]',
+      'bg-maroon-900 text-ivory border border-gold/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_18px_38px_-12px_rgba(42,10,15,0.45)]',
     outlined:
-      'bg-ivory/30 backdrop-blur-xl border border-white/70 text-chocolate shadow-[inset_0_1.5px_0_rgba(255,255,255,0.88),0_12px_28px_-10px_rgba(46,28,20,0.08)]',
-  }[variant] || 'bg-ivory-50/42 backdrop-blur-2xl border border-white/80 text-chocolate shadow-xs';
+      'bg-ivory border border-chocolate-200/80 text-chocolate shadow-[0_8px_20px_-8px_rgba(46,28,20,0.08)]',
+  }[variant] || 'bg-ivory-50 border border-cream-border text-chocolate shadow-xs';
 
   const paddingStyles = {
     none: 'p-0',
@@ -42,7 +42,7 @@ export const Card = ({
   }[padding] || 'p-6 sm:p-7';
 
   const hoverClasses = hoverEffect
-    ? 'transition-all duration-300 ease-out hover:shadow-boutique-md hover:-translate-y-1 hover:border-gold/40 will-change-transform'
+    ? 'transition-all duration-300 ease-out spatial-hover hover:shadow-boutique-md hover:-translate-y-1 hover:border-gold/55 will-change-transform'
     : 'transition-colors duration-200';
 
   const interactiveClasses = onClick
@@ -52,7 +52,7 @@ export const Card = ({
   return (
     <div
       onClick={onClick}
-      className={`rounded-3xl ${variantStyles} ${paddingStyles} ${hoverClasses} ${interactiveClasses} ${className}`.trim()}
+      className={`rounded-2xl ${variantStyles} ${paddingStyles} ${hoverClasses} ${interactiveClasses} ${className}`.trim()}
       {...props}
     >
       {children}
