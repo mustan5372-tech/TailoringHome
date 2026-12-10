@@ -62,7 +62,7 @@ export const homeContent = {
         'Approved regulation MSB and ABN uniform fabrics in certified shades',
         'Pure Mulberry silks, Irish linens, Egyptian Giza cottons & Merino wools',
       ],
-      image: null,
+      image: '/images/fabric-banner.jpg',
       ctaText: 'Explore Fabric Varieties',
       ctaTo: ROUTES.FABRIC,
       accentColor: 'chocolate',
